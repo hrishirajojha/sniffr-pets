@@ -29,9 +29,8 @@ def now():
 
 
 async def seed_world():
-    if await db.pets.count_documents({"country_pet": True}) >= 70:
-        return
-    src = await db.pets.find({"is_seed": True, "cutout": True, "country_pet": {"$ne": True}}, {"_id": 0}).to_list(100)
+    await db.ratings.create_index([("device_id", ASCENDING), ("pet_id", ASCENDING)], unique=True)
+    src = await db.pets.find({"is_seed": True, "cutout": True, "country_pet": {"$ne": True}}, {"_id": 0}).sort("id", 1).to_list(100)
     if not src:
         return
     for ci, (cc, (_, city, lat, lon, names)) in enumerate(COUNTRIES.items()):
@@ -45,8 +44,8 @@ async def seed_world():
                    "cutout": True, "is_seed": True, "country_pet": True, "country": cc, "loc": {"lat": lat, "lon": lon}, "owner_name": "a demo human",
                    "sniffs": 0, "super_treats": 0, "matches": 0, "seed_weekly": 0, "rating_sum": round(avg * n, 2), "rating_w": n, "rating_n": n,
                    "created_at": now().isoformat()}
-            await db.pets.update_one({"id": doc["id"]}, {"$setOnInsert": doc}, upsert=True)
-    await db.ratings.create_index([("device_id", ASCENDING), ("pet_id", ASCENDING)], unique=True)
+            look = {k: doc.pop(k) for k in ("species", "breed", "traits", "bio", "photo_url")}
+            await db.pets.update_one({"id": doc["id"]}, {"$set": look, "$setOnInsert": doc}, upsert=True)
     logger.info("world demo pets seeded")
 
 

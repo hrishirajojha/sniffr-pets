@@ -128,8 +128,9 @@ def make_cutout(uid: str, jpg: bytes) -> str:
     png.raise_for_status()
     cut = Image.open(io.BytesIO(png.content)).convert("RGBA")
     bbox = cut.getbbox()
-    if bbox:
-        cut = cut.crop(bbox)
+    if not bbox or (bbox[2] - bbox[0]) * (bbox[3] - bbox[1]) < 0.04 * cut.width * cut.height:
+        raise ValueError("cutout came back empty")
+    cut = cut.crop(bbox)
     cut.thumbnail((900, 900))
     b2 = io.BytesIO()
     cut.save(b2, "WEBP", quality=82, method=4)

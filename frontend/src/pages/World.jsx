@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
 import { toPng } from "html-to-image";
 import { X, Share2 } from "lucide-react";
-import Frame, { useWidth, WordmarkText } from "../components/Frame";
+import Frame, { useWidth, WordmarkText, DesktopNav } from "../components/Frame";
 import { WorldGlobe, ccOf } from "../components/WorldGlobe";
 import { Sticker } from "../components/Sticker";
 import { Modal } from "../components/Modal";
@@ -163,11 +163,12 @@ export default function World() {
   const pickCc = (cc) => setCountry({ cc, name: names[cc] || cc });
   const openShare = (row) => { try { setSnap(globeRef.current?.renderer().domElement.toDataURL("image/png")); } catch { setSnap(null); } setShare(row); };
   const gw = desk ? Math.max(400, w - 480) : w;
-  const gh = desk ? window.innerHeight - 40 : Math.round(window.innerHeight * 0.55);
+  const gh = desk ? window.innerHeight - 120 : Math.round(window.innerHeight * 0.55);
   const panel = country && <CountryPanel country={country} onClose={() => setCountry(null)} />;
   return (
     <Frame wide={desk} nav={!desk}>
-      <div data-testid="world-page" className={desk ? "h-full grid grid-cols-[minmax(0,1fr)_440px] gap-4 p-4" : "flex flex-col"}>
+      {desk && <DesktopNav />}
+      <div data-testid="world-page" className={desk ? "h-[calc(100%-80px)] grid grid-cols-[minmax(0,1fr)_440px] gap-4 px-4 pb-4" : "flex flex-col"}>
         <div className="relative min-h-0">
           <div className="absolute left-4 top-3 z-[2] pointer-events-none"><h1 className="f-display text-[34px] md:text-[44px]">explore the world</h1><p className="text-[12.5px] font-bold text-[var(--muted)]">drag to spin · tap a country · arrow keys + enter</p></div>
           <WorldGlobe stats={stats} onPick={pick} selected={country?.cc} globeRef={globeRef} width={gw} height={gh} />

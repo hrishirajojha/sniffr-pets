@@ -14,6 +14,19 @@ const centroid = (f) => {
   return { lat, lng };
 };
 
+// nudge pins of neighbouring countries (e.g. europe) apart so each stays tappable
+const spread = (pins, min = 13) => {
+  for (let it = 0; it < 30; it++) {
+    for (let i = 0; i < pins.length; i++) for (let j = i + 1; j < pins.length; j++) {
+      const a = pins[i], b = pins[j];
+      const dx = (b.lng - a.lng) * Math.cos(((a.lat + b.lat) / 2) * Math.PI / 180), dy = b.lat - a.lat;
+      const d = Math.hypot(dx, dy) || 0.01;
+      if (d < min) { const k = (min - d) / 2 / d; a.lat -= dy * k; b.lat += dy * k; a.lng -= dx * k; b.lng += dx * k; }
+    }
+  }
+  return pins;
+};
+
 export const WorldGlobe = ({ stats, onPick, selected, globeRef, width, height }) => {
   const dark = useTheme() === "dark";
   const [geo, setGeo] = useState([]);
@@ -22,7 +35,7 @@ export const WorldGlobe = ({ stats, onPick, selected, globeRef, width, height })
   const box = useRef(null);
   useEffect(() => { fetch("/data/countries-110m.geojson").then((r) => r.json()).then((d) => setGeo(d.features.filter((f) => f.properties.ISO_A3 !== "ATA"))); }, []);
   const byCc = useMemo(() => Object.fromEntries((stats || []).map((s) => [s.cc, s])), [stats]);
-  const pins = useMemo(() => geo.filter((f) => byCc[ccOf(f)]?.pin).map((f) => ({ ...centroid(f), f, s: byCc[ccOf(f)] })), [geo, byCc]);
+  const pins = useMemo(() => spread(geo.filter((f) => byCc[ccOf(f)]?.pin).map((f) => ({ ...centroid(f), f, s: byCc[ccOf(f)] }))), [geo, byCc]);
   const material = useMemo(() => new THREE.MeshPhongMaterial({ color: dark ? "#16223F" : "#CFE8FF", shininess: 6 }), [dark]);
   const g = () => globeRef.current;
 

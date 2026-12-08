@@ -46,3 +46,12 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 - Seeded fixed star field; India pack auto on/off with manual override (sniffr_pack_auto)
 - Tests: backend/tests/test_phase1_fixes.py (+ test_phase1_cafes.py by tester); stale suites removed
 - Known: public Overpass mirrors unreliable from preview; map doesn't re-ask when /places is pending
+
+## Phase 2 – Explore the Globe (Dec 2026)
+- /world: react-globe.gl globe (Natural Earth 110m), pins, hover tooltip, keyboard (arrows/Enter/Esc), pause on hidden tab
+- Country panel/sheet with 1–5 paw ratings, send-a-paw (in-app + best-effort email), empty state
+- Cutest country leaderboard (min 20 ratings), pet of the week, 9:16 / 1:1 share cards
+- backend/world.py: 8 countries × 9–10 demo pets, one rating per pet per device, 200/day, guest weight 0.4, no matches abroad
+- Iteration 10 tested; fixed: desktop nav on /world, overlapping Europe pins, empty cutout sticker (cutouts now validated)
+- Open: skipped-pets end copy + disabled paws for rated pets, share snapshot not rotated to country, pet-of-week no zoom, oversized focus ring, grey ocean shading, mobile render cost, flaky cafes test loop, 'or True' no-op test, pick() timeout not cleared
+- Next phase: Sniffr Display font (Gluten + paw counter in 'e')
