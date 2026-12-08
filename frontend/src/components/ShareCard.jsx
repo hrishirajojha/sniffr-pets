@@ -62,6 +62,7 @@ const Card = forwardRef(({ ratio, ...p }, ref) => (
 ));
 
 export const ShareCard = ({ mid, me, pet, rep, onClose }) => {
+  useEffect(() => { document.getElementById("frame-scroll")?.scrollTo(0, 0); }, []);
   useEffect(() => {
     const on = (e) => { if (e.key === "Escape" && !document.querySelector('[role="dialog"]')) onClose(); };
     window.addEventListener("keydown", on);

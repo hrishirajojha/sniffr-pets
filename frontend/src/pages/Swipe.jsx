@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, Link, useSearchParams } from "react-router-dom";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
@@ -193,6 +193,7 @@ export default function Swipe() {
   const mode = w >= 1024 ? "desk" : w >= 768 ? "tab" : "phone";
   const [chat, setChat] = useState(null);
   const [drawer, setDrawer] = useState(false);
+  const closeChat = useCallback(() => (mode === "tab" ? setDrawer(false) : setChat(null)), [mode]);
   const drawerRef = useRef(null);
   useDialogFocus(drawer, drawerRef, () => setDrawer(false));
   const openChat = (id) => { if (!allowed) return setGate(id); if (mode === "phone") return nav(`/chat/${id}`); setChat(id); if (mode === "tab") setDrawer(true); };
@@ -279,7 +280,7 @@ export default function Swipe() {
       <SignInModal open={!!gate} next={typeof gate === "string" ? `/chat/${gate}` : "/inbox"} onClose={() => setGate(false)} />
     </>
   );
-  const chatPane = chat && allowed ? <Thread key={chat} embedId={chat} onClose={() => (mode === "tab" ? setDrawer(false) : setChat(null))} /> : <NearYou />;
+  const chatPane = chat && allowed ? <Thread key={chat} embedId={chat} onClose={closeChat} /> : <NearYou />;
   if (mode === "phone") return <Frame>{deckUI}{overlays}</Frame>;
   if (mode === "tab") return (
     <Frame wide>

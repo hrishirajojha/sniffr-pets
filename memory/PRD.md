@@ -55,3 +55,11 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 - Iteration 10 tested; fixed: desktop nav on /world, overlapping Europe pins, empty cutout sticker (cutouts now validated)
 - Open: skipped-pets end copy + disabled paws for rated pets, share snapshot not rotated to country, pet-of-week no zoom, oversized focus ring, grey ocean shading, mobile render cost, flaky cafes test loop, 'or True' no-op test, pick() timeout not cleared
 - Next phase: Sniffr Display font (Gluten + paw counter in 'e')
+
+## Map + navigation fixes (Dec 2026)
+- Map is its own view (/swipe?view=map) with list/map toggle; Leaflet isolated (.map-shell); markercluster pet clusters; wheel zoom after click; Esc closes popups; parks loader top-centre
+- z scale: map 0 · page 10 · nav 50 · modals 100 (portaled to body) · toasts 200
+- Persistent nav: desktop top bar ≥1024 (wordmark, near you/world/matches/my pet, theme, sign-in/UserButton); bottom tab bar <1024
+- BackButton/useBack (history or '/'); URLs: /world?country=XX, /world?share=XX, /match/:id?share=1
+- Globe country-pin clustering by zoom; cutouts validated (empty ones rejected); /api/files retries 5xx, small cache, 502 on failure
+- Open minor: theme toggle missing on some mobile pages, map narrow on wide desktop, area name truncation at 390, globe cluster can touch subtitle, flaky cafes/upload tests under xdist

@@ -155,6 +155,9 @@ async def run_cutout(uid: str, jpg: bytes):
         await db.pets.update_many({"upload_id": uid}, {"$set": {"cutout_failed": True}})
 
 
+FILE_CACHE: dict = {}
+
+
 @api.post("/upload")
 async def upload(file: UploadFile = File(...)):
     if not (file.content_type or "").startswith("image/"):
@@ -238,7 +241,18 @@ async def files(path: str):
     rec = await db.files.find_one({"storage_path": path, "is_deleted": False})
     if not rec:
         raise HTTPException(404, "not found")
-    data, ctype = await asyncio.to_thread(services.get_object, path)
+    hit = FILE_CACHE.get(path)
+    if hit is None:
+        try:
+            hit = await asyncio.to_thread(services.get_object, path)
+        except Exception as e:
+            logger.warning("file fetch failed %s: %s", path, e)
+            raise HTTPException(502, "image temporarily unavailable")
+        if len(hit[0]) < 2_000_000:
+            FILE_CACHE[path] = hit
+            while len(FILE_CACHE) > 300:
+                FILE_CACHE.pop(next(iter(FILE_CACHE)))
+    data, ctype = hit
     return Response(content=data, media_type=rec.get("content_type", ctype), headers={"Cache-Control": "public, max-age=31536000, immutable"})
 
 

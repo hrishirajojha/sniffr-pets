@@ -37,7 +37,7 @@ export const WorldGlobe = ({ stats, onPick, selected, globeRef, width, height })
   const byCc = useMemo(() => Object.fromEntries((stats || []).map((s) => [s.cc, s])), [stats]);
   const [alt, setAlt] = useState(2.5);
   const base = useMemo(() => geo.filter((f) => byCc[ccOf(f)]?.pin).map((f) => ({ ...centroid(f), f, s: byCc[ccOf(f)] })), [geo, byCc]);
-  const pins = useMemo(() => cluster(base, 4 * alt * Math.max(0.8, 620 / Math.min(width, height))), [base, alt, width, height]);
+  const pins = useMemo(() => cluster(base, 4.6 * alt * Math.max(1, 620 / Math.min(width, height))), [base, alt, width, height]);
   const material = useMemo(() => new THREE.MeshPhongMaterial({ color: dark ? "#16223F" : "#CFE8FF", shininess: 6 }), [dark]);
   const g = () => globeRef.current;
 

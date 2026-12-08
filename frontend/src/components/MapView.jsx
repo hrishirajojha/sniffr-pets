@@ -115,7 +115,7 @@ export const MapView = ({ area }) => {
         ))}
         <PetCluster pets={pets} />
         {places.filter((pl) => !["cafe", "pet_spot"].includes(pl.kind) || spots >= 2).map((pl) => (
-          <Marker key={`p-${pl.name}`} position={[pl.lat, pl.lon]} icon={placeIcon(pl.kind)}>
+          <Marker key={`p-${pl.name}`} position={[pl.lat, pl.lon]} icon={placeIcon(pl.kind)} zIndexOffset={-1000}>
             <Popup><div className="text-[13px] font-black">{pl.name}</div><div className="text-[11px] font-bold">{pl.kind === "cafe" ? "pet-friendly café" : pl.kind === "pet_spot" ? "pet spot" : pl.kind === "dog_park" ? "dog park" : "park"} · {pl.distance}</div></Popup>
           </Marker>
         ))}

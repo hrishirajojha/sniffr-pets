@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { NavLink, Link, useNavigate } from "react-router-dom";
 import { UserButton } from "@clerk/react";
 import { Globe2, MessageCircleHeart, Dog, ArrowLeft } from "lucide-react";
@@ -70,7 +70,7 @@ export const useWidth = () => {
 
 export const useBack = (fallback = "/") => {
   const nav = useNavigate();
-  return () => (window.history.state?.idx > 0 ? nav(-1) : nav(fallback));
+  return useCallback(() => (window.history.state?.idx > 0 ? nav(-1) : nav(fallback)), [nav, fallback]);
 };
 
 export const BackButton = ({ onClick, testId = "btn-back", className = "" }) => {

@@ -39,9 +39,13 @@ def put_object(path: str, data: bytes, content_type: str) -> dict:
 
 
 def get_object(path: str):
-    r = requests.get(f"{STORAGE_URL}/objects/{path}", headers={"X-Storage-Key": init_storage()}, timeout=60)
-    if r.status_code == 404:
-        r = requests.get(f"{STORAGE_URL}/objects/{path}", headers={"X-Storage-Key": init_storage(force=True)}, timeout=60)
+    for attempt in range(3):
+        r = requests.get(f"{STORAGE_URL}/objects/{path}", headers={"X-Storage-Key": init_storage()}, timeout=60)
+        if r.status_code == 404:
+            r = requests.get(f"{STORAGE_URL}/objects/{path}", headers={"X-Storage-Key": init_storage(force=True)}, timeout=60)
+        if r.status_code < 500:
+            break
+        time.sleep(0.4 * (attempt + 1))
     r.raise_for_status()
     return r.content, r.headers.get("Content-Type", "application/octet-stream")
 
