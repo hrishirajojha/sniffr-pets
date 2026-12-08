@@ -1,0 +1,154 @@
+import { useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
+import { RefreshCw, Upload } from "lucide-react";
+import Frame, { Wordmark } from "../components/Frame";
+import { Sticker } from "../components/Sticker";
+import { Paw, Burst } from "../components/Doodles";
+import { http, deviceId, setActivePet, errMsg, SPECIES, TRAITS, LOOKING } from "../lib/api";
+
+const Step = ({ n, title, hint, children }) => (
+  <section className="mt-7 rise">
+    <div className="flex items-baseline gap-2">
+      <span className="f-mono text-[11px] font-bold text-[var(--tomato)]">{n}</span>
+      <h2 className="f-display text-[22px]">{title}</h2>
+      {hint && <span className="f-mono text-[10px] text-[var(--muted)] ml-auto">{hint}</span>}
+    </div>
+    <div className="mt-3">{children}</div>
+  </section>
+);
+
+const PhotoPicker = ({ photo, onFile, name }) => {
+  const ref = useRef(null);
+  return (
+    <div className="flex items-center gap-4">
+      <button type="button" data-testid="creator-photo-upload" onClick={() => ref.current.click()}
+        className="relative w-[150px] h-[150px] shrink-0 rounded-[28px] border-[2.5px] border-dashed border-[var(--ink)] bg-white flex items-center justify-center transition-transform hover:-rotate-2">
+        {photo ? (
+          <div data-testid="creator-sticker-preview" className={photo.uploading ? "opacity-60" : ""}>
+            <Sticker key={photo.url || photo.local} pet={{ name, photo_url: photo.url || photo.local, cutout: !!photo.cutout }} size={136} rotate={-4} />
+          </div>
+        ) : (
+          <div className="flex flex-col items-center text-[var(--ink)]"><Upload size={26} /><span className="f-mono text-[10px] mt-1">add photo</span></div>
+        )}
+        {photo?.uploading && <Paw size={34} className="absolute pawhop text-[var(--tomato)]" />}
+      </button>
+      <input ref={ref} data-testid="creator-photo-input" type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files[0] && onFile(e.target.files[0])} />
+      <p className="f-marker text-[15px] leading-snug text-[var(--cobalt)] -rotate-2">
+        {!photo && "a clear photo works best. we'll turn it into a sticker."}
+        {photo?.uploading && "cutting out your pet… (keep filling in the rest)"}
+        {photo && !photo.uploading && (photo.cutout ? "fresh die-cut sticker. very cute." : "sticker ready.")}
+      </p>
+    </div>
+  );
+};
+
+export default function Create() {
+  const nav = useNavigate();
+  const [photo, setPhoto] = useState(null);
+  const [f, setF] = useState({ name: "", species: "", age: "", breed: "", traits: [], looking_for: "" });
+  const [bio, setBio] = useState("");
+  const [prompts, setPrompts] = useState(null);
+  const [ai, setAi] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const set = (k, v) => setF((s) => ({ ...s, [k]: v }));
+
+  const onFile = async (file) => {
+    setPhoto({ local: URL.createObjectURL(file), uploading: true });
+    const fd = new FormData(); fd.append("file", file);
+    try {
+      const { data } = await http.post("/upload", fd, { timeout: 120000 });
+      setPhoto({ url: data.photo_url, cutout: data.cutout, uploading: false });
+    } catch (e) { setPhoto(null); toast.error(errMsg(e, "upload failed. try another photo.")); }
+  };
+  const toggleTrait = (t) => set("traits", f.traits.includes(t) ? f.traits.filter((x) => x !== t) : f.traits.length < 3 ? [...f.traits, t] : f.traits);
+  const basicsOk = f.name.trim() && f.species && f.age !== "" && f.traits.length === 3 && f.looking_for;
+  const payload = () => ({ ...f, name: f.name.trim(), age: Number(f.age) });
+
+  const write = async (onlyBio) => {
+    setAi(onlyBio ? "bio" : "all");
+    try {
+      const { data } = await http.post("/ai/profile", { ...payload(), only_bio: onlyBio });
+      setBio(data.bio);
+      if (data.prompts) setPrompts(data.prompts);
+    } catch (e) { toast.error(errMsg(e)); }
+    setAi(null);
+  };
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      const { data } = await http.post("/pets", { ...payload(), device_id: deviceId(), photo_url: photo.url, cutout: photo.cutout, bio, prompts });
+      setActivePet({ id: data.id, name: data.name, photo_url: data.photo_url, cutout: data.cutout });
+      toast.success(`${data.name} is live on sniffr`);
+      nav(`/pet/${data.id}`);
+    } catch (e) { toast.error(errMsg(e)); setSaving(false); }
+  };
+  const canSave = basicsOk && photo?.url && !photo.uploading && bio.trim() && prompts && !saving;
+
+  return (
+    <Frame>
+      <div data-testid="profile-creator-container" className="px-5 pt-4 pb-10">
+        <Wordmark className="text-[28px]" />
+        <h1 className="f-display text-[38px] mt-4">your pet's <span className="f-serif font-normal text-[var(--tomato)]">dating</span> profile</h1>
+        <p className="f-mono text-[11px] text-[var(--muted)] mt-2">takes under a minute. they'll thank you (they won't).</p>
+        <form data-testid="pet-creator-form" onSubmit={(e) => e.preventDefault()}>
+          <Step n="01" title="the photo"><PhotoPicker photo={photo} onFile={onFile} name={f.name} /></Step>
+          <Step n="02" title="the basics">
+            <input data-testid="creator-name-input" className="field" placeholder="name (e.g. biscuit)" maxLength={40} value={f.name} onChange={(e) => set("name", e.target.value)} />
+            <div className="flex flex-wrap gap-2 mt-3">
+              {SPECIES.map((s) => <button type="button" key={s} data-testid={`species-pill-${s}`} onClick={() => set("species", s)} className={`pill ${f.species === s ? "pill-on" : ""}`}>{s}</button>)}
+            </div>
+            <div className="grid grid-cols-[110px_1fr] gap-2 mt-3">
+              <input data-testid="creator-age-input" className="field" type="number" min="0" max="200" placeholder="age" value={f.age} onChange={(e) => set("age", e.target.value)} />
+              <input data-testid="creator-breed-input" className="field" placeholder="breed (optional)" maxLength={60} value={f.breed} onChange={(e) => set("breed", e.target.value)} />
+            </div>
+          </Step>
+          <Step n="03" title="pick 3 traits" hint={`${f.traits.length}/3`}>
+            <div className="flex flex-wrap gap-2">
+              {TRAITS.map((t) => (
+                <button type="button" key={t} data-testid={`trait-chip-${t.replace(/\s+/g, "-")}`} onClick={() => toggleTrait(t)}
+                  className={`chip text-[13px] py-1.5 px-3 hover:-rotate-2 ${f.traits.includes(t) ? "chip-on" : ""}`}>{t}</button>
+              ))}
+            </div>
+          </Step>
+          <Step n="04" title="looking for">
+            <div className="flex flex-wrap gap-2">
+              {LOOKING.map((l) => <button type="button" key={l} data-testid={`looking-pill-${l.replace(/\s+/g, "-")}`} onClick={() => set("looking_for", l)} className={`pill ${f.looking_for === l ? "pill-on" : ""}`}>{l}</button>)}
+            </div>
+          </Step>
+          <Step n="05" title="bio + prompts" hint="written by ai, in their voice">
+            {!prompts ? (
+              <button type="button" data-testid="btn-write-bio" disabled={!basicsOk || !!ai} onClick={() => write(false)} className="btn btn-cobalt w-full">
+                {ai ? <><Paw size={18} className="pawhop" />writing in {f.name || "their"}'s voice…</> : <><Burst size={18} />write my bio</>}
+              </button>
+            ) : (
+              <div className="space-y-3">
+                <div className="relative">
+                  <textarea data-testid="pet-bio-text-area" rows={3} maxLength={300} className="field resize-none font-bold" value={bio} onChange={(e) => setBio(e.target.value)} />
+                  <button type="button" data-testid="btn-regenerate-bio" onClick={() => write(true)} disabled={!!ai}
+                    className="absolute -bottom-3 right-3 chip bg-[var(--lime)] gap-1 shadow-[2px_2px_0_#1B1A17]">
+                    <RefreshCw size={12} className={ai === "bio" ? "animate-spin" : ""} />regenerate
+                  </button>
+                </div>
+                <div className="notebook relative border-2 border-[var(--ink)] rounded-2xl p-4 pl-11 space-y-3 mt-5">
+                  {prompts.map((p, i) => (
+                    <div key={p.q}>
+                      <div className="f-mono text-[11px] font-bold">{p.q}</div>
+                      <input data-testid={`prompt-answer-${i}`} maxLength={200} value={p.a} onChange={(e) => setPrompts(prompts.map((x, j) => j === i ? { ...x, a: e.target.value } : x))}
+                        className="w-full bg-transparent outline-none f-marker text-[17px] text-[var(--cobalt)] leading-[30px]" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            {!basicsOk && <p className="f-mono text-[10px] text-[var(--muted)] mt-2">fill in name, species, age, 3 traits and looking for first</p>}
+          </Step>
+          <button type="button" data-testid="btn-save-pet-profile" disabled={!canSave} onClick={save} className="btn btn-red w-full text-lg mt-8">
+            {saving ? "publishing…" : photo?.uploading ? "still cutting the sticker…" : `put ${f.name.trim() || "my pet"} on sniffr`}
+          </button>
+        </form>
+      </div>
+    </Frame>
+  );
+}

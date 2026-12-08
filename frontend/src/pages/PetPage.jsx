@@ -1,0 +1,105 @@
+import { useEffect, useRef, useState } from "react";
+import { useParams, useNavigate, Link } from "react-router-dom";
+import { AnimatePresence } from "framer-motion";
+import { toast } from "sonner";
+import { Link2 } from "lucide-react";
+import Frame, { Wordmark } from "../components/Frame";
+import { TopCard, SwipeButtons } from "../components/SwipeDeck";
+import { MatchScreen } from "../components/MatchScreen";
+import { Leaderboard } from "../components/Leaderboard";
+import { PetCard } from "../components/PetCard";
+import { Paw, Heart, Star } from "../components/Doodles";
+import { http, deviceId, petLink, getActivePet, setActivePet } from "../lib/api";
+import { useSwipe, ME_FALLBACK } from "./Swipe";
+
+const Stat = ({ label, value, icon, testId, r }) => (
+  <div className="card-paper p-3 text-center" style={{ transform: `rotate(${r}deg)` }}>
+    <div className="flex justify-center text-[var(--tomato)]">{icon}</div>
+    <div data-testid={testId} className="f-display text-[34px] mt-1">{value}</div>
+    <div className="f-mono text-[10px] text-[var(--muted)]">{label}</div>
+  </div>
+);
+
+const OwnerView = ({ pet }) => {
+  const nav = useNavigate();
+  const link = petLink(pet.id);
+  const [flip, setFlip] = useState(false);
+  const active = getActivePet()?.id === pet.id;
+  const copy = async () => { try { await navigator.clipboard.writeText(link); toast.success("link copied. go get fans."); } catch { toast(link); } };
+  return (
+    <div data-testid="owner-pet-view">
+      <h1 className="f-display text-[36px] mt-4">{pet.name}'s <span className="f-serif font-normal text-[var(--tomato)]">fan club</span></h1>
+      <div className="grid grid-cols-3 gap-2.5 mt-4">
+        <Stat label="sniffs" value={pet.sniffs} icon={<Heart size={22} filled />} testId="pet-sniff-counter-stat" r={-1.5} />
+        <Stat label="super treats" value={pet.super_treats} icon={<Star size={22} filled />} testId="pet-treat-counter-stat" r={1} />
+        <Stat label="matches" value={pet.matches} icon={<Paw size={22} />} testId="pet-match-counter-stat" r={-0.5} />
+      </div>
+      <div className="mt-5 bg-[var(--lime)] border-2 border-[var(--ink)] rounded-2xl p-4 shadow-[3px_3px_0_#1B1A17] -rotate-1">
+        <div className="f-marker text-lg">send this to friends so they can swipe on {pet.name}</div>
+        <div data-testid="pet-share-link" className="f-mono text-[11px] mt-2 bg-white border-[1.5px] border-[var(--ink)] rounded-lg px-2 py-1.5 truncate">{link}</div>
+        <div className="flex gap-2 mt-3">
+          <button data-testid="btn-copy-pet-link" onClick={copy} className="btn btn-paper text-sm flex-1 py-2"><Link2 size={15} />copy</button>
+          <a data-testid="btn-share-pet-whatsapp" href={`https://wa.me/?text=${encodeURIComponent(`swipe on ${pet.name} on sniffr → ${link}`)}`} target="_blank" rel="noopener noreferrer" className="btn btn-paper text-sm flex-1 py-2">whatsapp</a>
+          <a data-testid="btn-share-pet-x" href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(`swipe on ${pet.name} on sniffr`)}&url=${encodeURIComponent(link)}`} target="_blank" rel="noopener noreferrer" className="btn btn-paper text-sm flex-1 py-2">x</a>
+        </div>
+      </div>
+      <div className="relative h-[520px] mt-6" onClick={() => setFlip((x) => !x)}><PetCard pet={pet} flipped={flip} /></div>
+      <div className="mt-8 flex flex-col gap-3">
+        <button data-testid="btn-swipe-as-pet" onClick={() => { setActivePet({ id: pet.id, name: pet.name, photo_url: pet.photo_url, cutout: pet.cutout }); nav("/swipe"); }} className="btn btn-red w-full text-lg">
+          {active ? `keep swiping as ${pet.name}` : `swipe as ${pet.name}`}
+        </button>
+        <Link to="/create" data-testid="btn-add-another-pet" className="btn btn-paper w-full">add another pet</Link>
+      </div>
+    </div>
+  );
+};
+
+const VisitorView = ({ pet }) => {
+  const nav = useNavigate();
+  const top = useRef(null);
+  const [result, setResult] = useState(null);
+  const { me, match, setMatch, send } = useSwipe();
+  const onDone = async (action) => { setResult({ action }); const d = await send(pet, action); if (d?.already) setResult({ action, already: true }); };
+  return (
+    <div data-testid="public-pet-container">
+      <h1 className="f-display text-[34px] mt-4">{pet.name} wants to be <span className="f-serif font-normal text-[var(--tomato)]">sniffed</span></h1>
+      <p className="f-mono text-[11px] text-[var(--muted)] mt-1">swipe right if they're a good {pet.species}. (they are.)</p>
+      <div className="relative h-[520px] mt-5">
+        {!result && <TopCard ref={top} pet={pet} onDone={onDone} />}
+        {result && (
+          <div data-testid="public-swipe-result" className="absolute inset-0 card-paper flex flex-col items-center justify-center text-center p-6">
+            <div className="f-display text-3xl">{result.already ? "you already voted" : result.action === "pass" ? "noted. ouch." : result.action === "treat" ? "super treat sent!" : "sniff sent!"}</div>
+            <p className="f-marker text-lg mt-2 text-[var(--cobalt)]">{pet.name} will hear about this.</p>
+            <button data-testid="btn-sniff-public-pet" onClick={() => nav("/swipe")} className="btn btn-red mt-5">keep swiping</button>
+            {!me && <Link to="/create" className="btn btn-paper mt-3">make my pet's profile</Link>}
+          </div>
+        )}
+      </div>
+      {!result && <div className="mt-6"><SwipeButtons onAction={(a) => top.current?.fly(a)} /></div>}
+      <AnimatePresence>
+        {match && <MatchScreen me={me || ME_FALLBACK} pet={match.pet} onClose={() => setMatch(null)} onReport={() => nav(`/match/${match.id}`)} />}
+      </AnimatePresence>
+    </div>
+  );
+};
+
+export default function PetPage() {
+  const { id } = useParams();
+  const [pet, setPet] = useState(null);
+  const [missing, setMissing] = useState(false);
+  useEffect(() => {
+    setPet(null);
+    http.get(`/pets/${id}`, { params: { device_id: deviceId() } }).then((r) => setPet(r.data)).catch(() => setMissing(true));
+  }, [id]);
+  return (
+    <Frame>
+      <div className="px-5 pt-4 pb-10">
+        <Wordmark className="text-[28px]" />
+        {missing && <div className="card-paper p-6 mt-6 text-center"><p className="f-marker text-xl">this pet ran off. no profile here.</p><Link to="/swipe" className="btn btn-red mt-4">swipe on others</Link></div>}
+        {!pet && !missing && <div className="py-24 flex justify-center"><Paw size={44} className="pawhop text-[var(--tomato)]" /></div>}
+        {pet && (pet.is_owner ? <OwnerView pet={pet} /> : <VisitorView pet={pet} />)}
+        <div className="mt-12"><Leaderboard /></div>
+      </div>
+    </Frame>
+  );
+}

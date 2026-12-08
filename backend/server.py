@@ -1,116 +1,347 @@
 import asyncio
-from contextlib import suppress
-from fastapi import FastAPI, APIRouter, Query
-from dotenv import load_dotenv
-from starlette.middleware.cors import CORSMiddleware
-from motor.motor_asyncio import AsyncIOMotorClient
-from pymongo import ASCENDING, DESCENDING, IndexModel
-import os
 import logging
-from pathlib import Path
-from pydantic import BaseModel, Field, ConfigDict
-from typing import List
+import os
+import random
+import secrets
 import uuid
-from datetime import datetime, timezone
+from contextlib import suppress
+from datetime import datetime, timezone, timedelta
+from pathlib import Path
+from typing import List, Optional, Literal
 
+from dotenv import load_dotenv
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
-# MongoDB connection
-mongo_url = os.environ['MONGO_URL']
-client = AsyncIOMotorClient(mongo_url)
-db = client[os.environ['DB_NAME']]
+from fastapi import FastAPI, APIRouter, HTTPException, UploadFile, File, Query, Response  # noqa: E402
+from starlette.middleware.cors import CORSMiddleware  # noqa: E402
+from motor.motor_asyncio import AsyncIOMotorClient  # noqa: E402
+from pymongo import ASCENDING, DESCENDING, IndexModel  # noqa: E402
+from pydantic import BaseModel, Field  # noqa: E402
 
-# One entry per collection: every field a route filters, sorts or dedupes on. Add the index in the same edit as the query.
-INDEXES: dict[str, list[IndexModel]] = {
-    "status_checks": [
-        IndexModel([("id", ASCENDING)], name="id", unique=True),
-        IndexModel([("timestamp", DESCENDING)], name="timestamp_desc"),
-    ],
+import services  # noqa: E402
+from seed_data import seed_pets, Q  # noqa: E402
+
+client = AsyncIOMotorClient(os.environ['MONGO_URL'])
+db = client[os.environ['DB_NAME']]
+logger = logging.getLogger("sniffr")
+logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
+
+INDEXES = {
+    "pets": [IndexModel([("id", ASCENDING)], name="id", unique=True), IndexModel([("owner_device", ASCENDING)], name="owner"),
+             IndexModel([("sniffs", DESCENDING)], name="sniffs")],
+    "swipes": [IndexModel([("device_id", ASCENDING), ("target_pet_id", ASCENDING)], name="dev_target", unique=True),
+               IndexModel([("created_at", DESCENDING)], name="created")],
+    "matches": [IndexModel([("id", ASCENDING)], name="id", unique=True), IndexModel([("device_id", ASCENDING), ("created_at", DESCENDING)], name="dev")],
+    "files": [IndexModel([("storage_path", ASCENDING)], name="path", unique=True)],
 }
 
+SPECIES = ["dog", "cat", "rabbit", "bird", "fish", "reptile", "other"]
+TRAITS = ["zoomies at 3am", "steals socks", "professional napper", "scared of cucumbers", "barks at the delivery guy", "loves car rides",
+          "judges you silently", "extremely food motivated", "sleeps on your face", "emotionally attached to one toy", "hates baths", "cuddle monster"]
+LOOKING = ["playdate", "nap buddy", "partner in crime", "treat-sharing", "situationship"]
+DISTANCES = ["2 backyards away", "1 squirrel chase away", "across the fence", "3 lamp posts away", "2 parks over",
+             "a short zoomie away", "4 sniffs down the street", "the other side of the couch", "next door (sorry)"]
+PUBLIC = {"_id": 0, "owner_device": 0}
 
-async def ensure_indexes() -> None:
-    for collection, models in INDEXES.items():
-        for model in models:  # one at a time so a bad spec skips only itself
-            try:
-                await db[collection].create_indexes([model])
-            except Exception as exc:  # never block boot on an index; the log line names what to fix
-                logging.getLogger(__name__).error("ensure_indexes(%s.%s): %s", collection, model.document["name"], exc)
-
-# Create the main app without a prefix
 app = FastAPI()
-
-# Create a router with the /api prefix
-api_router = APIRouter(prefix="/api")
+api = APIRouter(prefix="/api")
 
 
-# Define Models
-class StatusCheck(BaseModel):
-    model_config = ConfigDict(extra="ignore")  # Ignore MongoDB's _id field
-    
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+def now():
+    return datetime.now(timezone.utc)
 
-class StatusCheckCreate(BaseModel):
-    client_name: str
 
-# Add your routes to the router instead of directly to app
-@api_router.get("/")
-async def root():
-    return {"message": "Hello World"}
+class ProfileIn(BaseModel):
+    name: str = Field(min_length=1, max_length=40)
+    species: Literal["dog", "cat", "rabbit", "bird", "fish", "reptile", "other"]
+    age: float = Field(ge=0, le=200)
+    breed: Optional[str] = Field(default="", max_length=60)
+    traits: List[str] = Field(min_length=3, max_length=3)
+    looking_for: Literal["playdate", "nap buddy", "partner in crime", "treat-sharing", "situationship"]
 
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.model_dump()
-    status_obj = StatusCheck(**status_dict)
-    
-    # Convert to dict and serialize datetime to ISO string for MongoDB
-    doc = status_obj.model_dump()
-    doc['timestamp'] = doc['timestamp'].isoformat()
-    
-    _ = await db.status_checks.insert_one(doc)
-    return status_obj
 
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks(limit: int = Query(20, ge=1, le=100)):
-    # Exclude MongoDB's _id field from the query results
-    status_checks = await db.status_checks.find({}, {"_id": 0}).sort("timestamp", -1).limit(limit).to_list(limit)
-    
-    # Convert ISO string timestamps back to datetime objects
-    for check in status_checks:
-        if isinstance(check['timestamp'], str):
-            check['timestamp'] = datetime.fromisoformat(check['timestamp'])
-    
-    return status_checks
+class AiIn(ProfileIn):
+    only_bio: bool = False
 
-# Include the router in the main app
-app.include_router(api_router)
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_credentials=True,
-    allow_origins=os.environ.get('CORS_ORIGINS', '*').split(','),
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+class PromptAns(BaseModel):
+    q: str
+    a: str = Field(max_length=200)
 
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-)
-logger = logging.getLogger(__name__)
+
+class PetIn(ProfileIn):
+    device_id: str = Field(min_length=8, max_length=64)
+    photo_url: str = Field(max_length=500)
+    cutout: bool = False
+    bio: str = Field(min_length=1, max_length=300)
+    prompts: List[PromptAns] = Field(min_length=3, max_length=3)
+
+
+class SwipeIn(BaseModel):
+    device_id: str = Field(min_length=8, max_length=64)
+    swiper_pet_id: Optional[str] = None
+    target_pet_id: str
+    action: Literal["pass", "sniff", "treat"]
+
+
+# ---------- AI ----------
+@api.post("/ai/profile")
+async def ai_profile(body: AiIn):
+    bad = [t for t in body.traits if t not in TRAITS]
+    if bad:
+        raise HTTPException(400, "unknown trait")
+    if body.only_bio:
+        spec = '{"bio": "exactly two short lines separated by \\n, max 110 characters total, in the pet\'s voice"}'
+    else:
+        spec = ('{"bio": "exactly two short lines separated by \\n, max 110 characters total, in the pet\'s voice", '
+                '"fear": "answer to \'my most irrational fear\', max 70 chars", '
+                '"attracted": "answer to \'i\'m weirdly attracted to\', max 70 chars", '
+                '"get_along": "answer to \'we\'ll get along if\', max 70 chars"}')
+    prompt = (f"write a dating profile for this pet, first person as the pet.\n{services.pet_desc(body.model_dump())}\n"
+              f"style examples: 'has never had a bad day. ever. it's honestly concerning.' / 'i will knock your phone off the table and maintain eye contact.'\n"
+              f"make it specific to the species and traits. do not restate the name, age or the trait list literally; show the personality instead. variation seed {random.randint(1, 99999)}.\nreturn JSON: {spec}")
+    try:
+        data = await services.llm_json(services.VOICE, prompt)
+    except Exception as e:
+        logger.error("ai_profile failed: %s", e)
+        raise HTTPException(502, "the ai is chasing its tail. try again.")
+    out = {"bio": str(data.get("bio", "")).strip().lower()}
+    if not body.only_bio:
+        out["prompts"] = [{"q": Q[0], "a": str(data.get("fear", "")).lower()}, {"q": Q[1], "a": str(data.get("attracted", "")).lower()},
+                          {"q": Q[2], "a": str(data.get("get_along", "")).lower()}]
+    return out
+
+
+# ---------- uploads ----------
+@api.post("/upload")
+async def upload(file: UploadFile = File(...)):
+    if not (file.content_type or "").startswith("image/"):
+        raise HTTPException(400, "please upload an image")
+    raw = await file.read()
+    if len(raw) > 12 * 1024 * 1024:
+        raise HTTPException(413, "image too big (12mb max)")
+    try:
+        res = await asyncio.to_thread(services.process_upload, raw)
+    except Exception as e:
+        logger.error("upload failed: %s", e)
+        raise HTTPException(400, "couldn't read that image")
+    if res.get("error"):
+        logger.warning("bg removal fallback: %s", res["error"])
+    for p, t in {(res["original_path"], "image/jpeg"), (res["photo_path"], res["photo_type"])}:
+        await db.files.update_one({"storage_path": p}, {"$setOnInsert": {"storage_path": p, "content_type": t, "is_deleted": False,
+                                                                         "created_at": now().isoformat()}}, upsert=True)
+    return {"photo_url": f"/api/files/{res['photo_path']}", "original_url": f"/api/files/{res['original_path']}", "cutout": res["cutout"]}
+
+
+@api.get("/files/{path:path}")
+async def files(path: str):
+    rec = await db.files.find_one({"storage_path": path, "is_deleted": False})
+    if not rec:
+        raise HTTPException(404, "not found")
+    data, ctype = await asyncio.to_thread(services.get_object, path)
+    return Response(content=data, media_type=rec.get("content_type", ctype), headers={"Cache-Control": "public, max-age=31536000, immutable"})
+
+
+# ---------- pets ----------
+@api.post("/pets")
+async def create_pet(body: PetIn):
+    if any(t not in TRAITS for t in body.traits):
+        raise HTTPException(400, "unknown trait")
+    if not (body.photo_url.startswith("/api/files/sniffr/")):
+        raise HTTPException(400, "photo must be uploaded first")
+    doc = body.model_dump()
+    doc.update({"id": secrets.token_urlsafe(6).replace("-", "x").replace("_", "z"), "owner_device": doc.pop("device_id"),
+                "name": body.name.strip(), "age": int(body.age) if float(body.age).is_integer() else body.age,
+                "distance": random.choice(DISTANCES), "is_seed": False, "sniffs": 0, "super_treats": 0, "matches": 0,
+                "seed_weekly": 0, "created_at": now().isoformat()})
+    await db.pets.insert_one(doc)
+    return await get_pet_public(doc["id"], body.device_id)
+
+
+async def get_pet_public(pid: str, device_id: Optional[str] = None):
+    doc = await db.pets.find_one({"id": pid}, {"_id": 0})
+    if not doc:
+        raise HTTPException(404, "pet not found")
+    owner = doc.pop("owner_device", None)
+    doc["is_owner"] = bool(device_id and owner == device_id)
+    return doc
+
+
+@api.get("/pets/mine")
+async def my_pets(device_id: str):
+    return await db.pets.find({"owner_device": device_id}, PUBLIC).sort("created_at", -1).to_list(20)
+
+
+@api.get("/pets/{pid}")
+async def get_pet(pid: str, device_id: Optional[str] = None):
+    return await get_pet_public(pid, device_id)
+
+
+@api.get("/deck")
+async def deck(device_id: str, limit: int = Query(30, ge=1, le=60)):
+    seen = await db.swipes.distinct("target_pet_id", {"device_id": device_id})
+    q = {"id": {"$nin": seen}, "owner_device": {"$ne": device_id}}
+    users = await db.pets.find({**q, "is_seed": False}, PUBLIC).sort("created_at", -1).to_list(limit)
+    seeds = await db.pets.find({**q, "is_seed": True}, PUBLIC).to_list(60)
+    random.shuffle(seeds)
+    random.shuffle(users)
+    out, ui = [], 0
+    for i, s in enumerate(seeds):  # sprinkle real pets in every ~3 cards
+        out.append(s)
+        if i % 2 == 1 and ui < len(users):
+            out.append(users[ui]); ui += 1
+    out.extend(users[ui:])
+    return out[:limit]
+
+
+@api.get("/stats")
+async def stats():
+    return {"pets": await db.pets.count_documents({}), "sniffs": await db.swipes.count_documents({"action": {"$ne": "pass"}})}
+
+
+# ---------- swipes & matches ----------
+@api.post("/swipe")
+async def swipe(body: SwipeIn):
+    target = await db.pets.find_one({"id": body.target_pet_id}, {"_id": 0, "id": 1, "owner_device": 1})
+    if not target:
+        raise HTTPException(404, "pet not found")
+    if target.get("owner_device") == body.device_id:
+        raise HTTPException(400, "you can't swipe on your own pet (we know, they're perfect)")
+    swiper = None
+    if body.swiper_pet_id:
+        swiper = await db.pets.find_one({"id": body.swiper_pet_id, "owner_device": body.device_id}, {"_id": 0, "id": 1})
+    try:
+        await db.swipes.insert_one({"device_id": body.device_id, "swiper_pet_id": swiper["id"] if swiper else None,
+                                    "target_pet_id": body.target_pet_id, "action": body.action, "created_at": now()})
+    except Exception:
+        return {"already": True, "match": False}
+    inc = {"sniffs": 1} if body.action == "sniff" else {"super_treats": 1} if body.action == "treat" else {}
+    is_match = body.action == "treat" or (body.action == "sniff" and random.random() < 1 / 3)
+    result = {"already": False, "match": False}
+    if is_match:
+        inc["matches"] = 1
+        m = {"id": uuid.uuid4().hex[:12], "device_id": body.device_id, "my_pet_id": swiper["id"] if swiper else None,
+             "pet_id": body.target_pet_id, "via": body.action, "report": None, "created_at": now().isoformat()}
+        await db.matches.insert_one(m)
+        if swiper:
+            await db.pets.update_one({"id": swiper["id"]}, {"$inc": {"matches": 1}})
+        result.update({"match": True, "match_id": m["id"], "match_count": await db.matches.count_documents({"device_id": body.device_id})})
+    if inc:
+        await db.pets.update_one({"id": body.target_pet_id}, {"$inc": inc})
+    return result
+
+
+MYSTERY = {"id": None, "name": "mystery guest", "species": "unknown", "age": "?", "breed": "", "traits": ["judges you silently"],
+           "looking_for": "playdate", "bio": "no profile yet. pure vibes.", "photo_url": None, "cutout": False}
+
+
+async def load_match(mid: str, device_id: str):
+    m = await db.matches.find_one({"id": mid}, {"_id": 0})
+    if not m:
+        raise HTTPException(404, "match not found")
+    pet = await db.pets.find_one({"id": m["pet_id"]}, PUBLIC)
+    mine = await db.pets.find_one({"id": m["my_pet_id"]}, PUBLIC) if m.get("my_pet_id") else None
+    is_owner = m.pop("device_id") == device_id
+    return {"match": m, "pet": pet, "my_pet": mine or MYSTERY, "is_owner": is_owner}
+
+
+@api.get("/matches")
+async def matches(device_id: str):
+    ms = await db.matches.find({"device_id": device_id}, {"_id": 0, "device_id": 0}).sort("created_at", -1).to_list(100)
+    ids = list({m["pet_id"] for m in ms} | {m["my_pet_id"] for m in ms if m.get("my_pet_id")})
+    pets = {p["id"]: p for p in await db.pets.find({"id": {"$in": ids}}, PUBLIC).to_list(200)}
+    return [{"match": m, "pet": pets.get(m["pet_id"]), "my_pet": pets.get(m.get("my_pet_id")) or MYSTERY} for m in ms]
+
+
+@api.get("/matches/{mid}")
+async def get_match(mid: str, device_id: str = ""):
+    return await load_match(mid, device_id)
+
+
+def clamp(v, lo=0, hi=100):
+    try:
+        return max(lo, min(hi, int(v)))
+    except Exception:
+        return 50
+
+
+@api.post("/matches/{mid}/report")
+async def report(mid: str, device_id: str = ""):
+    data = await load_match(mid, device_id)
+    if data["match"].get("report"):
+        return data
+    if not data["is_owner"]:
+        raise HTTPException(403, "only the matcher can generate this report")
+    a, b = data["my_pet"], data["pet"]
+    prompt = (f"write a funny compatibility report for two pets who just matched.\npet A (the swiper): {services.pet_desc(a)}\n"
+              f"pet B: {services.pet_desc(b)}\nreference the species, traits and quirks specifically.\n"
+              'return JSON: {"overall": integer 55-99, "bars": {"zoomies_sync": 0-100, "nap_compatibility": 0-100, '
+              '"snack_sharing": 0-100, "chaos_level": 0-100}, "green_flags": ["max 60 chars", "max 60 chars"], '
+              '"red_flag": "max 55 chars, e.g. will eat your homework. literally.", '
+              '"first_date": "max 110 chars, specific, e.g. splash zone at the park, 7am, bring 3 tennis balls, they\'ll lose 2", '
+              '"verdict": "max 55 chars, e.g. dangerously compatible. hide the sofa cushions."}')
+    try:
+        r = await services.llm_json(services.VOICE, prompt)
+        bars = r.get("bars") or {}
+        rep = {"overall": clamp(r.get("overall"), 1, 100),
+               "bars": {k: clamp(bars.get(k)) for k in ["zoomies_sync", "nap_compatibility", "snack_sharing", "chaos_level"]},
+               "green_flags": [str(x).lower() for x in (r.get("green_flags") or [])][:2],
+               "red_flag": str(r.get("red_flag", "")).lower(), "first_date": str(r.get("first_date", "")).lower(),
+               "verdict": str(r.get("verdict", "")).lower()}
+    except Exception as e:
+        logger.error("report failed: %s", e)
+        raise HTTPException(502, "the ai got distracted by a squirrel. try again.")
+    await db.matches.update_one({"id": mid}, {"$set": {"report": rep}})
+    data["match"]["report"] = rep
+    return data
+
+
+@api.get("/leaderboard")
+async def leaderboard():
+    since = now() - timedelta(days=7)
+    agg = await db.swipes.aggregate([{"$match": {"created_at": {"$gte": since}, "action": {"$in": ["sniff", "treat"]}}},
+                                     {"$group": {"_id": "$target_pet_id", "n": {"$sum": 1}}}]).to_list(500)
+    weekly = {a["_id"]: a["n"] for a in agg}
+    pets = await db.pets.find({"$or": [{"is_seed": True}, {"id": {"$in": list(weekly)}}]}, PUBLIC).to_list(600)
+    for p in pets:
+        p["weekly_sniffs"] = p.get("seed_weekly", 0) + weekly.get(p["id"], 0)
+    pets.sort(key=lambda p: -p["weekly_sniffs"])
+    return pets[:10]
+
+
+app.include_router(api)
+app.add_middleware(CORSMiddleware, allow_credentials=True, allow_origins=os.environ.get('CORS_ORIGINS', '*').split(','),
+                   allow_methods=["*"], allow_headers=["*"])
+
+
+async def ensure_indexes():
+    for coll, models in INDEXES.items():
+        for m in models:
+            try:
+                await db[coll].create_indexes([m])
+            except Exception as exc:
+                logger.error("index %s.%s: %s", coll, m.document["name"], exc)
+
+
+async def seed():
+    for p in seed_pets():
+        stat = {k: p.pop(k) for k in ["sniffs", "super_treats", "matches"]}
+        await db.pets.update_one({"id": p["id"]}, {"$set": p, "$setOnInsert": {**stat, "created_at": now().isoformat()}}, upsert=True)
+
 
 @app.on_event("startup")
-async def start_index_build():
-    app.state.index_task = asyncio.create_task(ensure_indexes())  # background: a big index build must not block boot
+async def startup():
+    await seed()
+    app.state.index_task = asyncio.create_task(ensure_indexes())
+    with suppress(Exception):
+        await asyncio.to_thread(services.init_storage)
+
 
 @app.on_event("shutdown")
-async def shutdown_db_client():
-    app.state.index_task.cancel()  # stop a build still running before its client closes
+async def shutdown():
+    app.state.index_task.cancel()
     with suppress(asyncio.CancelledError):
         await app.state.index_task
     client.close()

@@ -1,0 +1,65 @@
+def U(pid: str) -> str:
+    return f"https://images.unsplash.com/photo-{pid}?w=800&q=80&auto=format&fit=crop"
+
+
+Q = ["my most irrational fear", "i'm weirdly attracted to", "we'll get along if"]
+
+# name, species, age, breed, photo id, bio, traits, looking_for, (fear, attracted, get_along), distance
+RAW = [
+    ("Biscuit", "dog", 3, "golden retriever", "1591160690555-5debfba289f0", "has never had a bad day. ever.\nit's honestly concerning.", ["cuddle monster", "loves car rides", "extremely food motivated"], "playdate", ("the vacuum. it knows what it did.", "anyone holding a tennis ball. anyone.", "you let me carry one (1) shoe around"), "2 backyards away"),
+    ("Mochi", "cat", 5, "domestic shorthair", "1536589961747-e239b2abbec2", "i will knock your phone off the table\nand maintain eye contact.", ["judges you silently", "sleeps on your face", "scared of cucumbers"], "situationship", ("cucumbers. they appear without warning.", "the exact spot where the sun hits at 3pm", "you respect the 4-pets-then-bite rule"), "across the fence"),
+    ("Sir Reginald", "reptile", 47, "sulcata tortoise", "1759013078954-b1e6bb04f35d", "slow burner. looking for something long-term.\nvery long-term.", ["professional napper", "extremely food motivated", "judges you silently"], "partner in crime", ("being rushed. i was here before your grandparents.", "hibiscus flowers and a firm warm rock", "you are free for the next 80 years"), "a 3-week walk away"),
+    ("Pickle", "dog", 2, "pug", "1518020382113-a7e8fc38eac9", "breathes like a dial-up modem.\nloves like a golden retriever.", ["cuddle monster", "sleeps on your face", "hates baths"], "nap buddy", ("stairs. all of them.", "the sound of a cheese wrapper from 2 rooms away", "you don't mind snoring in surround sound"), "1 squirrel chase away"),
+    ("Kevin", "fish", 1, "goldfish", "1522069169874-c58ec4b76be5", "3-second memory,\nso every date feels like the first.", ["extremely food motivated", "emotionally attached to one toy", "judges you silently"], "situationship", ("the little castle. wait, it's new? oh cool a castle", "the guy who taps on the glass. hate that i love it", "you keep feeding me. who are you? hi."), "one bowl over"),
+    ("Bhalu", "dog", 6, "indie", "1657110605851-ebd3a5fcf650", "street smart. has beef with\nevery scooter in the colony.", ["barks at the delivery guy", "zoomies at 3am", "extremely food motivated"], "partner in crime", ("firecrackers. and the one guy with the blue scooter.", "parle-g biscuits and the chai stall uncle", "you back me up against the scooter"), "3 lamp posts away"),
+    ("Waffles", "dog", 4, "golden retriever", "1693615775129-f2004d6e3e0b", "i smile when i'm guilty.\ni am always smiling.", ["steals socks", "cuddle monster", "loves car rides"], "treat-sharing", ("the ottoman that moved once in 2022", "socks with holes. the more holes the better", "you don't ask where the other sock went"), "2 parks over"),
+    ("Cleo", "cat", 3, "orange tabby", "1638947693941-669835e07b4c", "shares one brain cell with every orange cat.\ntoday it's my turn.", ["zoomies at 3am", "scared of cucumbers", "extremely food motivated"], "playdate", ("my own reflection, every single time", "empty boxes, especially ones too small for me", "you understand that 4am is breakfast"), "the other side of the couch"),
+    ("Milo", "cat", 7, "brown tabby", "1583795128727-6ec3642408f8", "inspects every delivery box with\ngovernment-level rigour.", ["judges you silently", "professional napper", "barks at the delivery guy"], "nap buddy", ("the doorbell. no one is allowed in. ever.", "the warm top of the wifi router", "you leave the cardboard box out for a week"), "4 sniffs down the street"),
+    ("Iggy", "reptile", 4, "bearded dragon", "1651777000971-42922a2e12ad", "that one weird lizard.\ni do slow push-ups to intimidate salads.", ["judges you silently", "professional napper", "emotionally attached to one toy"], "situationship", ("the heat lamp turning off at night", "people who wear flowers on their head (me)", "you appreciate a good arm wave hello"), "1 basking rock away"),
+    ("Ziggy", "reptile", 6, "bearded dragon", "1674484783245-4c065b84daa8", "won't chew your slippers.\nwill judge your tv choices.", ["judges you silently", "hates baths", "professional napper"], "nap buddy", ("crickets that fight back", "documentaries about other lizards", "you keep the thermostat at a spicy 38°c"), "a short zoomie away"),
+    ("Noodle", "dog", 1, "golden puppy", "1611250282006-4484dd3fba6b", "new here. everything is amazing.\nwhat is grass. i love grass.", ["zoomies at 3am", "steals socks", "cuddle monster"], "playdate", ("my own tail when it follows me", "puddles. all puddles. especially muddy ones.", "you can survive being licked aggressively"), "next door (sorry)"),
+    ("Professor Wiggles", "dog", 5, "mixed breed", "1724367236214-e4f50691c27c", "one ear up, one ear down.\nboth listening for the treat bag.", ["extremely food motivated", "judges you silently", "loves car rides"], "treat-sharing", ("the treat jar being empty (it happened once)", "the crinkle of any bag, anywhere, at any hour", "you split your sandwich 60/40 in my favour"), "across the fence"),
+    ("Pepper", "dog", 4, "jack russell", "1561037404-61cd46aa615b", "small body, big plans.\nmost of them involve digging.", ["zoomies at 3am", "barks at the delivery guy", "steals socks"], "partner in crime", ("the garden hose when it's on", "holes. digging them. being in them.", "you don't mind a little dirt in the bed"), "2 backyards away"),
+    ("Momo", "dog", 8, "shih tzu", "1629740067905-bd3f515aa739", "professional lap warmer.\nwill not be taking questions.", ["professional napper", "hates baths", "cuddle monster"], "nap buddy", ("the groomer. we do not speak of the groomer.", "anyone with a soft blanket and nowhere to be", "you understand walks are optional"), "the other side of the couch"),
+    ("Dumpling", "dog", 3, "pug", "1517849845537-4d257902454a", "wears sweaters. has opinions.\nboth are mostly about snacks.", ["extremely food motivated", "sleeps on your face", "emotionally attached to one toy"], "treat-sharing", ("taking the sweater off. i live here now.", "the warm spot you just got up from", "you never throw away mr. squeaks"), "1 squirrel chase away"),
+    ("Gerald", "dog", 9, "pug", "1765036884266-0828919aef5a", "retired. enjoys plants, sunbeams\nand ignoring my name.", ["professional napper", "judges you silently", "hates baths"], "nap buddy", ("loud teenagers and their skateboards", "a perfectly sunny patch of porch", "you walk slowly and mean it"), "3 lamp posts away"),
+    ("Oreo", "cat", 2, "tuxedo cat", "1498100152307-ce63fd6c5424", "always dressed for a gala.\nbehaves like a raccoon.", ["zoomies at 3am", "steals socks", "judges you silently"], "partner in crime", ("the bathtub. what is it for. why is it wet.", "hair ties. i will collect them all.", "you don't check under the fridge"), "4 sniffs down the street"),
+    ("Chai", "cat", 4, "tabby", "1559624989-7b9303bd9792", "fence walker. bird watcher.\npart-time neighbourhood gossip.", ["judges you silently", "zoomies at 3am", "extremely food motivated"], "situationship", ("the neighbour's cat. we have history.", "birds i will never, ever catch", "you let me in, then out, then in again"), "across the fence"),
+    ("Saffron", "cat", 6, "abyssinian", "1759649210449-ae17c011e6b4", "ears like satellite dishes.\ni heard you open the cheese.", ["extremely food motivated", "judges you silently", "cuddle monster"], "treat-sharing", ("the moment the cheese goes back in the fridge", "people who make eye contact and then slowly blink", "you share. just the cheese. that's it."), "2 parks over"),
+    ("Cotton", "rabbit", 2, "white lop", "1585110396000-c9ffd4e4b308", "soft. silent. will chew\nexactly one cable you need.", ["zoomies at 3am", "scared of cucumbers", "professional napper"], "playdate", ("sudden noises, shadows, the word 'boo'", "fresh coriander and phone chargers", "you appreciate a good binky (it's a happy jump)"), "a short zoomie away"),
+    ("Earl Grey", "rabbit", 3, "netherland dwarf", "1609151354448-c4a53450c6e9", "fluffy outside, tiny landlord inside.\nthis log is mine.", ["judges you silently", "extremely food motivated", "hates baths"], "partner in crime", ("hawks. also leaves that look like hawks.", "anything that crunches", "you respect the log"), "1 log over"),
+    ("Mango", "bird", 5, "green-cheeked conure", "1705603477954-bbab4feb1319", "loud for no reason.\nquiet for even less reason.", ["zoomies at 3am", "emotionally attached to one toy", "loves car rides"], "situationship", ("balloons. they float. why do they float.", "shiny buttons on your shirt", "you can handle a 6am concert"), "one window over"),
+    ("Sunny", "bird", 3, "sun conure", "1771413105794-f15d1e9ed6c7", "comes as a pair with my sibling.\nwe are a package deal and a noise complaint.", ["cuddle monster", "zoomies at 3am", "extremely food motivated"], "treat-sharing", ("being apart from my sibling for 4 minutes", "millet sprays and warm necks", "you have two shoulders available"), "2 backyards away"),
+    ("Captain Kiwi", "bird", 22, "amazon parrot", "1759828040387-046690a60b05", "knows 40 words. uses 3.\nall of them are your wifi password.", ["judges you silently", "barks at the delivery guy", "emotionally attached to one toy"], "partner in crime", ("the new mirror. who is that handsome bird.", "people who whistle badly", "you laugh at my microwave impression"), "3 lamp posts away"),
+    ("Bubbles", "fish", 1, "betta", "1578507065211-1c4e99a5fd24", "dramatic fins. dramatic personality.\nplease don't put another mirror here.", ["judges you silently", "hates baths", "emotionally attached to one toy"], "situationship", ("my own reflection, which is clearly a rival", "the leaf hammock. it's very me.", "you never, ever tap the glass"), "one bowl over"),
+    ("Nacho", "reptile", 3, "crested gecko", "1661481072791-1df445889e4b", "eyelashes on point.\ntongue usually out. it's a whole look.", ["zoomies at 3am", "extremely food motivated", "judges you silently"], "playdate", ("the spray bottle. i love it. i fear it.", "mashed banana, frankly", "you don't mind me licking my own eyeballs"), "a short zoomie away"),
+    ("Pumpkin", "reptile", 2, "leopard gecko", "1588271174559-1f5dc8750e5f", "always smiling. not because i'm happy,\nmy face just does that.", ["professional napper", "sleeps on your face", "scared of cucumbers"], "nap buddy", ("crickets that stare back", "soft blankets and warm hands", "you let me nap in your hoodie pocket"), "the other side of the couch"),
+    ("Potato", "other", 2, "guinea pig", "1533152162573-93ad94eb20f6", "makes a squeak every time the fridge opens.\nit's a lifestyle.", ["extremely food motivated", "cuddle monster", "scared of cucumbers"], "treat-sharing", ("the fridge closing without a carrot coming out", "carrots. that's it. carrots.", "you split the carrot evenly. i'm watching."), "4 sniffs down the street"),
+    ("Toast", "dog", 4, "corgi", "1597633425046-08f5110420b5", "tiny legs. huge ambition.\nwill herd your guests into the kitchen.", ["loves car rides", "zoomies at 3am", "extremely food motivated"], "playdate", ("the couch being slightly too high", "a crowd of people who need organising", "you let me sit in the front seat"), "2 parks over"),
+]
+
+
+def seed_pets():
+    pets = []
+    for i, r in enumerate(RAW):
+        name, species, age, breed, pid, bio, traits, lf, answers, dist = r
+        pets.append({
+            "id": f"seed{i + 1:02d}",
+            "name": name,
+            "species": species,
+            "age": age,
+            "breed": breed,
+            "photo_url": U(pid),
+            "cutout": False,
+            "bio": bio,
+            "traits": traits,
+            "looking_for": lf,
+            "prompts": [{"q": q, "a": a} for q, a in zip(Q, answers)],
+            "distance": dist,
+            "is_seed": True,
+            "sniffs": 40 + (i * 37) % 260,
+            "super_treats": 3 + (i * 11) % 40,
+            "matches": 8 + (i * 13) % 70,
+            "seed_weekly": 5 + (i * 29) % 90,
+        })
+    return pets

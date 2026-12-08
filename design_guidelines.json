@@ -1,0 +1,289 @@
+{
+  "project_name": "sniffr",
+  "app_type": "mobile_web_app",
+  "viewport_strategy": {
+    "mobile_width": "max-w-[420px]",
+    "desktop_canvas": "w-full min-h-screen bg-[#F4EFE6] flex items-center justify-center p-0 sm:p-4 md:p-8 font-sans selection:bg-[#D7F55B] selection:text-black",
+    "mobile_frame": "w-full sm:max-w-[400px] h-screen sm:h-[844px] bg-[#FAF7F0] sm:rounded-[36px] sm:shadow-[0_24px_50px_rgba(30,24,18,0.18),0_0_0_8px_#22201D] relative overflow-hidden flex flex-col border sm:border-[#22201D]"
+  },
+  "aesthetic_archetype": {
+    "name": "Tactile Editorial Riso & Sticker Zine",
+    "anti_patterns_strictly_forbidden": [
+      "NO gradients (no linear-gradient, no radial-gradient overlays)",
+      "NO purple (#7351B7 or generic SaaS purple)",
+      "NO glassmorphism (no backdrop-blur crystal panels, no white/20 blurry containers)",
+      "NO generic Tinder slick card clone (no dark gradient overlays over full photos)",
+      "NO default Inter headlines or rounded generic SaaS look"
+    ],
+    "hallmarks": [
+      "Cream uncoated heavy paper texture (#FAF7F0 and #F4EFE6)",
+      "Die-cut sticker photos with 4px to 6px solid crisp white border, slight random rotation (-3deg to +3deg), and solid offset 3D drop shadow (e.g. shadow-[3px_4px_0px_#1B1A17])",
+      "Marker stamps slammed down: SNIFF (Tomato Red), NOPE (Charcoal/Cobalt), TREAT! (Lime Highlighter/Gold)",
+      "Torn paper / zigzag sawtooth card header or footer edges",
+      "Lined notebook paper styling for card flip back",
+      "Real Barcode 'PET ID' SVG/CSS on profile footer cards",
+      "Hand-drawn doodle SVGs: paw prints, starbursts, scribbled arrows, wiggle hearts, bones",
+      "Highlighter marker swashes behind punchy words (#D7F55B)"
+    ]
+  },
+  "color_palette": {
+    "paper_base": "#FAF7F0",
+    "paper_desk": "#F4EFE6",
+    "paper_card": "#FFFFFF",
+    "notebook_lines": "#DCD5C5",
+    "ink_black": "#1B1A17",
+    "ink_charcoal": "#34322D",
+    "ink_muted": "#75726B",
+    "tomato_red": "#E63B2E",
+    "tomato_red_hover": "#CF2D20",
+    "lime_highlighter": "#D7F55B",
+    "cobalt_blue": "#1F3FD6",
+    "cobalt_blue_light": "#E8ECFC",
+    "mustard_treat": "#EAA800",
+    "border_solid": "#1B1A17",
+    "flag_green": "#16A34A",
+    "flag_red": "#DC2626"
+  },
+  "typography": {
+    "import_google_fonts": "https://fonts.googleapis.com/css2?family=Bungee&family=Cabinet+Grotesk:wght@800;900&family=Fraunces:ital,opsz,wght@1,9..144,700;1,9..144,900&family=JetBrains+Mono:wght@400;600;700&family=Permanent+Marker&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap",
+    "rules": {
+      "wordmark": "font-mono font-black text-2xl tracking-tighter lowercase text-[#1B1A17]",
+      "headlines_hybrid": "Mix heavy punchy sans/display ('Cabinet Grotesk' or 'Plus Jakarta Sans' 800) with lush italic serif ('Fraunces' italic or 'Playfair Display' italic) in the EXACT same phrase. Example: 'swipe right on <span class=\"font-serif italic font-bold text-[#E63B2E]\">good boys</span>'",
+      "marker_accents": "font-['Permanent_Marker',cursive] for stamps, handwritten post-it notes, match 'they sniffed you back', compatibility red flags",
+      "data_and_tech_labels": "font-mono text-xs uppercase tracking-widest text-[#75726B]",
+      "body_text": "font-sans text-sm font-medium leading-relaxed text-[#1B1A17]"
+    }
+  },
+  "component_structure": {
+    "navigation_and_header": {
+      "component_path": "src/components/HeaderNav.js",
+      "description": "Tactile header with wordmark 'sniffr' + paw doodle, active pet switcher chip (with tiny sticker avatar), and pill toggle icons (Deck, Create, Matches, Leaderboard) with thick 1.5px black borders.",
+      "test_ids": {
+        "header_nav": "sniffr-header-nav",
+        "wordmark_logo": "sniffr-wordmark-logo",
+        "active_pet_badge": "active-pet-badge-trigger",
+        "nav_deck_button": "nav-deck-button",
+        "nav_create_button": "nav-create-button",
+        "nav_matches_button": "nav-matches-button",
+        "nav_leaderboard_button": "nav-leaderboard-button"
+      }
+    },
+    "landing_screen": {
+      "component_path": "src/components/LandingView.js",
+      "description": "Editorial zine landing page. Massive typography with highlighter marker underline. Die-cut sticker collage of 3 pets (Golden retriever, mischievous tabby, cool bearded dragon). 2 primary tactile buttons with solid drop shadows.",
+      "elements": [
+        "Tagline: 'swipe right on good boys (and girls, and that one weird lizard)' with 'good boys' in Fraunces italic tomato red and 'one weird lizard' highlighted in lime marker #D7F55B",
+        "CTA 1: 'make my pet's profile' (#E63B2E bg, crisp white text, 2px black border, 4px shadow-[3px_3px_0px_#000])",
+        "CTA 2: 'just let me swipe' (white bg, black border, 3px shadow-[3px_3px_0px_#000], hover:bg-[#F4EFE6])",
+        "Sticky sticker counter pill: 'Over 14,280 pets sniffing right now'"
+      ],
+      "test_ids": {
+        "landing_container": "landing-screen-container",
+        "landing_tagline": "landing-hero-tagline",
+        "cta_create_profile": "landing-cta-create-profile",
+        "cta_quick_swipe": "landing-cta-quick-swipe"
+      }
+    },
+    "pet_profile_creator": {
+      "component_path": "src/components/ProfileCreator.js",
+      "description": "Form for creating the pet identity you swipe AS. Photo upload simulator with immediate live stickerizer preview (rotates slightly, adds thick white die-cut border and paper drop shadow).",
+      "fields": [
+        "Pet photo selector (choose pre-cut photo or paste URL or preset)",
+        "Name (e.g., 'Barnaby', 'Cleo', 'Ziggy')",
+        "Species selector (Dog, Cat, Reptile, Rabbit, Bird, Rodent) as tactile pill buttons",
+        "Age & Breed inputs",
+        "Trait chips (choose exactly 3, e.g., 'Treat Motivated', '3AM Zoomies', 'Sunbeam Chaser', 'Sock Collector', 'Vicious Nap Taker', 'Silent Judge', 'Tail Chaser')",
+        "Looking for: ('Playdates', 'Nap Partner', 'Arch-Nemesis', 'Someone with human food', 'Sniff Buddy')",
+        "AI 2-line bio generator with interactive 'Regenerate ↻' button that dishes hilarious punchy animal bios",
+        "3 Hinge-style prompts with text responses ('A boundary of mine...', 'You should sniff me if...', 'The quickest way to my heart...')"
+      ],
+      "test_ids": {
+        "creator_container": "profile-creator-container",
+        "creator_form": "pet-creator-form",
+        "photo_sticker_preview": "creator-sticker-preview",
+        "species_dog": "species-pill-dog",
+        "species_cat": "species-pill-cat",
+        "species_reptile": "species-pill-reptile",
+        "trait_chip_prefix": "trait-chip-",
+        "btn_regenerate_bio": "btn-regenerate-bio",
+        "bio_input_display": "pet-bio-text-area",
+        "btn_save_pet_profile": "btn-save-pet-profile"
+      }
+    },
+    "swipe_deck": {
+      "component_path": "src/components/SwipeDeck.js",
+      "description": "Framer-motion powered springy swipe deck. Interactive card with 2 faces: Front (sticker photo, name+age, joke distance e.g. '0.4 miles away (or 12 barking fits)', bio, trait chips, barcode ID) and Back (tapped flip -> lined notebook paper with 3 Hinge prompts). Includes big drag stamps (SNIFF, NOPE, TREAT!).",
+      "tactile_controls": [
+        "Pass Button (✕): Charcoal/White circular button with thick border and heavy shadow",
+        "Super Treat Button (★): Mustard Gold / Lime highlight circle with star burst",
+        "Sniff Button (♥): Tomato Red #E63B2E big heart button with spring scale effect",
+        "Flip Card Button / Tap cue: 'tap card to flip & read prompts'"
+      ],
+      "test_ids": {
+        "swipe_deck_container": "swipe-deck-container",
+        "active_swipe_card": "active-swipe-card",
+        "card_flip_button": "card-flip-toggle-button",
+        "btn_swipe_nope": "btn-swipe-nope",
+        "btn_swipe_treat": "btn-swipe-treat",
+        "btn_swipe_sniff": "btn-swipe-sniff",
+        "marker_stamp_sniff": "marker-stamp-sniff",
+        "marker_stamp_nope": "marker-stamp-nope",
+        "marker_stamp_treat": "marker-stamp-treat",
+        "pet_barcode_id": "pet-barcode-footer"
+      }
+    },
+    "match_screen": {
+      "component_path": "src/components/MatchScreen.js",
+      "description": "Full-screen Tomato Red (#E63B2E) celebration overlay. The user's pet sticker and matched pet sticker slam together from left/right at slight angles. Falling animated paw prints + bone confetti.",
+      "typography": "Headline: 'it's a <span class=\"font-serif italic font-normal text-white\">match</span>' in heavy sans + italic serif. Subtitle: 'they sniffed you back' in marker font.",
+      "actions": [
+        "View AI Compatibility Report (CTA #D7F55B lime button with black ink text)",
+        "Keep Sniffing (ghost white outline button)"
+      ],
+      "test_ids": {
+        "match_screen_overlay": "match-screen-overlay",
+        "match_headline": "match-screen-headline",
+        "match_slam_sticker_left": "match-sticker-user",
+        "match_slam_sticker_right": "match-sticker-partner",
+        "btn_view_compatibility": "btn-view-compatibility",
+        "btn_keep_sniffing": "btn-keep-sniffing"
+      }
+    },
+    "compatibility_report": {
+      "component_path": "src/components/CompatibilityReport.js",
+      "description": "Zine style report card. Massive % match (e.g. 94%), 4 hand-drawn score bars with scribble fills, 2 hilarious green flags, 1 red flag, ideal first date scenario, and final verdict.",
+      "sections": [
+        "Compatibility Gauge: e.g. 96% with marker doodle circle",
+        "4 Tactical Bars: Treat Sharing (92%), Zoomies Sync (78%), Furniture Sovereignty (88%), Human Manipulation (99%)",
+        "Flag Matrix: 2 Green flags (e.g. 'Both aggressively despise the Roomba', 'Compatible sleeping spots on same sofa'), 1 Red flag (e.g. 'Will steal cheese off counter without remorse')",
+        "Ideal First Date: 'A high-stakes sniffing standoff under the oak tree behind Trader Joe's'",
+        "Official AI Verdict: Stamped badge e.g. 'SOULMUTTS (APPROVED)'",
+        "Story Card CTA: 'Generate Shareable Story Card (9:16 / 1:1)'"
+      ],
+      "test_ids": {
+        "report_container": "compatibility-report-container",
+        "report_score_percentage": "report-score-percentage",
+        "report_first_date": "report-first-date-text",
+        "btn_open_share_card": "btn-open-share-card",
+        "btn_close_report": "btn-close-report"
+      }
+    },
+    "share_card_generator": {
+      "component_path": "src/components/ShareCardModal.js",
+      "description": "Exportable story card modal. Switchable aspect ratio: 9:16 (Instagram / TikTok Story format) and 1:1 (Square Feed format). Renders tactile zine graphics with duo pet stickers, compatibility %, red flag, and sniffr wordmark + 'made with emergent'.",
+      "actions": [
+        "Format toggle: 9:16 vs 1:1 pills",
+        "Download Image button",
+        "Copy Link button (copies shareable /pet/:id link with Sonner toast)",
+        "Share to WhatsApp & X buttons"
+      ],
+      "test_ids": {
+        "share_modal_container": "share-modal-container",
+        "share_canvas_card": "share-canvas-story-card",
+        "toggle_aspect_916": "toggle-aspect-9-16",
+        "toggle_aspect_11": "toggle-aspect-1-1",
+        "btn_download_story": "btn-download-story",
+        "btn_copy_share_link": "btn-copy-share-link",
+        "btn_share_whatsapp": "btn-share-whatsapp",
+        "btn_share_x": "btn-share-x"
+      }
+    },
+    "pet_fans_and_leaderboard": {
+      "component_path": "src/components/PetPublicPage.js",
+      "description": "Public profile at /pet/:id with live sniff counters ('1,492 Sniffs Received', '94% Match Rate', '312 Super Treats') + 'Most Sniffed This Week' Top 10 Leaderboard with ranks (#1 gets golden bone crown), species filter chips, and 'Sniff this pet' direct button.",
+      "test_ids": {
+        "public_pet_container": "public-pet-container",
+        "sniff_counter_total": "pet-sniff-counter-stat",
+        "leaderboard_table": "most-sniffed-leaderboard",
+        "leaderboard_item_prefix": "leaderboard-pet-rank-",
+        "btn_sniff_public_pet": "btn-sniff-public-pet"
+      }
+    },
+    "footer_branding": {
+      "component_path": "src/components/FooterBranding.js",
+      "description": "Present on all views. Tactile monochrome stamp: 'sniffr • made with emergent'.",
+      "test_ids": {
+        "global_footer": "sniffr-global-footer",
+        "footer_emergent_badge": "footer-made-with-emergent"
+      }
+    }
+  },
+  "curated_image_assets": {
+    "golden_retriever_barnaby": {
+      "url": "https://images.unsplash.com/photo-1591160690555-5debfba289f0?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMzV8MHwxfHNlYXJjaHwyfHxnb2xkZW4lMjByZXRyaWV2ZXIlMjBkb2d8ZW58MHx8fHwxNzk2NzI0NzYwfDA&ixlib=rb-4.1.0&q=85",
+      "pet_name": "Barnaby",
+      "species": "Dog",
+      "breed": "Golden Retriever Puppy",
+      "bio": "Certified ball retrieval specialist. Will bark at nothing for 40 minutes then fall asleep standing up.",
+      "badge": "Goodest Boy"
+    },
+    "smiling_dog_waffles": {
+      "url": "https://images.unsplash.com/photo-1693615775129-f2004d6e3e0b?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMzV8MHwxfHNlYXJjaHw0fHxnb2xkZW4lMjByZXRyaWV2ZXIlMjBkb2d8ZW58MHx8fHwxNzk2NzI0NzYwfDA&ixlib=rb-4.1.0&q=85",
+      "pet_name": "Sir Waffles",
+      "species": "Dog",
+      "breed": "Golden Retriever",
+      "bio": "Looking for a tennis ball co-owner. I smile when guilty and I'm always guilty.",
+      "badge": "Top Sniffed #1"
+    },
+    "cleo_orange_cat": {
+      "url": "https://images.unsplash.com/photo-1638947693941-669835e07b4c?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1NzV8MHwxfHNlYXJjaHwzfHxjdXRlJTIwY2F0JTIwbG9va2luZ3xlbnwwfHx8fDE3OTY3MjQ3NjB8MA&ixlib=rb-4.1.0&q=85",
+      "pet_name": "Cleopatra",
+      "species": "Cat",
+      "breed": "Orange Tabby",
+      "bio": "Shares one communal brain cell with all orange cats. Excellent at knocking pens off desks.",
+      "badge": "Chaos Agent"
+    },
+    "tabby_cat_milo": {
+      "url": "https://images.unsplash.com/photo-1583795128727-6ec3642408f8?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1NzV8MHwxfHNlYXJjaHw0fHxjdXRlJTIwY2F0JTIwbG9va2luZ3xlbnwwfHx8fDE3OTY3MjQ3NjB8MA&ixlib=rb-4.1.0&q=85",
+      "pet_name": "Milo",
+      "species": "Cat",
+      "breed": "Brown & White Tabby",
+      "bio": "Demands food at 5:02 AM. Inspects all Amazon boxes with governmental rigor.",
+      "badge": "Box Connoisseur"
+    },
+    "weird_lizard_iggy": {
+      "url": "https://images.unsplash.com/photo-1651777000971-42922a2e12ad?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjY2NzN8MHwxfHNlYXJjaHw0fHxiZWFyZGVkJTIwZHJhZ29uJTIwbGl6YXJkfGVufDB8fHx8MTc5NjcyNDc2MXww&ixlib=rb-4.1.0&q=85",
+      "pet_name": "Lord Ignacio (Iggy)",
+      "species": "Lizard",
+      "breed": "Bearded Dragon with Flower",
+      "bio": "That one weird lizard. I do slow pushups to intimidate salads. Looking for warm basking rocks.",
+      "badge": "The Weird Lizard"
+    },
+    "bearded_dragon_ziggy": {
+      "url": "https://images.unsplash.com/photo-1674484783245-4c065b84daa8?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjY2NzN8MHwxfHNlYXJjaHwzfHxiZWFyZGVkJTIwZHJhZ29uJTIwbGl6YXJkfGVufDB8fHx8MTc5NjcyNDc2MXww&ixlib=rb-4.1.0&q=85",
+      "pet_name": "Ziggy the Cold-Blooded",
+      "species": "Lizard",
+      "breed": "Australian Bearded Dragon",
+      "bio": "Low maintenance partner. Won't chew your slippers, will judge your television choices.",
+      "badge": "Chill King"
+    },
+    "husky_dog_blue": {
+      "url": "https://images.unsplash.com/photo-1611250282006-4484dd3fba6b?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMzV8MHwxfHNlYXJjaHwzfHxnb2xkZW4lMjByZXRyaWV2ZXIlMjBkb2d8ZW58MHx8fHwxNzk2NzI0NzYwfDA&ixlib=rb-4.1.0&q=85",
+      "pet_name": "Buster",
+      "species": "Dog",
+      "breed": "Golden Puppy",
+      "bio": "High frequency snoozer. Currently accepting applications for tummy scratches.",
+      "badge": "Cuddle Monster"
+    }
+  },
+  "tactile_micro_details": {
+    "sticker_css_formula": "border: 4px solid #FFFFFF; box-shadow: 3px 4px 0px #1B1A17; border-radius: 18px; transform: rotate(-1.5deg); transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);",
+    "torn_paper_effect": "A repeating sawtooth clip-path or jagged SVG separator in cream (#FAF7F0) over white card",
+    "notebook_lines_background": "background: repeating-linear-gradient(#FAF7F0, #FAF7F0 23px, #DCD5C5 24px);",
+    "stamp_tilt_angles": {
+      "sniff": "-14deg",
+      "nope": "14deg",
+      "treat": "-6deg"
+    },
+    "barcode_svg_snippet": "Vertical crisp lines with varied thicknesses (1px, 2px, 4px) and numeric label 'SNF-99420-PAW'"
+  },
+  "instructions_to_main_agent": [
+    "Install Google Fonts in public/index.html or @import in index.css: Cabinet Grotesk/Plus Jakarta Sans, Fraunces (italic), Permanent Marker, JetBrains Mono.",
+    "Structure the web app with React state or React Router: routes for Landing ('/'), Deck ('/swipe'), Creator ('/create'), Pet Profile/Fans ('/pet/:id'), Leaderboard ('/leaderboard').",
+    "Store pet profiles in local mock state with initial pre-populated pool of 8 pets (dogs, cats, the lizard) so user can immediately swipe without needing backend setups.",
+    "When swiping right (Sniff) or Super Treat, trigger a match 70% of the time with full dramatic match slam screen and confetti.",
+    "Implement Flip Card on the deck so clicking the card toggles between the Front (Sticker photo + bio) and Back (Lined notebook paper with 3 Hinge prompts).",
+    "Keep 'made with emergent' in the footer across all views as required.",
+    "Ensure all buttons, inputs, tabs, stamps, and key metric counters have data-testid attributes according to test_ids specification."
+  ]
+}
