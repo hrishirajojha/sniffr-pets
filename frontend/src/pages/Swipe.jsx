@@ -8,9 +8,9 @@ import { MatchScreen } from "../components/MatchScreen";
 import { Sticker } from "../components/Sticker";
 import { maybeEmergentToast } from "../components/EmergentToast";
 import { Paw } from "../components/Doodles";
-import { http, deviceId, getActivePet, takeDeck, errMsg } from "../lib/api";
+import { http, deviceId, getActivePet, setActivePet, takeDeck, errMsg, isBhalu, setBhalu } from "../lib/api";
 
-export const ME_FALLBACK = { id: null, name: "you", photo_url: null };
+export const ME_FALLBACK = { id: null, name: "mystery guest", photo_url: null };
 
 export const useSwipe = () => {
   const me = getActivePet();
@@ -40,10 +40,24 @@ export default function Swipe() {
   const seen = useRef(new Set());
   const { me, match, setMatch, send } = useSwipe();
 
-  useEffect(() => { takeDeck().then(setDeck); }, []);
+  const [bhalu, setBhaluState] = useState(isBhalu());
+  const params = () => ({ device_id: deviceId(), ...(isBhalu() ? { pack: "desi" } : {}) });
+
+  useEffect(() => {
+    takeDeck().then(setDeck);
+    if (me?.id) http.get(`/pets/${me.id}`, { params: { device_id: deviceId() } })
+      .then(({ data: p }) => setActivePet({ id: p.id, name: p.name, photo_url: p.photo_url, cutout: p.cutout })).catch(() => {});
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const switchMode = async (on) => {
+    if (on === bhalu) return;
+    setBhalu(on); setBhaluState(on); setDeck(null);
+    const { data } = await http.get("/deck", { params: params() });
+    setDeck(data.filter((p) => !seen.current.has(p.id)));
+  };
 
   const refill = async () => {
-    const { data } = await http.get("/deck", { params: { device_id: deviceId() } });
+    const { data } = await http.get("/deck", { params: params() });
     setDeck((d) => [...d, ...data.filter((p) => !seen.current.has(p.id) && !d.some((x) => x.id === p.id))]);
   };
 
@@ -62,7 +76,12 @@ export default function Swipe() {
           <Wordmark className="text-[28px]" />
           <SwipingAs me={me} />
         </div>
-        <div className="relative flex-1 min-h-[440px] mt-4 mb-5">
+        <div className="flex items-center gap-2 mt-3">
+          <button data-testid="deck-mode-everyone" onClick={() => switchMode(false)} className={`pill py-1 text-xs ${!bhalu ? "pill-on" : ""}`}>everyone</button>
+          <button data-testid="deck-mode-bhalu" onClick={() => switchMode(true)} className={`pill py-1 text-xs ${bhalu ? "pill-on" : ""}`}>bhalu mode</button>
+          {bhalu && <span data-testid="bhalu-mode-note" className="f-marker text-[11px] leading-tight text-[var(--tomato)] -rotate-2">indie dogs, colony cats<br />& chai-stall dates</span>}
+        </div>
+        <div className="relative flex-1 min-h-[420px] mt-3 mb-4">
           {deck === null && <div className="absolute inset-0 flex items-center justify-center"><Paw size={48} className="pawhop text-[var(--tomato)]" /></div>}
           {deck && deck.length === 0 && (
             <div data-testid="deck-empty" className="absolute inset-0 card-paper flex flex-col items-center justify-center text-center p-6">

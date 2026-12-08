@@ -76,7 +76,7 @@ def _get_retry(url, deadline):
             delay *= 2
 
 
-def remove_background(data_url: str, timeout_s: int = 35) -> str:
+def remove_background(data_url: str, timeout_s: int = 75) -> str:
     r = requests.post(f"{FAL_BASE}/proxy", headers=_fal_headers({"X-Fal-Target-Url": f"https://queue.fal.run/{BG_ENDPOINT}"}),
                       json={"image_url": data_url, "output_format": "png"}, timeout=20)
     if r.status_code == 402:
@@ -99,31 +99,27 @@ def remove_background(data_url: str, timeout_s: int = 35) -> str:
     raise RuntimeError("bg removal timed out")
 
 
-def process_upload(raw: bytes) -> dict:
+def save_original(raw: bytes):
     img = ImageOps.exif_transpose(Image.open(io.BytesIO(raw))).convert("RGB")
     img.thumbnail((1024, 1024))
     buf = io.BytesIO()
     img.save(buf, "JPEG", quality=88)
     jpg = buf.getvalue()
     uid = uuid.uuid4().hex
-    orig = put_object(f"{APP_NAME}/uploads/{uid}.jpg", jpg, "image/jpeg")["path"]
-    result = {"original_path": orig, "photo_path": orig, "photo_type": "image/jpeg", "cutout": False}
-    try:
-        out_url = remove_background("data:image/jpeg;base64," + base64.b64encode(jpg).decode())
-        png = requests.get(out_url, timeout=15)
-        png.raise_for_status()
-        cut = Image.open(io.BytesIO(png.content)).convert("RGBA")
-        bbox = cut.getbbox()
-        if bbox:
-            cut = cut.crop(bbox)
-        b2 = io.BytesIO()
-        cut.save(b2, "PNG", optimize=True)
-        result["photo_path"] = put_object(f"{APP_NAME}/cutouts/{uid}.png", b2.getvalue(), "image/png")["path"]
-        result["photo_type"] = "image/png"
-        result["cutout"] = True
-    except Exception as e:  # fall back to organic crop
-        result["error"] = str(e)
-    return result
+    return uid, jpg, put_object(f"{APP_NAME}/uploads/{uid}.jpg", jpg, "image/jpeg")["path"]
+
+
+def make_cutout(uid: str, jpg: bytes) -> str:
+    out_url = remove_background("data:image/jpeg;base64," + base64.b64encode(jpg).decode())
+    png = requests.get(out_url, timeout=15)
+    png.raise_for_status()
+    cut = Image.open(io.BytesIO(png.content)).convert("RGBA")
+    bbox = cut.getbbox()
+    if bbox:
+        cut = cut.crop(bbox)
+    b2 = io.BytesIO()
+    cut.save(b2, "PNG", optimize=True)
+    return put_object(f"{APP_NAME}/cutouts/{uid}.png", b2.getvalue(), "image/png")["path"]
 
 
 # ---------- LLM ----------

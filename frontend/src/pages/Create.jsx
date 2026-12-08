@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { RefreshCw, Upload } from "lucide-react";
@@ -32,12 +32,14 @@ const PhotoPicker = ({ photo, onFile, name }) => {
           <div className="flex flex-col items-center text-[var(--ink)]"><Upload size={26} /><span className="f-mono text-[10px] mt-1">add photo</span></div>
         )}
         {photo?.uploading && <Paw size={34} className="absolute pawhop text-[var(--tomato)]" />}
+        {photo?.processing && <span data-testid="creator-cutout-pending" className="absolute -bottom-2 -right-2 f-mono text-[9px] font-bold bg-[var(--lime)] border-[1.5px] border-[var(--ink)] rounded-full px-2 py-0.5 rotate-[-6deg]">cutting…</span>}
       </button>
       <input ref={ref} data-testid="creator-photo-input" type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files[0] && onFile(e.target.files[0])} />
       <p className="f-marker text-[15px] leading-snug text-[var(--cobalt)] -rotate-2">
         {!photo && "a clear photo works best. we'll turn it into a sticker."}
-        {photo?.uploading && "cutting out your pet… (keep filling in the rest)"}
-        {photo && !photo.uploading && (photo.cutout ? "fresh die-cut sticker. very cute." : "sticker ready.")}
+        {photo?.uploading && "uploading…"}
+        {photo?.processing && "sticker ready. the ai cutout swaps in by itself in a few secs. no need to wait."}
+        {photo && !photo.uploading && !photo.processing && (photo.cutout ? "fresh die-cut sticker. very cute." : "sticker ready.")}
       </p>
     </div>
   );
@@ -52,13 +54,28 @@ export default function Create() {
   const [ai, setAi] = useState(null);
   const [saving, setSaving] = useState(false);
   const set = (k, v) => setF((s) => ({ ...s, [k]: v }));
+  const pollId = useRef(null);
+  useEffect(() => () => { pollId.current = null; }, []);
+
+  const poll = async (uid, tries = 0) => {
+    if (pollId.current !== uid || tries > 45) return setPhoto((p) => (p?.upload_id === uid ? { ...p, processing: false } : p));
+    try {
+      const { data } = await http.get(`/upload/${uid}`);
+      if (data.status !== "processing") {
+        return setPhoto((p) => (p?.upload_id === uid ? { ...p, url: data.photo_url, cutout: data.cutout, processing: false } : p));
+      }
+    } catch { /* retry */ }
+    setTimeout(() => poll(uid, tries + 1), 2000);
+  };
 
   const onFile = async (file) => {
     setPhoto({ local: URL.createObjectURL(file), uploading: true });
     const fd = new FormData(); fd.append("file", file);
     try {
-      const { data } = await http.post("/upload", fd, { timeout: 120000 });
-      setPhoto({ url: data.photo_url, cutout: data.cutout, uploading: false });
+      const { data } = await http.post("/upload", fd, { timeout: 60000 });
+      setPhoto({ url: data.photo_url, upload_id: data.upload_id, cutout: false, uploading: false, processing: true });
+      pollId.current = data.upload_id;
+      setTimeout(() => poll(data.upload_id), 2000);
     } catch (e) { setPhoto(null); toast.error(errMsg(e, "upload failed. try another photo.")); }
   };
   const toggleTrait = (t) => set("traits", f.traits.includes(t) ? f.traits.filter((x) => x !== t) : f.traits.length < 3 ? [...f.traits, t] : f.traits);
@@ -78,7 +95,7 @@ export default function Create() {
   const save = async () => {
     setSaving(true);
     try {
-      const { data } = await http.post("/pets", { ...payload(), device_id: deviceId(), photo_url: photo.url, cutout: photo.cutout, bio, prompts });
+      const { data } = await http.post("/pets", { ...payload(), device_id: deviceId(), photo_url: photo.url, cutout: photo.cutout, upload_id: photo.upload_id, bio, prompts });
       setActivePet({ id: data.id, name: data.name, photo_url: data.photo_url, cutout: data.cutout });
       toast.success(`${data.name} is live on sniffr`);
       nav(`/pet/${data.id}`);
@@ -145,7 +162,7 @@ export default function Create() {
             {!basicsOk && <p className="f-mono text-[10px] text-[var(--muted)] mt-2">fill in name, species, age, 3 traits and looking for first</p>}
           </Step>
           <button type="button" data-testid="btn-save-pet-profile" disabled={!canSave} onClick={save} className="btn btn-red w-full text-lg mt-8">
-            {saving ? "publishing…" : photo?.uploading ? "still cutting the sticker…" : `put ${f.name.trim() || "my pet"} on sniffr`}
+            {saving ? "publishing…" : photo?.uploading ? "uploading photo…" : `put ${f.name.trim() || "my pet"} on sniffr`}
           </button>
         </form>
       </div>

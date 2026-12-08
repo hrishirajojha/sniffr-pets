@@ -30,9 +30,12 @@ export const TRAITS = ["zoomies at 3am", "steals socks", "professional napper", 
   "hates baths", "cuddle monster"];
 export const LOOKING = ["playdate", "nap buddy", "partner in crime", "treat-sharing", "situationship"];
 
+export const isBhalu = () => localStorage.getItem("sniffr_bhalu") === "1";
+export const setBhalu = (on) => localStorage.setItem("sniffr_bhalu", on ? "1" : "0");
+
 let deckCache = null;
 export const prefetchDeck = () => {
-  if (!deckCache) deckCache = http.get("/deck", { params: { device_id: deviceId() } }).then((r) => r.data).catch(() => { deckCache = null; return []; });
+  if (!deckCache) deckCache = http.get("/deck", { params: { device_id: deviceId(), ...(isBhalu() ? { pack: "desi" } : {}) } }).then((r) => r.data).catch(() => { deckCache = null; return []; });
   return deckCache;
 };
 export const takeDeck = () => { const p = prefetchDeck(); deckCache = null; return p; };

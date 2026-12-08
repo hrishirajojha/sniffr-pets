@@ -36,7 +36,7 @@ const OwnerView = ({ pet }) => {
       </div>
       <div className="mt-5 bg-[var(--lime)] border-2 border-[var(--ink)] rounded-2xl p-4 shadow-[3px_3px_0_#1B1A17] -rotate-1">
         <div className="f-marker text-lg">send this to friends so they can swipe on {pet.name}</div>
-        <div data-testid="pet-share-link" className="f-mono text-[11px] mt-2 bg-white border-[1.5px] border-[var(--ink)] rounded-lg px-2 py-1.5 truncate">{link}</div>
+        <div data-testid="pet-share-link" style={{ textTransform: "none" }} className="f-mono text-[11px] mt-2 bg-white border-[1.5px] border-[var(--ink)] rounded-lg px-2 py-1.5 truncate">{link}</div>
         <div className="flex gap-2 mt-3">
           <button data-testid="btn-copy-pet-link" onClick={copy} className="btn btn-paper text-sm flex-1 py-2"><Link2 size={15} />copy</button>
           <a data-testid="btn-share-pet-whatsapp" href={`https://wa.me/?text=${encodeURIComponent(`swipe on ${pet.name} on sniffr → ${link}`)}`} target="_blank" rel="noopener noreferrer" className="btn btn-paper text-sm flex-1 py-2">whatsapp</a>
@@ -62,9 +62,9 @@ const VisitorView = ({ pet }) => {
   const onDone = async (action) => { setResult({ action }); const d = await send(pet, action); if (d?.already) setResult({ action, already: true }); };
   return (
     <div data-testid="public-pet-container">
-      <h1 className="f-display text-[34px] mt-4">{pet.name} wants to be <span className="f-serif font-normal text-[var(--tomato)]">sniffed</span></h1>
+      <h1 className="f-display text-[28px] mt-3">{pet.name} wants to be <span className="f-serif font-normal text-[var(--tomato)]">sniffed</span></h1>
       <p className="f-mono text-[11px] text-[var(--muted)] mt-1">swipe right if they're a good {pet.species}. (they are.)</p>
-      <div className="relative h-[520px] mt-5">
+      <div className="relative h-[440px] mt-3">
         {!result && <TopCard ref={top} pet={pet} onDone={onDone} />}
         {result && (
           <div data-testid="public-swipe-result" className="absolute inset-0 card-paper flex flex-col items-center justify-center text-center p-6">
@@ -75,7 +75,7 @@ const VisitorView = ({ pet }) => {
           </div>
         )}
       </div>
-      {!result && <div className="mt-6"><SwipeButtons onAction={(a) => top.current?.fly(a)} /></div>}
+      {!result && <div className="mt-4"><SwipeButtons onAction={(a) => top.current?.fly(a)} /></div>}
       <AnimatePresence>
         {match && <MatchScreen me={me || ME_FALLBACK} pet={match.pet} onClose={() => setMatch(null)} onReport={() => nav(`/match/${match.id}`)} />}
       </AnimatePresence>
@@ -89,7 +89,11 @@ export default function PetPage() {
   const [missing, setMissing] = useState(false);
   useEffect(() => {
     setPet(null);
-    http.get(`/pets/${id}`, { params: { device_id: deviceId() } }).then((r) => setPet(r.data)).catch(() => setMissing(true));
+    http.get(`/pets/${id}`, { params: { device_id: deviceId() } }).then((r) => {
+      setPet(r.data);
+      const p = r.data;
+      if (p.is_owner && getActivePet()?.id === p.id) setActivePet({ id: p.id, name: p.name, photo_url: p.photo_url, cutout: p.cutout });
+    }).catch(() => setMissing(true));
   }, [id]);
   return (
     <Frame>

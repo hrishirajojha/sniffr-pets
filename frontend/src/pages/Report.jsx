@@ -5,7 +5,7 @@ import Frame from "../components/Frame";
 import { Sticker } from "../components/Sticker";
 import { ShareCard } from "../components/ShareCard";
 import { Circle, Paw, Heart } from "../components/Doodles";
-import { http, deviceId, errMsg } from "../lib/api";
+import { http, deviceId, errMsg, isBhalu } from "../lib/api";
 import { ArrowLeft } from "lucide-react";
 
 const BARS = [["zoomies_sync", "zoomies sync", "#E63B2E"], ["nap_compatibility", "nap compatibility", "#1F3FD6"],
@@ -50,7 +50,7 @@ export default function Report() {
     try {
       let { data: d } = await http.get(`/matches/${id}`, { params: { device_id: deviceId() } });
       setData(d);
-      if (!d.match.report) ({ data: d } = await http.post(`/matches/${id}/report`, null, { params: { device_id: deviceId() } }));
+      if (!d.match.report) ({ data: d } = await http.post(`/matches/${id}/report`, null, { params: { device_id: deviceId(), desi: isBhalu() } }));
       setData(d);
     } catch (e) { setErr(errMsg(e)); }
     inflight.current = false;
@@ -108,6 +108,7 @@ export default function Report() {
           </div>
 
           <div className="mt-8 flex flex-col gap-3">
+            {data.is_owner && <button data-testid="btn-open-chat" onClick={() => nav(`/match/${id}/chat`)} className="btn btn-lime w-full text-lg">swap pickup lines</button>}
             {data.is_owner && <button data-testid="btn-open-share-card" onClick={() => setShare(true)} className="btn btn-red w-full text-lg">make a story card</button>}
             <button data-testid="btn-report-keep-swiping" onClick={() => nav("/swipe")} className="btn btn-paper w-full">keep swiping</button>
           </div>

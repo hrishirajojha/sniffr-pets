@@ -39,6 +39,21 @@ RAW = [
 ]
 
 
+DESI = [
+    ("Sheru", "dog", 4, "indie", "1592487919110-542826ef2404", "society's unofficial security guard.\nsalary: 2 rotis and one head pat.", ["barks at the delivery guy", "professional napper", "extremely food motivated"], "partner in crime", ("the diwali week. all seven days of it.", "the watchman's plastic chair, specifically", "you respect that the gate is my territory"), "near the society gate"),
+    ("Kaalu", "cat", 3, "colony cat", "1716640015450-198e7366f38e", "black cat. no, i'm not bad luck.\nthe aunties just need a reason.", ["judges you silently", "zoomies at 3am", "scared of cucumbers"], "situationship", ("aunty with the broom on the 2nd floor", "drying clothes on the terrace. i will walk on them.", "you don't cross the road when you see me"), "2 gullies away"),
+    ("Rani", "cat", 5, "colony tabby", "1594556035633-94c28a92de37", "runs the colony cat committee.\nmeetings at 11pm, attendance compulsory.", ["judges you silently", "extremely food motivated", "cuddle monster"], "treat-sharing", ("the new building's water tank cleaning day", "the fish wala's cycle bell", "you bring dahi rice to the meeting"), "3rd floor, B-wing"),
+    ("Chotu", "dog", 2, "indie", "1512728881812-4690c2953d4f", "small, spotted, chronically hopeful.\nwill follow you home. already have.", ["cuddle monster", "loves car rides", "steals socks"], "playdate", ("the pressure cooker whistle", "kids coming back from school with tiffin boxes", "you share your vada pav. half is fine."), "outside the kirana store"),
+    ("Motu", "dog", 7, "indie", "1676937871661-c70365af833d", "naps on the warmest patch of road\nand dares the traffic to say something.", ["professional napper", "hates baths", "judges you silently"], "nap buddy", ("monsoon puddles. i am a dry-weather dog.", "freshly laid concrete. it's warm.", "you nap first and ask questions never"), "behind the chai tapri"),
+    ("Laddoo", "dog", 3, "indie", "1791896694808-24f82baa94ba", "sleeps on rice sacks at the market.\nshopkeepers have stopped arguing.", ["professional napper", "extremely food motivated", "cuddle monster"], "nap buddy", ("the market closing on monday", "the sound of a samosa being fried", "you understand that sacks are beds"), "one auto ride away"),
+    ("Mithu", "bird", 4, "rose-ringed parakeet", "1606383069718-104a95938112", "knows exactly one word: 'mithu'.\nsays it with full confidence.", ["zoomies at 3am", "emotionally attached to one toy", "barks at the delivery guy"], "situationship", ("the crow gang on the neighbour's antenna", "green chillies, the spicier the better", "you hum old bollywood songs in the morning"), "the mango tree across the road"),
+    ("Tiger", "cat", 4, "colony tabby", "1617461122607-60ab91150a7d", "guards the medical shop shutter.\nhas never been paid. doesn't care.", ["judges you silently", "professional napper", "hates baths"], "partner in crime", ("the shutter going up at 9am sharp", "the shopkeeper's stool after he leaves", "you don't touch my tail, ever"), "outside the kirana store"),
+    ("Bunty", "dog", 3, "indie", "1709497083548-b6669f390b64", "comes with a best friend, babli.\nwe chase the same scooters. relationship goals.", ["barks at the delivery guy", "zoomies at 3am", "loves car rides"], "partner in crime", ("the municipality van. we know what it is.", "the guy who throws parle-g from his balcony", "you can keep up during scooter season"), "across the nala"),
+    ("Rocky", "dog", 5, "indie", "1663377707829-228baf571581", "chills outside the dhaba every night.\nfull-time vibe, part-time guard.", ["extremely food motivated", "professional napper", "cuddle monster"], "treat-sharing", ("the dhaba being closed on tuesdays", "leftover tandoori roti, slightly burnt", "you're okay with dinner at 11:30pm"), "behind the chai tapri"),
+    ("Kalia", "dog", 6, "indie", "1652377633151-e1ef898b212e", "sleeps on the divider like it's a\nfive-star hotel. it is, to me.", ["professional napper", "judges you silently", "hates baths"], "nap buddy", ("honking. so much honking.", "the shade from the gulmohar tree", "you don't mind traffic as background music"), "2 gullies away"),
+]
+
+
 def seed_pets():
     pets = []
     for i, r in enumerate(RAW):
@@ -57,9 +72,18 @@ def seed_pets():
             "prompts": [{"q": q, "a": a} for q, a in zip(Q, answers)],
             "distance": dist,
             "is_seed": True,
+            "pack": "desi" if name == "Bhalu" else None,
             "sniffs": 40 + (i * 37) % 260,
             "super_treats": 3 + (i * 11) % 40,
             "matches": 8 + (i * 13) % 70,
             "seed_weekly": 5 + (i * 29) % 90,
+        })
+    for i, r in enumerate(DESI):
+        name, species, age, breed, pid, bio, traits, lf, answers, dist = r
+        pets.append({
+            "id": f"desi{i + 1:02d}", "name": name, "species": species, "age": age, "breed": breed, "photo_url": U(pid),
+            "cutout": False, "bio": bio, "traits": traits, "looking_for": lf, "prompts": [{"q": q, "a": a} for q, a in zip(Q, answers)],
+            "distance": dist, "is_seed": True, "pack": "desi", "sniffs": 30 + (i * 41) % 220, "super_treats": 2 + (i * 7) % 30,
+            "matches": 5 + (i * 17) % 60, "seed_weekly": 8 + (i * 23) % 80,
         })
     return pets
