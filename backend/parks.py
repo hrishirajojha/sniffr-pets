@@ -1,0 +1,78 @@
+import math
+import random
+from datetime import datetime, timedelta, timezone
+
+import httpx
+from fastapi import APIRouter, Query
+
+from core import db, logger
+
+router = APIRouter(prefix="/api")
+OVERPASS = ["https://overpass-api.de/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]
+UA = "sniffr/1.0 (pet playdate finder; contact via app.emergent.sh)"
+VIBES = ["high squirrel activity", "zoomies approved", "good sniffing grass", "stick density: excellent",
+         "certified nap spot", "ball-chasing friendly", "excellent puddles", "pigeons to judge"]
+
+
+def _dist(a, b, c, d):
+    p = math.pi / 180
+    h = math.sin((c - a) * p / 2) ** 2 + math.cos(a * p) * math.cos(c * p) * math.sin((d - b) * p / 2) ** 2
+    return 12742 * math.asin(math.sqrt(h))
+
+
+def bucket(km: float) -> str:
+    return "under 1 km" if km < 1 else f"~{round(km)} km"
+
+
+async def _overpass(lat, lon, radius):
+    q = f'[out:json][timeout:20];nwr["leisure"~"^(park|dog_park)$"]["name"](around:{radius},{lat},{lon});out center 80;'
+    async with httpx.AsyncClient(timeout=httpx.Timeout(25, connect=5), headers={"User-Agent": UA}) as c:
+        err = None
+        for url in OVERPASS:
+            try:
+                r = await c.post(url, data={"data": q})
+                r.raise_for_status()
+                r.json()
+                break
+            except Exception as e:
+                err = e
+        else:
+            raise err
+        out = []
+        for e in r.json().get("elements", []):
+            la, lo = (e.get("lat"), e.get("lon")) if "lat" in e else (e.get("center", {}).get("lat"), e.get("center", {}).get("lon"))
+            if la is None:
+                continue
+            out.append({"name": e["tags"]["name"], "dog_park": e["tags"].get("leisure") == "dog_park", "lat": la, "lon": lo,
+                        "km": round(_dist(lat, lon, la, lo), 2)})
+        return out
+
+
+async def nearby_parks(lat: float, lon: float, n: int = 3):
+    lat, lon = round(lat, 2), round(lon, 2)
+    key = f"{lat:.2f},{lon:.2f}"
+    hit = await db.park_cache.find_one({"key": key}, {"_id": 0})
+    if hit and datetime.fromisoformat(hit["at"]) > datetime.now(timezone.utc) - timedelta(hours=24):
+        return hit["parks"][:n]
+    try:
+        found = await _overpass(lat, lon, 3000)
+        if len({p["name"] for p in found}) < 3:
+            found = await _overpass(lat, lon, 10000)
+    except Exception as e:
+        logger.warning("overpass failed: %s", e)
+        return hit["parks"][:n] if hit else []
+    seen, parks = set(), []
+    for p in sorted(found, key=lambda x: x["km"]):
+        if p["name"].lower() in seen:
+            continue
+        seen.add(p["name"].lower())
+        parks.append({**p, "distance": bucket(p["km"]), "vibe": random.Random(p["name"]).choice(VIBES)})
+        if len(parks) >= 6:
+            break
+    await db.park_cache.update_one({"key": key}, {"$set": {"key": key, "parks": parks, "at": datetime.now(timezone.utc).isoformat()}}, upsert=True)
+    return parks[:n]
+
+
+@router.get("/parks")
+async def parks(lat: float = Query(..., ge=-90, le=90), lon: float = Query(..., ge=-180, le=180)):
+    return {"parks": await nearby_parks(lat, lon)}

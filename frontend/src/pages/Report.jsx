@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { getArea } from "../lib/theme";
+import { PawSpinner } from "../components/PetBits";
 import { useParams, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import Frame from "../components/Frame";
@@ -26,7 +28,7 @@ const HandBar = ({ label, value, color, i }) => (
 const Loading = ({ me, pet }) => (
   <div data-testid="report-loading" className="h-full flex flex-col items-center justify-center px-6 text-center">
     <div className="flex -space-x-8"><Sticker pet={me} size={120} rotate={-8} /><Sticker pet={pet} size={120} rotate={8} /></div>
-    <Paw size={40} className="pawhop text-[var(--coral-ink)] mt-6" />
+    <PawSpinner size={24} />
     <p className="f-marker text-xl mt-3">sniffing both profiles…</p>
     <p className="f-mono text-[11px] text-[var(--muted)] mt-1">the ai is doing very serious science</p>
   </div>
@@ -56,7 +58,7 @@ export default function Report() {
   const [sending, setSending] = useState(false);
   const sendToChat = async () => {
     setSending(true);
-    try { await api.post(`/conversations/${id}/date-card`); nav(`/chat/${id}`); }
+    try { await api.post(`/conversations/${id}/date-card`, getArea() || {}); nav(`/chat/${id}`); }
     catch (e) { if (e?.response?.status === 401) nav(`/sign-in?next=/match/${id}`); else toast.error(errMsg(e)); }
     setSending(false);
   };
@@ -64,7 +66,7 @@ export default function Report() {
   const rep = data?.match?.report;
   return (
     <Frame>
-      {!data && !err && <div className="h-full flex items-center justify-center"><Paw size={44} className="pawhop text-[var(--coral-ink)]" /></div>}
+      {!data && !err && <div className="h-full flex items-center justify-center"><PawSpinner size={26} /></div>}
       {err && (
         <div className="h-full flex flex-col items-center justify-center px-8 text-center">
           <p className="f-marker text-xl">{err}</p>

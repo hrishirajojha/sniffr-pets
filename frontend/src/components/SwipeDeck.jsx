@@ -70,8 +70,9 @@ export const UnderCard = ({ pet }) => (
   <div className="absolute inset-0 scale-[.94] translate-y-4 rotate-[2deg] opacity-90 pointer-events-none"><PetCard pet={pet} /></div>
 );
 
-const ActBtn = ({ onClick, testId, label, className, children, disabled }) => (
+const ActBtn = ({ onClick, testId, label, className, children, disabled, onHover }) => (
   <button data-testid={testId} onClick={onClick} disabled={disabled} aria-label={label}
+    onPointerEnter={() => onHover?.(true)} onPointerLeave={() => onHover?.(false)} onFocus={() => onHover?.(true)} onBlur={() => onHover?.(false)}
     className={`group flex flex-col items-center gap-1.5 disabled:opacity-40 min-tap`}>
     <span className={`btn !p-0 !min-h-0 text-[var(--ink)] ${className}`}>
       {children}
@@ -80,10 +81,10 @@ const ActBtn = ({ onClick, testId, label, className, children, disabled }) => (
   </button>
 );
 
-export const SwipeButtons = ({ onAction, disabled }) => (
+export const SwipeButtons = ({ onAction, disabled, onSniffHover }) => (
   <div className="flex items-end justify-center gap-6">
     <ActBtn testId="btn-swipe-nope" label="pass" disabled={disabled} onClick={() => onAction("pass")} className="btn-cobalt w-[64px] h-[64px]"><Cross size={26} /></ActBtn>
     <ActBtn testId="btn-swipe-treat" label="super treat" disabled={disabled} onClick={() => onAction("treat")} className="btn-lime w-[56px] h-[56px]"><Star size={25} filled /></ActBtn>
-    <ActBtn testId="btn-swipe-sniff" label="sniff" disabled={disabled} onClick={() => onAction("sniff")} className="btn-red w-[72px] h-[72px]"><Heart size={32} filled /></ActBtn>
+    <ActBtn testId="btn-swipe-sniff" label="sniff" disabled={disabled} onHover={onSniffHover} onClick={() => onAction("sniff")} className="btn-red w-[72px] h-[72px]"><Heart size={32} filled /></ActBtn>
   </div>
 );

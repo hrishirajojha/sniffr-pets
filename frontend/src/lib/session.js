@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { http, deviceId, setAuth, api, getActivePet, setActivePet, isDemo } from "./api";
 import { startRt, stopRt, onRt } from "./rt";
 
-const short = (p) => ({ id: p.id, name: p.name, photo_url: p.photo_url, cutout: p.cutout });
+const short = (p) => ({ id: p.id, name: p.name, photo_url: p.photo_url, cutout: p.cutout, species: p.species });
 
 // Links this device to the signed-in human and keeps the realtime socket alive.
 export function SessionSync() {

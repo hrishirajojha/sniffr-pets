@@ -58,7 +58,7 @@ const Square = ({ me, pet, rep }) => (
 );
 
 const Card = forwardRef(({ ratio, ...p }, ref) => (
-  <div ref={ref} data-testid="share-canvas-story-card">{ratio === "916" ? <Story {...p} /> : <Square {...p} />}</div>
+  <div ref={ref} data-testid="share-canvas-story-card" className="force-light">{ratio === "916" ? <Story {...p} /> : <Square {...p} />}</div>
 ));
 
 export const ShareCard = ({ mid, me, pet, rep, onClose }) => {

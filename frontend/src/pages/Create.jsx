@@ -115,7 +115,7 @@ export default function Create() {
     setSaving(true);
     try {
       const { data } = await http.post("/pets", { ...payload(), device_id: deviceId(), owner_name: f.owner_name.trim(), photo_url: photo.url, cutout: photo.cutout, upload_id: photo.upload_id, bio, prompts });
-      setActivePet({ id: data.id, name: data.name, photo_url: data.photo_url, cutout: data.cutout });
+      setActivePet({ id: data.id, name: data.name, photo_url: data.photo_url, cutout: data.cutout, species: data.species });
       toast.success(`${data.name} is live on sniffr`);
       nav(`/pet/${data.id}`);
     } catch (e) { toast.error(errMsg(e)); setSaving(false); }

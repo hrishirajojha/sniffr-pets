@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { PawSpinner, SleepingPet } from "../components/PetBits";
 import { useNavigate, Link } from "react-router-dom";
 import Frame, { Wordmark } from "../components/Frame";
 import { Sticker } from "../components/Sticker";
@@ -78,10 +79,11 @@ export default function Inbox({ embedded, onOpen, activeId }) {
           {embedded ? <span className="f-display text-[22px]">matches</span> : <Wordmark className="text-[28px]" />}
           <span className="f-mono text-[11px] text-[var(--muted)]">{items ? `${items.length} ${items.length === 1 ? "match" : "matches"}` : ""}</span>
         </div>
-        {!items && !err && <div className="h-60 flex items-center justify-center"><Paw size={40} className="pawhop text-[var(--coral-ink)]" /></div>}
+        {!items && !err && <div className="h-60 flex items-center justify-center"><PawSpinner size={24} /></div>}
         {err && <p className="f-marker text-xl px-6 mt-10 text-center">{err}</p>}
         {items && items.length === 0 && (
           <div data-testid="inbox-empty" className="px-6 mt-14 text-center">
+            <SleepingPet size={120} className="mx-auto mb-3" />
             <h2 className="f-display text-3xl">no matches <span className="f-serif text-[var(--coral-ink)]">yet</span></h2>
             <p className="f-marker text-xl mt-2">go sniff some profiles. they're waiting.</p>
             <button onClick={() => nav("/swipe")} className="btn btn-red mt-5">start swiping</button>

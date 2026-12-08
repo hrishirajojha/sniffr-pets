@@ -4,6 +4,8 @@ import os
 import random
 import secrets
 import uuid
+
+import requests
 from contextlib import suppress
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
@@ -25,6 +27,7 @@ from core import client, db, logger, track, PUBLIC  # noqa: E402
 from clerk_auth import clerk_router  # noqa: E402
 import chat  # noqa: E402
 import admin  # noqa: E402
+import parks  # noqa: E402
 from packs import PACKS, date_hint  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
@@ -433,6 +436,7 @@ app.include_router(api)
 app.include_router(clerk_router)
 app.include_router(chat.router)
 app.include_router(admin.router)
+app.include_router(parks.router)
 app.add_middleware(CORSMiddleware, allow_credentials=True, allow_origins=os.environ.get('CORS_ORIGINS', '*').split(','),
                    allow_methods=["*"], allow_headers=["*"])
 
@@ -459,12 +463,34 @@ async def seed():
     await migrate()
     for p in seed_pets():
         stat = {k: p.pop(k) for k in ["sniffs", "super_treats", "matches"]}
+        old = await db.pets.find_one({"id": p["id"]}, {"_id": 0, "seed_src": 1, "cutout": 1})
+        if old and old.get("cutout") and old.get("seed_src") == p["photo_url"]:
+            p.pop("photo_url"); p.pop("cutout", None)
         await db.pets.update_one({"id": p["id"]}, {"$set": p, "$setOnInsert": {**stat, "created_at": now().isoformat()}}, upsert=True)
+
+
+async def seed_cutouts():
+    sem = asyncio.Semaphore(3)
+
+    async def one(p):
+        async with sem:
+            try:
+                raw = (await asyncio.to_thread(requests.get, p["photo_url"], timeout=20)).content
+                jpg = services.normalize(raw)
+                path = await asyncio.to_thread(services.make_cutout, f"seed-{p['id']}", jpg)
+                await add_file(path, "image/webp")
+                await db.pets.update_one({"id": p["id"]}, {"$set": {"photo_url": f"/api/files/{path}", "cutout": True, "seed_src": p["photo_url"]}})
+            except Exception as e:
+                logger.warning("seed cutout failed for %s: %s", p.get("name"), e)
+                await db.pets.update_one({"id": p["id"]}, {"$set": {"seed_cutout_failed": p["photo_url"]}})
+    todo = await db.pets.find({"is_seed": True, "cutout": {"$ne": True}, "photo_url": {"$regex": "^http"}}, {"_id": 0, "id": 1, "name": 1, "photo_url": 1, "seed_cutout_failed": 1}).to_list(200)
+    await asyncio.gather(*[one(p) for p in todo if p.get("seed_cutout_failed") != p["photo_url"]])
 
 
 @app.on_event("startup")
 async def startup():
     await seed()
+    app.state.cutout_task = asyncio.create_task(seed_cutouts())
     app.state.index_task = asyncio.create_task(ensure_indexes())
     with suppress(Exception):
         await asyncio.to_thread(services.init_storage)

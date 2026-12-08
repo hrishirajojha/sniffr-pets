@@ -10,7 +10,10 @@ import { maybeEmergentToast } from "../components/EmergentToast";
 import { Paw } from "../components/Doodles";
 import { SlidersHorizontal, MessageCircle } from "lucide-react";
 import { Sheet } from "../components/Sheet";
-import { useBadge } from "../lib/session";
+import { useBadge, useSignedIn } from "../lib/session";
+import { NearYou } from "../components/NearYou";
+import { SignInModal } from "../components/SignInGate";
+import { PawSpinner, PawDivider, SleepingPet } from "../components/PetBits";
 import { http, deviceId, getActivePet, setActivePet, takeDeck, errMsg, getPack, setPack, packParam, isDemo, shareLink, EMERGENT_URL, ev } from "../lib/api";
 const Thread = lazy(() => import("./Thread"));
 const Inbox = lazy(() => import("./Inbox"));
@@ -67,6 +70,48 @@ const MoreSheet = ({ pet, onClose }) => {
   );
 };
 
+const DogTail = ({ wag }) => (
+  <svg data-testid="dog-tail" data-wag={wag ? "1" : "0"} viewBox="0 0 90 90" aria-hidden="true" className={`dog-tail absolute -right-12 bottom-24 w-[86px] z-0 ${wag ? "wag" : ""}`} style={{ transform: wag ? undefined : "rotate(-30deg)" }}>
+    <path d="M8 82C30 70 40 50 46 30S66 4 82 8" stroke="#E2A66B" strokeWidth="15" fill="none" strokeLinecap="round" />
+    <path d="M70 6c8-2 14 2 12 8" stroke="#FFF3E8" strokeWidth="9" fill="none" strokeLinecap="round" />
+  </svg>
+);
+
+const HOW = [["make a profile", "upload a photo. we cut your pet into a sticker."], ["swipe as your pet", "sniff, pass or send a super treat."], ["match & say hi", "chat with the other human and plan a playdate."]];
+const HowSteps = () => (
+  <div data-testid="sidebar-how-it-works" className="px-5">
+    <h3 className="f-display text-[20px]">how sniffr works</h3>
+    <ol className="mt-3 flex flex-col gap-3">
+      {HOW.map(([t, d], i) => (
+        <li key={t} className="flex gap-2.5">
+          <span className="w-8 h-8 shrink-0 rounded-full bg-[var(--peach)] flex items-center justify-center" style={{ transform: `rotate(${i % 2 ? 14 : -10}deg)` }}><Paw size={16} /></span>
+          <div><div className="text-[14px] font-black">{t}</div><div className="text-[12.5px] font-bold text-[var(--muted)] leading-snug">{d}</div></div>
+        </li>
+      ))}
+    </ol>
+  </div>
+);
+
+const MyPetCard = ({ me }) => me ? (
+  <div data-testid="sidebar-my-pet" className="mx-4 rounded-[24px] bg-[var(--desk)] p-3 flex items-center gap-3">
+    <Sticker pet={me} size={58} rotate={-5} bounce={false} />
+    <div className="min-w-0">
+      <div className="text-[11px] font-extrabold text-[var(--muted)]">swiping as</div>
+      <div className="f-display text-[20px] truncate">{me.name}</div>
+      <Link to={`/pet/${me.id}`} data-testid="sidebar-edit-profile" className="text-[12px] font-black text-[var(--coral-ink)] underline underline-offset-4">edit profile</Link>
+    </div>
+  </div>
+) : (
+  <div data-testid="sidebar-guest-card" className="mx-4 rounded-[24px] bg-[var(--butter)] p-4 -rotate-1">
+    <div className="f-display text-[19px]">swiping as a guest</div>
+    <Link to="/create" data-testid="sidebar-add-pet" className="inline-flex min-h-[44px] items-center text-[14px] font-black underline underline-offset-4">add your pet →</Link>
+  </div>
+);
+
+const SideLink = ({ to, label, testId }) => (
+  <Link to={to} data-testid={testId} className="min-h-[44px] px-3 rounded-full inline-flex items-center text-[14px] font-extrabold hover:bg-[var(--desk)] transition-colors">{label}</Link>
+);
+
 const SwipingAs = ({ me }) => me ? (
   <Link to={`/pet/${me.id}`} data-testid="active-pet-badge-trigger" className="flex items-center gap-1.5 bg-white border-2 border-[var(--edge)] rounded-full pl-1 pr-3 py-0.5 shadow-soft">
     <Sticker pet={me} size={30} bounce={false} /><span className="f-mono text-[10px]">as <b>{me.name}</b></span>
@@ -86,12 +131,16 @@ export default function Swipe() {
   const [filters, setFilters] = useState(false);
   const [more, setMore] = useState(null);
   const badge = useBadge();
+  const { signedIn } = useSignedIn();
+  const allowed = signedIn || isDemo();
+  const [gate, setGate] = useState(false);
+  const [wag, setWag] = useState(false);
   const params = () => ({ device_id: deviceId(), ...packParam() });
 
   useEffect(() => {
     takeDeck().then(setDeck);
     if (me?.id) http.get(`/pets/${me.id}`, { params: { device_id: deviceId() } })
-      .then(({ data: p }) => setActivePet({ id: p.id, name: p.name, photo_url: p.photo_url, cutout: p.cutout })).catch(() => {});
+      .then(({ data: p }) => setActivePet({ id: p.id, name: p.name, photo_url: p.photo_url, cutout: p.cutout, species: p.species })).catch(() => {});
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const switchMode = async (key) => {
@@ -119,14 +168,14 @@ export default function Swipe() {
   const mode = w >= 1024 ? "desk" : w >= 768 ? "tab" : "phone";
   const [chat, setChat] = useState(null);
   const [drawer, setDrawer] = useState(false);
-  const openChat = (id) => { if (mode === "phone") return nav(`/chat/${id}`); setChat(id); if (mode === "tab") setDrawer(true); };
-  const openInbox = () => (mode === "phone" ? nav("/inbox") : mode === "tab" ? setDrawer(true) : null);
+  const openChat = (id) => { if (!allowed) return setGate(id); if (mode === "phone") return nav(`/chat/${id}`); setChat(id); if (mode === "tab") setDrawer(true); };
+  const openInbox = () => (!allowed ? setGate(true) : mode === "phone" ? nav("/inbox") : mode === "tab" ? setDrawer(true) : null);
   useEffect(() => {
     if (mode === "phone") return undefined;
     const on = (e) => {
       if (["INPUT", "TEXTAREA"].includes(e.target.tagName) || e.target.isContentEditable) return;
       if (match && e.key === "Enter") { e.preventDefault(); const id = match.id; setMatch(null); openChat(id); return; }
-      if (match || filters || more) return;
+      if (match || filters || more || gate) return;
       const k = { ArrowLeft: "pass", ArrowRight: "sniff", ArrowUp: "treat" }[e.key];
       if (k) { e.preventDefault(); top.current?.fly(k); }
       if (e.key === " ") { e.preventDefault(); top.current?.flip(); }
@@ -153,13 +202,15 @@ export default function Swipe() {
         </header>
         <div className="flex items-center justify-between px-4 mt-2.5 gap-2">
           {mode !== "desk" ? <SwipingAs me={me} /> : <span />}
-          {pack && <button data-testid="active-pack-pill" onClick={() => setFilters(true)} className="pill py-1 text-xs pill-on">{pack} pack</button>}
+          {pack && mode !== "desk" && <button data-testid="active-pack-pill" onClick={() => setFilters(true)} className="pill py-1 text-xs pill-on">{pack} pack</button>}
           {isDemo() && <span data-testid="demo-mode-pill" className="f-mono text-[10px] bg-[var(--lime)] border-[1.5px] border-[var(--edge)] rounded-full px-2 py-0.5">demo mode</span>}
         </div>
         <div className="relative flex-1 min-h-[440px] mt-3 mb-3 mx-4">
-          {deck === null && <div className="absolute inset-0 flex items-center justify-center"><Paw size={48} className="pawhop text-[var(--coral-ink)]" /></div>}
+          {mode !== "phone" && <DogTail wag={wag} />}
+          {deck === null && <div className="absolute inset-0 flex items-center justify-center"><PawSpinner size={30} label="loading the deck" /></div>}
           {deck && deck.length === 0 && (
             <div data-testid="deck-empty" className="absolute inset-0 card-paper flex flex-col items-center justify-center text-center p-6">
+              <SleepingPet size={140} className="mb-4" />
               <div className="f-display text-3xl">you sniffed <span className="f-serif font-normal text-[var(--coral-ink)]">everyone</span></div>
               <p className="f-marker mt-3 text-lg">go touch some grass. come back later.</p>
               <button onClick={() => nav("/top")} className="btn btn-paper mt-5">see the top 10</button>
@@ -168,7 +219,7 @@ export default function Swipe() {
           {deck && deck[1] && <UnderCard key={`u-${deck[1].id}`} pet={deck[1]} />}
           {deck && deck[0] && <TopCard key={deck[0].id} ref={top} pet={deck[0]} onDone={onDone} onMore={setMore} />}
         </div>
-        <SwipeButtons disabled={!deck?.length} onAction={(a) => top.current?.fly(a)} />
+        <SwipeButtons disabled={!deck?.length} onAction={(a) => top.current?.fly(a)} onSniffHover={setWag} />
         {mode !== "phone" && <p data-testid="keyboard-hint" className="text-center text-[12px] font-bold text-[var(--muted)] mt-3">← pass · → sniff · ↑ super treat · space flip · enter open chat</p>}
       </div>
   );
@@ -179,15 +230,10 @@ export default function Swipe() {
       </AnimatePresence>
       <FilterSheet open={filters} onClose={() => setFilters(false)} pack={pack} onPack={switchMode} />
       <MoreSheet pet={more} onClose={() => setMore(null)} />
+      <SignInModal open={!!gate} next={typeof gate === "string" ? `/chat/${gate}` : "/inbox"} onClose={() => setGate(false)} />
     </>
   );
-  const chatPane = chat ? <Thread key={chat} embedId={chat} onClose={() => (mode === "tab" ? setDrawer(false) : setChat(null))} /> : (
-    <div data-testid="chat-empty-state" className="h-full flex flex-col items-center justify-center text-center px-8">
-      <div className="w-36 h-36 rounded-full bg-[var(--sky)] flex items-center justify-center bob"><Paw size={64} className="text-[var(--ink)] opacity-70" /></div>
-      <p className="f-display text-[24px] mt-5">no chat open.</p>
-      <p className="f-marker text-[22px] text-[var(--muted)]">go sniff someone.</p>
-    </div>
-  );
+  const chatPane = chat && allowed ? <Thread key={chat} embedId={chat} onClose={() => (mode === "tab" ? setDrawer(false) : setChat(null))} /> : <NearYou />;
   if (mode === "phone") return <Frame>{deckUI}{overlays}</Frame>;
   if (mode === "tab") return (
     <Frame wide nav={false}>
@@ -211,9 +257,15 @@ export default function Swipe() {
     <Frame wide nav={false}>
       <div data-testid="desktop-three-pane" className="h-full grid grid-cols-[250px_minmax(0,1fr)_320px] xl:grid-cols-[300px_minmax(0,1fr)_400px] gap-3 xl:gap-4 p-3 xl:p-4">
         <aside data-testid="desktop-sidebar" className="card-paper flex flex-col overflow-hidden">
-          <div className="px-5 pt-4 pb-2"><Wordmark className="text-[34px]" /></div>
-          <div className="px-4"><SwipingAs me={me} /></div>
-          <div className="flex-1 overflow-y-auto hide-scroll mt-2"><S><Inbox embedded onOpen={openChat} activeId={chat} /></S></div>
+          <div className="px-5 pt-4 pb-3"><Wordmark className="text-[32px]" /></div>
+          <nav data-testid="sidebar-nav" className="px-3 pb-3 flex flex-wrap gap-0.5">
+            <SideLink to="/swipe" label="swipe" testId="sidebar-nav-swipe" />
+            <SideLink to={me ? `/pet/${me.id}` : "/create"} label={me ? "my pet" : "create"} testId="sidebar-nav-pet" />
+            <SideLink to="/top" label="most sniffed" testId="sidebar-nav-top" />
+          </nav>
+          <MyPetCard me={me} />
+          <PawDivider className="my-3" />
+          <div className="flex-1 overflow-y-auto hide-scroll">{allowed ? <S><Inbox embedded onOpen={openChat} activeId={chat} /></S> : <HowSteps />}</div>
           <a data-testid="sidebar-made-with-emergent" href={EMERGENT_URL} target="_blank" rel="noopener noreferrer" onClick={() => ev("emergent_clicked")} className="text-center text-[11px] font-extrabold text-[var(--muted)] py-3 hover:text-[var(--coral-ink)]">made with emergent ↗</a>
         </aside>
         <main className="min-h-0 overflow-y-auto hide-scroll">{deckUI}</main>

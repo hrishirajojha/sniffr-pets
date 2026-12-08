@@ -10,6 +10,7 @@ import services
 from clerk_auth import require_user, verify_session_token
 from core import PUBLIC, chat_actor, ai_quota, clean_text, current_member, db, logger, message_quota, now, track
 from packs import date_hint
+from parks import nearby_parks
 
 router = APIRouter(prefix="/api")
 MYSTERY = {"id": None, "name": "mystery guest", "species": "unknown", "age": "?", "breed": "", "traits": ["judges you silently"],
@@ -340,22 +341,42 @@ async def flirt(mid: str, who=Depends(chat_actor)):
         raise HTTPException(502, "your pet got shy. try again.")
 
 
+def park_hint(m):
+    names = m.get("parks") or []
+    return f"set it at one of these real parks near them (use the exact name): {', '.join(names)}\n" if names else ""
+
+
+class Area(BaseModel):
+    lat: Optional[float] = Field(None, ge=-90, le=90)
+    lon: Optional[float] = Field(None, ge=-180, le=180)
+
+
 async def new_date_idea(m, side):
     mine, theirs = await pets_for(m, side)
     r = await services.llm_json(services.VOICE, f"suggest a specific, funny first date for these two pets, max 110 chars, e.g. 'splash zone at the park, 7am. bring 3 tennis balls, they'll lose 2.'\n"
                                 f"pet A: {services.pet_desc(mine)}\npet B: {services.pet_desc(theirs)}\n{date_hint(m.get('pack'), mine.get('pack'), theirs.get('pack'))}"
-                                f"avoid: {m.get('report', {}).get('first_date', '')}\nreturn JSON: {{\"first_date\": \"...\"}}")
+                                f"{park_hint(m)}avoid: {m.get('report', {}).get('first_date', '')}\nreturn JSON: {{\"first_date\": \"...\"}}")
     return str(r.get("first_date", "")).lower()
 
 
 @router.post("/conversations/{mid}/date-card")
-async def date_card(mid: str, who=Depends(chat_actor)):
+async def date_card(mid: str, body: Optional[Area] = None, who=Depends(chat_actor)):
     m, side = await member_match(mid, who)
     open_or_403(m)
     rep = m.get("report")
     if not rep:
         raise HTTPException(400, "open the compatibility report first")
-    msg = await save_msg(m, side, "date", rep["first_date"], status="proposed", sender_owner=who["owner"])
+    text = rep["first_date"]
+    if body and body.lat is not None and body.lon is not None:
+        names = [p["name"] for p in await nearby_parks(body.lat, body.lon)]
+        if names:
+            m["parks"] = names
+            await db.matches.update_one({"id": mid}, {"$set": {"parks": names}})
+            try:
+                text = await new_date_idea(m, side) or text
+            except Exception as e:
+                logger.warning("park date idea failed: %s", e)
+    msg = await save_msg(m, side, "date", text, status="proposed", sender_owner=who["owner"])
     await push(m, msg, side)
     return msg_out(msg)
 

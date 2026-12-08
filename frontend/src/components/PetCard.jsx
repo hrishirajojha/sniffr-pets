@@ -1,23 +1,25 @@
 import { motion } from "framer-motion";
 import { MoreHorizontal } from "lucide-react";
 import { Sticker } from "./Sticker";
+import { BoneTag, traitIcon } from "./PetBits";
 
 import { tilt, hashNum } from "../lib/api";
 
 const FIELDS = [["var(--peach)", "#3B2A25"], ["var(--mint)", "#3B2A25"], ["var(--sky)", "#3B2A25"], ["var(--butter)", "#3B2A25"]];
 
 const Front = ({ pet, onMore }) => {
-  const [bg, fg] = FIELDS[hashNum(pet.id) % FIELDS.length];
+  const [bg] = FIELDS[hashNum(pet.id) % FIELDS.length];
   return (
     <div className="absolute inset-0 card-paper rounded-[32px] p-3 flex flex-col overflow-hidden" style={{ backfaceVisibility: "hidden" }}>
       <div data-testid="card-photo-area" className="relative basis-[58%] shrink-0 min-h-0 rounded-[26px] overflow-hidden flex items-center justify-center" style={{ background: "var(--paper)" }}>
         <div className="absolute w-[78%] aspect-square" style={{ background: bg, borderRadius: "46% 54% 52% 48% / 52% 44% 56% 48%" }} aria-hidden="true" />
         <div className="absolute top-2 left-3 right-3 flex gap-1" aria-hidden="true">
-          {[0, 1, 2].map((i) => <span key={i} className="h-[3px] flex-1 rounded-full" style={{ background: fg, opacity: i === 0 ? 1 : 0.35 }} />)}
+          {[0, 1, 2].map((i) => <span key={i} className="h-[3px] flex-1 rounded-full" style={{ background: "var(--ink)", opacity: i === 0 ? 1 : 0.35 }} />)}
         </div>
-        <span className="absolute top-5 left-3 text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-white shadow-soft" style={{ color: fg }}>
+        <span className="absolute top-5 left-3 text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-white shadow-soft text-[var(--ink)]">
           {pet.species}{pet.breed ? ` · ${pet.breed}` : ""}
         </span>
+        <span className="absolute top-5 right-3 z-[1] rotate-[8deg]"><BoneTag text={String(hashNum(pet.id) % 9000 + 1000)} /></span>
         <Sticker pet={pet} size={206} rotate={Number(tilt(pet.id, 4))} blob={false} />
         <span className="absolute bottom-2 right-3 f-marker text-[17px] rotate-[-4deg] text-[var(--muted)]">tap to flip</span>
       </div>
@@ -34,7 +36,7 @@ const Front = ({ pet, onMore }) => {
         <div data-testid="card-distance" className="text-[12px] font-bold text-[var(--muted)] mt-1">{pet.distance} · active now (probably napping)</div>
         <p data-testid="card-pet-bio" className="mt-1.5 text-[14.5px] leading-snug font-bold whitespace-pre-line">{pet.bio}</p>
         <div className="mt-2 flex items-end justify-between gap-2">
-          <div className="flex flex-wrap gap-1">{(pet.traits || []).slice(0, 3).map((t) => <span key={t} className="chip text-[10.5px]">{t}</span>)}</div>
+          <div className="flex flex-wrap gap-1">{(pet.traits || []).slice(0, 3).map((t) => <span key={t} className="chip text-[10.5px]">{traitIcon(t)}{t}</span>)}</div>
 
         </div>
       </div>

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { PawSpinner } from "../components/PetBits";
 import { useParams, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { ArrowLeft, MoreVertical, Send, ImagePlus } from "lucide-react";
@@ -167,7 +168,7 @@ export default function Thread({ embedId, onClose }) {
 
   if (loaded && (!allowed || err === "gate")) return <Wrap><SignInGate next={`/chat/${id}`} /></Wrap>;
   if (err) return <Wrap><p className="f-marker text-xl text-center mt-24 px-8">{err}</p></Wrap>;
-  if (!data) return <Wrap><div className="h-full flex items-center justify-center"><Paw size={44} className="pawhop text-[var(--coral-ink)]" /></div></Wrap>;
+  if (!data) return <Wrap><div className="h-full flex items-center justify-center"><PawSpinner size={26} /></div></Wrap>;
   const mine = msgs.filter((m) => m.side === data.my_side);
   const lastMineId = mine[mine.length - 1]?.id;
   const rep = data.match.report;

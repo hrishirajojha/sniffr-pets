@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { NavLink, Link } from "react-router-dom";
 import { EMERGENT_URL, getActivePet, ev } from "../lib/api";
 import { Paw, Heart, Crown, Star } from "./Doodles";
+import { Scene } from "./Scene";
+import { ThemeToggle } from "./ThemeToggle";
 
 export const Footer = () => (
   <div className="relative z-[2] text-center py-1.5">
@@ -20,7 +22,7 @@ const Tab = ({ to, label, icon, testId }) => (
 export const BottomNav = () => {
   const me = getActivePet();
   return (
-    <nav data-testid="sniffr-header-nav" className="relative z-[2] mx-3 mb-1 mt-1 p-1.5 flex gap-1 bg-white rounded-full shadow-soft">
+    <nav data-testid="sniffr-header-nav" className="relative z-[2] mx-3 mb-1 mt-1 p-1.5 flex gap-1 bg-[var(--card)] rounded-full shadow-soft">
       <Tab to="/swipe" label="swipe" testId="nav-deck-button" icon={<Paw size={20} />} />
       <Tab to={me ? `/pet/${me.id}` : "/create"} label={me ? "my pet" : "create"} testId="nav-create-button" icon={<Star size={20} />} />
       <Tab to="/inbox" label="chats" testId="nav-matches-button" icon={<Heart size={20} />} />
@@ -35,8 +37,11 @@ export const WordmarkText = ({ className = "" }) => (
   </span>
 );
 
-export const Wordmark = ({ className = "" }) => (
-  <Link to="/" data-testid="sniffr-wordmark-logo" aria-label="sniffr home" className="inline-flex page-wm"><WordmarkText className={className} /></Link>
+export const Wordmark = ({ className = "", toggle = true }) => (
+  <span className="inline-flex items-center gap-2 page-wm">
+    <Link to="/" data-testid="sniffr-wordmark-logo" aria-label="sniffr home" className="inline-flex"><WordmarkText className={className} /></Link>
+    {toggle && <ThemeToggle />}
+  </span>
 );
 
 export const Blobs = () => (
@@ -55,7 +60,7 @@ export const useWidth = () => {
 };
 
 const TopLink = ({ to, label, testId }) => (
-  <NavLink to={to} data-testid={testId} className={({ isActive }) => `min-h-[44px] px-4 rounded-full inline-flex items-center font-extrabold text-[15px] transition-colors ${isActive ? "bg-[var(--peach)]" : "hover:bg-white"}`}>{label}</NavLink>
+  <NavLink to={to} data-testid={testId} className={({ isActive }) => `min-h-[44px] px-4 rounded-full inline-flex items-center font-extrabold text-[15px] transition-colors ${isActive ? "bg-[var(--peach)]" : "hover:bg-[var(--card)]"}`}>{label}</NavLink>
 );
 
 export const DesktopNav = () => {
@@ -69,6 +74,7 @@ export const DesktopNav = () => {
           <TopLink to={me ? `/pet/${me.id}` : "/create"} label={me ? "my pet" : "create"} testId="topnav-pet" />
           <TopLink to="/inbox" label="chats" testId="topnav-chats" />
           <TopLink to="/top" label="most sniffed" testId="topnav-top" />
+          <ThemeToggle className="ml-2" />
         </nav>
       </div>
     </header>
@@ -77,8 +83,8 @@ export const DesktopNav = () => {
 
 export default function Frame({ children, nav = true, wide = false, topnav = true }) {
   return (
-    <div data-testid="page-shell" className={`relative h-[100dvh] w-full overflow-hidden bg-[var(--paper)] flex flex-col ${topnav && !wide ? "has-topnav" : ""}`}>
-      <Blobs />
+    <div data-testid="page-shell" className={`relative h-[100dvh] w-full overflow-hidden flex flex-col ${topnav && !wide ? "has-topnav" : ""}`}>
+      <Scene />
       <div id="frame-scroll" className="relative z-[3] flex-1 overflow-y-auto overflow-x-hidden hide-scroll flex flex-col">
         {topnav && !wide && <DesktopNav />}
         <div className={wide ? "w-full flex-1 min-h-0" : "w-full max-w-[720px] mx-auto flex-1"}>{children}</div>
