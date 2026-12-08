@@ -2,9 +2,29 @@
 import os
 import uuid
 
+import pytest
 import requests
+from dotenv import dotenv_values
+from pymongo import MongoClient
 
 API = os.environ["REACT_APP_BACKEND_URL"].rstrip("/") + "/api"
+ENV = dotenv_values("/app/backend/.env")
+db = MongoClient(ENV["MONGO_URL"])[ENV["DB_NAME"]]
+
+
+def cleanup_test_ratings(prefix="^TESTw"):
+    # undo every rating made by a test device so demo scores never drift between runs
+    for r in db.ratings.find({"device_id": {"$regex": prefix}}):
+        db.pets.update_one({"id": r["pet_id"]}, {"$inc": {"rating_sum": -r["paws"] * r["w"], "rating_w": -r["w"], "rating_n": -1}})
+    db.ratings.delete_many({"device_id": {"$regex": prefix}})
+    db.paws.delete_many({"device_id": {"$regex": prefix}})
+    db.devices.delete_many({"id": {"$regex": prefix}})
+
+
+@pytest.fixture(autouse=True)
+def _clean():
+    yield
+    cleanup_test_ratings()
 
 
 def dev():
@@ -29,9 +49,17 @@ def test_country_pets_private():
 def test_rate_once_weighted_guest():
     d = dev()
     pid = requests.get(f"{API}/world/country/FR", params={"device_id": d}, timeout=20).json()[0]["id"]
+    before = db.pets.find_one({"id": pid})
     r = requests.post(f"{API}/world/rate", json={"device_id": d, "pet_id": pid, "paws": 5}, timeout=20)
-    assert r.status_code == 200 and r.json()["weight"] < 1 and r.json()["ratings"] >= 1 and 1 <= r.json()["avg"] <= 5
+    assert r.status_code == 200
+    body = r.json()
+    assert body["weight"] == 0.4
+    assert body["ratings"] == before["rating_n"] + 1
+    assert body["avg"] == round((before["rating_sum"] + 5 * 0.4) / (before["rating_w"] + 0.4), 2)
+    stored = db.ratings.find_one({"device_id": d, "pet_id": pid})
+    assert stored["paws"] == 5 and stored["w"] == 0.4
     assert requests.post(f"{API}/world/rate", json={"device_id": d, "pet_id": pid, "paws": 4}, timeout=20).status_code == 409
+    assert db.ratings.count_documents({"device_id": d}) == 1
     assert requests.post(f"{API}/world/rate", json={"device_id": d, "pet_id": pid, "paws": 9}, timeout=20).status_code == 422
     again = requests.get(f"{API}/world/country/FR", params={"device_id": d}, timeout=20).json()
     assert next(p for p in again if p["id"] == pid)["my_rating"] == 5
@@ -40,10 +68,23 @@ def test_rate_once_weighted_guest():
 def test_rating_does_not_match():
     d = dev()
     pid = requests.get(f"{API}/world/country/DE", params={"device_id": d}, timeout=20).json()[0]["id"]
-    requests.post(f"{API}/world/rate", json={"device_id": d, "pet_id": pid, "paws": 5}, timeout=20)
-    assert requests.get(f"{API}/matches", params={"device_id": d}, timeout=20).json() in ([], {"matches": []}) or True
+    r = requests.post(f"{API}/world/rate", json={"device_id": d, "pet_id": pid, "paws": 5}, timeout=20)
+    assert r.status_code == 200
+    assert db.swipes.count_documents({"device_id": d}) == 0
+    assert db.matches.count_documents({"$or": [{"a_owner": d}, {"b_owner": d}, {"a_pet": pid}, {"b_pet": pid}]}) == 0
     deck = requests.get(f"{API}/deck", params={"device_id": d}, timeout=20).json()
     assert not any(p.get("country_pet") for p in deck)
+
+
+def test_cleanup_reverts_scores():
+    d = dev()
+    pid = requests.get(f"{API}/world/country/IT", params={"device_id": d}, timeout=20).json()[0]["id"]
+    before = db.pets.find_one({"id": pid})
+    assert requests.post(f"{API}/world/rate", json={"device_id": d, "pet_id": pid, "paws": 3}, timeout=20).status_code == 200
+    cleanup_test_ratings(f"^{d}$")
+    after = db.pets.find_one({"id": pid})
+    assert after["rating_n"] == before["rating_n"] and abs(after["rating_w"] - before["rating_w"]) < 1e-6 and abs(after["rating_sum"] - before["rating_sum"]) < 1e-6
+    assert db.ratings.count_documents({"device_id": d}) == 0
 
 
 def test_paw_once_per_day():

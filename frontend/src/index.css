@@ -228,7 +228,7 @@ body {
 .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--card); color: var(--ink); border-radius: 20px; }
 .leaflet-container a { color: var(--coral-ink); }
 .modal-backdrop { background: rgba(27,20,18,.42); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); cursor: default; }
-:focus-visible { outline: 3px solid var(--tomato) !important; outline-offset: 2px; border-radius: 999px; }
+:focus-visible { outline: 3px solid var(--tomato) !important; outline-offset: 2px; }
 .field:focus-visible, textarea:focus-visible { border-radius: 20px; }
 [role="dialog"]:focus-visible { outline: none !important; }
 .star-field { position: fixed; inset: 0; pointer-events: none; z-index: 0; }

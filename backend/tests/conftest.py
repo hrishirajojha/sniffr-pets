@@ -52,3 +52,15 @@ def seeded_caches():
     for k, v in GEO.items():
         db.geo_cache.update_one({"key": k}, {"$set": {"val": v, "at": at}, "$setOnInsert": {"key": k, "test": True}}, upsert=True)
     yield  # kept after the run: parallel workers share these docs; they only cover an empty ocean cell + real-looking geo answers
+
+
+def pytest_sessionfinish(session, exitstatus):
+    # controller only (not xdist workers): revert any ratings/paws left by TEST* devices, incl. UI test runs
+    if hasattr(session.config, "workerinput"):
+        return
+    db = MongoClient(ENV["MONGO_URL"])[ENV["DB_NAME"]]
+    for r in db.ratings.find({"device_id": {"$regex": "^TEST"}}):
+        db.pets.update_one({"id": r["pet_id"]}, {"$inc": {"rating_sum": -r["paws"] * r.get("w", 1), "rating_w": -r.get("w", 1), "rating_n": -1}})
+    db.ratings.delete_many({"device_id": {"$regex": "^TEST"}})
+    db.paws.delete_many({"device_id": {"$regex": "^TEST"}})
+    db.devices.delete_many({"id": {"$regex": "^TEST"}})

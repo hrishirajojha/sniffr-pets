@@ -15,7 +15,24 @@ def _p(name, kind, km=1.0):
     return {"name": name, "kind": kind, "dog_park": kind == "dog_park", "lat": 1.0, "lon": 1.0, "km": km}
 
 
+class _FakeCache:
+    def __init__(self):
+        self.docs = {}
+
+    async def find_one(self, q, proj=None):
+        return self.docs.get(q["key"])
+
+    async def update_one(self, q, upd, upsert=False):
+        self.docs[q["key"]] = dict(upd["$set"])
+
+
+class _FakeDb:
+    def __init__(self):
+        self.park_cache = _FakeCache()
+
+
 def _run(monkeypatch, lat, lon, cafe_by_radius, cafe_fail=False):
+    # Overpass and the Mongo cache are both mocked: no network, no shared event loop
     calls = []
 
     async def fake(la, lo, radius, cafes=False):
@@ -27,18 +44,8 @@ def _run(monkeypatch, lat, lon, cafe_by_radius, cafe_fail=False):
         return cafe_by_radius.get(radius, [])
 
     monkeypatch.setattr(parks, "_overpass", fake)
-
-    async def go():
-        key = f"places:{round(lat, 2):.2f},{round(lon, 2):.2f}"
-        await parks.db.park_cache.delete_one({"key": key})
-        try:
-            return await parks.nearby_places(lat, lon)
-        finally:
-            await parks.db.park_cache.delete_one({"key": key})
-    return LOOP.run_until_complete(go()), calls
-
-
-LOOP = asyncio.new_event_loop()  # motor client binds to the first loop it sees; reuse one loop
+    monkeypatch.setattr(parks, "db", _FakeDb())
+    return asyncio.run(parks.nearby_places(lat, lon)), calls
 
 
 class TestCafes:

@@ -106,9 +106,14 @@ class TestChatAliceBob:
     sent = []
 
     @classmethod
+    def setup_class(cls):
+        mdb.ai_usage.delete_many({"owner": {"$in": [ALICE_DEV, BOB_DEV]}})
+
+    @classmethod
     def teardown_class(cls):
         for i in cls.sent:
             mdb.messages.delete_one({"id": i})
+        mdb.ai_usage.delete_many({"owner": {"$in": [ALICE_DEV, BOB_DEV]}})
 
     def test_link_inbox_thread(self):
         r = requests.post(f"{API}/me/link", json={"device_id": ALICE_DEV}, headers=H(ALICE))
