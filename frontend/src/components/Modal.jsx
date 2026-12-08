@@ -4,9 +4,12 @@ import { AnimatePresence, motion, useDragControls } from "framer-motion";
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 const SPRING = { type: "spring", stiffness: 360, damping: 30 };
 
+const STACK = [];
 export const useDialogFocus = (open, ref, onClose) => {
   useEffect(() => {
     if (!open) return undefined;
+    const me = {};
+    STACK.push(me);
     const opener = document.activeElement;
     const t = setTimeout(() => {
       const el = ref.current;
@@ -16,7 +19,7 @@ export const useDialogFocus = (open, ref, onClose) => {
     }, 40);
     const onKey = (e) => {
       const el = ref.current;
-      if (!el) return;
+      if (!el || STACK[STACK.length - 1] !== me) return;
       if (e.key === "Escape") { e.stopPropagation(); onClose?.(); return; }
       if (e.key !== "Tab") return;
       const items = [...el.querySelectorAll(FOCUSABLE)].filter((n) => n.offsetParent !== null);
@@ -26,7 +29,7 @@ export const useDialogFocus = (open, ref, onClose) => {
       else if (!e.shiftKey && (document.activeElement === last || !el.contains(document.activeElement))) { e.preventDefault(); first.focus(); }
     };
     document.addEventListener("keydown", onKey, true);
-    return () => { clearTimeout(t); document.removeEventListener("keydown", onKey, true); if (opener && opener.focus && document.contains(opener)) opener.focus(); };
+    return () => { clearTimeout(t); STACK.splice(STACK.indexOf(me), 1); document.removeEventListener("keydown", onKey, true); if (opener && opener.focus && document.contains(opener)) opener.focus(); };
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 };
 

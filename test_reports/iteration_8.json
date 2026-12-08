@@ -1,0 +1,43 @@
+{
+  "summary": "Phase 1 fixes re-test (backend + frontend). Backend: 61 tests ran across test_phase1_fixes.py (15/15 pass), iter6_parks, iter7_geo, v3_chat; 59 passed, 2 failed in the iter7 suite (one assertion is out of date but shows a bad area name, one failed because Overpass was down). New test_phase1_cafes.py (4/4, Overpass mocked) checks café widening 3->5->10 km, pet_spot kinds and hiding the layer when fewer than 2. Frontend, all PASS: location card on first open and after reopening (390x664, 1440x900, 390x480 with internal scroll; use-my-location is the first button, nothing covers it, it gets focus, state resets after reopen); blocked geolocation shows the blocked note and focuses the city input; filter, more, location, sign-in, match, chat-menu, report, block and playdate sheets plus the tablet drawer (role=dialog, aria-modal, aria-label, focus moves in, Tab stays inside, Esc closes, backdrop closes, focus goes back to the opener, coral 3px outline, backdrop rgba(27,20,18,.42) + blur(6px)); mobile drag handle closes the sheet past the threshold and a small drag keeps it open; desktop arrow shortcuts are blocked while a sheet is open and work after it closes; area names (GPS London->Millbank, Koramangala, 560001->Sampangirama Nagar, skip->IP Council Bluffs, ocean coords->'near you') never show placeholders or coordinates; dark stars (fixed inset 0, 56 stars, same % positions across /swipe->/top->/swipe, theme toggle and 390/1440/1920 resizes, twinkle is opacity only); India pack (a)-(d) on desktop pills and on mobile via active-pack-pill/filter sheet, including manual override that survives reload; demo match->chat->playdate card in light and dark. FAILED: on the tablet (900px), pressing Esc in a sheet inside the chat drawer closes both the sheet and the drawer.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/locate (geo.pick_area)", "issue": "city_district wins for some GPS points and gives admin-style names: 12.97,77.59 -> 'Bengaluru Central City Corporation' (the area_hint 'Bengaluru' is ignored), 40.71,-74.01 -> 'Manhattan Community Board 1'. Typing the same coords gives 'Sampangirama Nagar', so GPS and typed results don't match. Because of this, test_sniffr_iter7_geo.py::TestLocate::test_gps_hint fails. Fix: skip names matching /corporation|community board|ward|zone|district|municipal/i, or prefer area_hint over city_district."},
+      {"endpoint": "parks.nearby_places", "issue": "If the café/pet-spot Overpass query throws (the loop breaks), the result is still cached for 24h with parks only, so one mirror failure hides cafés for a day. London Soho cache (15:21) has 0 cafés/pet spots even though central London has many. Fix: don't cache, or use a short TTL, when the café query failed."},
+      {"endpoint": "Overpass mirrors (environment)", "issue": "From this pod, overpass-api.de refuses connections, maps.mail.ru times out after 25s, and overpass.kumi.systems returns 200 HTML 'runtime error: open64 ... osm3s_osm_base' (its database is down). Uncached places/playdate-spots return pending or []. test_sniffr_iter7_geo.py::TestPlaydate failed with spots=[] (200 with no pending flag, because nearby_places swallowed the error). Consider adding another mirror (e.g. overpass.private.coffee) and returning pending:true or error:true instead of [] when every mirror fails."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Modal.jsx useDialogFocus (nested dialogs)", "issue": "Tablet 900px: open chat drawer -> chat-menu-button -> chat-menu-sheet -> press Esc => BOTH the sheet and the chat-drawer close (expected: only the top sheet). Cause: each dialog adds a document keydown listener in the capture phase. e.stopPropagation() does not stop other listeners on the same node, and the drawer's listener was added first, so it runs first. The report, block and playdate sheets inside the drawer behave the same way. Fix: keep a dialog stack so only the top dialog handles Esc/Tab, or call e.stopImmediatePropagation() and register so the newest listener runs first.", "selector": "[data-testid=chat-drawer] [data-testid=chat-menu-sheet]", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [
+      {"flow": "Map view places layer", "issue": "When /api/places returns pending:true (Milan, uncached, after ~35s), MapView sets places=[] and never asks again, so park/café pins only show up after you remount the map. The UI does not break. Suggest one delayed retry when pending.", "affected_selectors": ["[data-testid=btn-toggle-map]", ".place-pin"]}
+    ],
+    "design_issues": [
+      {"screen": "Playdate sheet (dark mode)", "issues": ["The icon on the selected (mint) spot row is a dark circle with a dark icon, so the icon is invisible"]},
+      {"screen": "Chat (dark mode)", "issues": ["'you matched on Dec 8' pill: light text on mint, low contrast"]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_phase1_fixes.py", "/app/backend/tests/test_phase1_cafes.py", "/app/backend/tests/test_sniffr_iter7_geo.py", "/app/test_reports/pytest/pytest_iter8.xml"],
+  "action_items": [
+    "Fix Esc for nested dialogs (sheet inside tablet chat-drawer closes both): use a dialog stack or stopImmediatePropagation in useDialogFocus",
+    "geo.pick_area: filter admin-style city_district names (Corporation/Community Board/Ward...) or prefer area_hint; then update test_sniffr_iter7_geo::test_gps_hint",
+    "parks.nearby_places: don't cache places for 24h when the café query failed; return a pending/error flag instead of [] when every Overpass mirror fails",
+    "MapView: retry /api/places once when pending:true",
+    "Dark mode: fix the selected playdate spot icon contrast"
+  ],
+  "critical_code_review_comments": [
+    "useDialogFocus: all dialogs listen on document in the capture phase with no stacking, so nested dialogs (drawer > sheet) both react to Esc",
+    "nearby_places caches whatever it got, so a failed café query sticks for 24h; nearby_parks/nearby_places return [] on total failure, so the client can't tell 'none found' from 'service down'",
+    "test_phase1_fixes::TestParkSearchPending only re-calls with a larger timeout; it doesn't check that the shielded task warms the cache",
+    "Location card: blocked-state focus is applied with setTimeout(60) and useDialogFocus also focuses after 40ms. It works now, but the order is timing-dependent"
+  ],
+  "updated_files": ["/app/backend/tests/test_phase1_cafes.py (new)", "/app/tests/ui_modal_check.py (helper snippet)"],
+  "success_rate": {"backend": "97% (59/61 existing + 4/4 new; both failures come from area naming and Overpass being down)", "frontend": "~96% (1 nested-Esc bug)"},
+  "seed_data_creation": "None. Browser demo runs (/?demo=1) created the app's usual per-device demo pets/matches on random device ids; pytest suites clean up their own TEST data; café tests delete their park_cache keys (lat -89.x).",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Use sessionStorage sniffr_intro_seen=1 and sniffr_loc_asked=1 plus localStorage sniffr_area JSON to skip the cards. Demo: visit /?demo=1 then /swipe; the second sniff matches. Tablet 900px uses the chat-drawer (btn-open-inbox). Overpass mirrors are mostly unreachable from the pod, so places results depend on cache (London 51.51,-0.13 is cached). India pack logic verified OK."
+}

@@ -37,3 +37,12 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 - Phase 1 location: /api/locate (gps/typed/ip, rounded 2dp), geo deck sort + buckets + radius/species/looking filters, /api/map fuzzy bubbles, /api/places, show_distance setting, playdate planner (playdate-spots, playdate cards)
 - Overpass public mirrors are slow from preview; endpoints return pending after 35s and keep caching in background
 - NEXT: Phase 2 world globe + ratings + country seed pets + send-a-paw (in-app + email); Phase 3 Gluten font + "Sniffr Display" paw e + /font-test
+
+## 2026-12-08 Phase 1 fixes
+- Shared Modal/useDialogFocus (Esc topmost only, focus trap/restore, drag-handle close, blur backdrop, coral focus rings) used by Sheet, SignInModal, LocationCard, drawer, MatchScreen, ShareCard
+- LocationCard resets on reopen, GPS button first, blocked-location note + focused input
+- Area names: Nominatim priority neighbourhood→suburb→city_district→city→state, admin-style names filtered, fallback client hint/city/"near you"
+- Cafés widen 3→5→10 km + pet spots; layer hidden if <2; failed café lookups cached only ~10 min
+- Seeded fixed star field; India pack auto on/off with manual override (sniffr_pack_auto)
+- Tests: backend/tests/test_phase1_fixes.py (+ test_phase1_cafes.py by tester); stale suites removed
+- Known: public Overpass mirrors unreliable from preview; map doesn't re-ask when /places is pending

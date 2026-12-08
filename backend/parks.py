@@ -95,11 +95,14 @@ async def nearby_places(lat: float, lon: float):
     except Exception as e:
         logger.warning("overpass places failed: %s", e)
         return hit["parks"] if hit else []
+    cafes_ok = False
     for rad in (3000, 5000, 10000):
         try:
             spots = await _overpass(lat, lon, rad, cafes=True)
+            cafes_ok = True
         except Exception as e:
             logger.info("overpass cafes failed: %s", e)
+            cafes_ok = False
             break
         if len(spots) >= 2 or rad == 10000:
             found += spots
@@ -112,7 +115,8 @@ async def nearby_places(lat: float, lon: float):
         out.append({**p, "distance": bucket(p["km"]), "vibe": random.Random(p["name"]).choice(VIBES)})
     pet = [p for p in out if p["kind"] in ("cafe", "pet_spot")]
     out = [p for p in out if p["kind"] == "dog_park"][:8] + (pet[:10] if len(pet) >= 2 else []) + [p for p in out if p["kind"] == "park"][:18]
-    await db.park_cache.update_one({"key": key}, {"$set": {"key": key, "parks": out, "at": datetime.now(timezone.utc).isoformat()}}, upsert=True)
+    at = datetime.now(timezone.utc) - (timedelta(0) if cafes_ok else timedelta(hours=23, minutes=50))
+    await db.park_cache.update_one({"key": key}, {"$set": {"key": key, "parks": out, "at": at.isoformat()}}, upsert=True)
     return out
 
 

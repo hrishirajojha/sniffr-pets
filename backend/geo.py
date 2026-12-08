@@ -85,10 +85,13 @@ def pick_area(a: dict):
     return next((a[k] for k in AREA_KEYS if a.get(k)), None)
 
 
+ADMIN = re.compile(r"\b(corporation|community board|municipal|council|ward|mandal|taluk|tehsil|district|county|arrondissement)\b", re.I)
+
+
 def clean_area(*names):
     for n in names:
         n = (n or "").strip()
-        if n and n.lower() not in ("your area", "unknown", "near you") and not re.fullmatch(r"[-\d.,\s°]+", n):
+        if n and n.lower() not in ("your area", "unknown", "near you") and not re.fullmatch(r"[-\d.,\s°]+", n) and not ADMIN.search(n):
             return n[:80]
     return "near you"
 
@@ -106,7 +109,7 @@ async def reverse(lat, lon):
             r = await c.get("https://nominatim.openstreetmap.org/reverse", params={"lat": lat, "lon": lon, "format": "json", "zoom": 14})
             r.raise_for_status()
             a = r.json().get("address", {})
-            val = {"area": pick_area(a), "city": a.get("city") or a.get("town") or a.get("village"), "country": (a.get("country_code") or "").upper() or None}
+            val = {"area": pick_area(a), "city": a.get("city") or a.get("town") or a.get("village"), "country": (a.get("country_code") or "").upper() or None, "src": "nominatim"}
         except Exception as e:
             logger.info("nominatim reverse unavailable: %s", e)
         for url in ([] if val["area"] else OVERPASS[1:] * 2):
@@ -202,7 +205,8 @@ async def locate(body: LocateIn, request: Request):
             info = await asyncio.wait_for(reverse(lat, lon), 12)
         except asyncio.TimeoutError:
             info = {}
-        info = {"area": clean_area(info.get("area"), info.get("city"), body.area_hint), "country": info.get("country") or body.country_hint}
+        info = {"area": clean_area(info.get("area") if info.get("src") == "nominatim" else None, body.area_hint, info.get("area"), info.get("city")),
+                "country": info.get("country") or body.country_hint}
     elif body.query and body.query.strip():
         f = await forward(body.query.strip())
         if not f:
