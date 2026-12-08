@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams, useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
 import { toPng } from "html-to-image";
 import { X, Share2 } from "lucide-react";
-import Frame, { useWidth, WordmarkText, DesktopNav } from "../components/Frame";
-import { WorldGlobe, ccOf } from "../components/WorldGlobe";
+import Frame, { useWidth, WordmarkText, BackButton } from "../components/Frame";
+import { WorldGlobe, ccOf, centroid } from "../components/WorldGlobe";
 import { Sticker } from "../components/Sticker";
 import { Modal } from "../components/Modal";
 import { Paw } from "../components/Doodles";
@@ -39,6 +39,7 @@ const CountryPanel = ({ country, onClose }) => {
   const paw = async () => { try { await http.post("/world/paw", { device_id: deviceId(), pet_id: pet.id, from_country: getArea()?.country }); toast.success(`paw sent to ${pet.name}`); } catch (e) { toast(errMsg(e)); } };
   return (
     <div data-testid="country-panel" className="px-5 pb-6 pt-3">
+      <BackButton testId="country-panel-back" onClick={onClose} className="mb-2" />
       <div className="flex items-center justify-between gap-2">
         <h2 className="f-display text-[28px]">pets of {country.name}</h2>
         <button data-testid="country-panel-close" aria-label="close" onClick={onClose} className="min-tap rounded-full flex items-center justify-center hover:bg-[var(--desk)]"><X size={20} /></button>
@@ -89,6 +90,7 @@ const ShareCountry = ({ row, snap, onClose }) => {
   };
   return (
     <Modal open onClose={onClose} title="share cutest country card" testId="country-share-modal" variant="center" className="p-5">
+      <BackButton testId="country-share-back" onClick={onClose} className="mb-3" />
       <div className="flex gap-2 justify-center mb-3">{[["916", "9:16"], ["11", "1:1"]].map(([k, l]) => <button key={k} data-testid={`country-share-ratio-${k}`} onClick={() => setRatio(k)} className={`pill min-h-[40px] ${ratio === k ? "pill-on" : ""}`}>{l}</button>)}</div>
       <div className="flex justify-center">
         <div ref={node} data-testid="country-share-card" className={`force-light relative overflow-hidden rounded-[26px] bg-[#FFF8F0] p-5 flex flex-col items-center text-center ${ratio === "916" ? "w-[270px] h-[480px]" : "w-[320px] h-[320px]"}`}>
@@ -138,54 +140,63 @@ export default function World() {
   const w = useWidth();
   const desk = w >= 1024;
   const globeRef = useRef(null);
+  const nav = useNavigate();
+  const loc = useLocation();
+  const [q, setQ] = useSearchParams();
   const [stats, setStats] = useState(null);
   const [board, setBoard] = useState(null);
-  const [names, setNames] = useState({});
-  const [country, setCountry] = useState(null);
-  const [share, setShare] = useState(null);
+  const [feats, setFeats] = useState({});
   const [snap, setSnap] = useState(null);
+  const names = Object.fromEntries(Object.entries(feats).map(([k, f]) => [k, f.properties.NAME]));
   useEffect(() => {
     http.get("/world/countries").then((r) => setStats(r.data)).catch(() => setStats([]));
     http.get("/world/leaderboard").then((r) => setBoard(r.data)).catch(() => setBoard({ countries: [] }));
-    fetch("/data/countries-110m.geojson").then((r) => r.json()).then((d) => setNames(Object.fromEntries(d.features.map((f) => [ccOf(f), f.properties.NAME]))));
+    fetch("/data/countries-110m.geojson").then((r) => r.json()).then((d) => setFeats(Object.fromEntries(d.features.map((f) => [ccOf(f), f]))));
   }, []);
-  const pick = (f, c) => {
-    const g = globeRef.current;
-    if (g) { g.controls().autoRotate = false; g.pointOfView({ lat: c.lat, lng: c.lng, altitude: 1.5 }, 900); }
-    setTimeout(() => setCountry({ cc: ccOf(f), name: f.properties.NAME }), desk ? 300 : 700);
-  };
+  const cc = (q.get("country") || "").toUpperCase();
+  const country = cc ? { cc, name: names[cc] || cc } : null;
+  const shareCc = (q.get("share") || "").toUpperCase();
+  const share = shareCc && board ? board.countries.find((c) => c.cc === shareCc) : null;
+  const open = (params) => setQ(params, { state: { pushed: true } });
+  const close = () => (loc.state?.pushed ? nav(-1) : setQ({}, { replace: true }));
+  useEffect(() => {
+    const f = feats[cc], g = globeRef.current;
+    if (!f || !g) return;
+    const c = centroid(f);
+    g.controls().autoRotate = false;
+    g.pointOfView({ lat: c.lat, lng: c.lng, altitude: 1.5 }, 900);
+  }, [cc, feats]);
+  const pick = (f) => open({ country: ccOf(f) });
   useEffect(() => {
     if (!desk || !country) return undefined;
-    const on = (e) => { if (e.key === "Escape" && !document.querySelector('[role="dialog"]')) setCountry(null); };
+    const on = (e) => { if (e.key === "Escape" && !document.querySelector('[role="dialog"]')) close(); };
     window.addEventListener("keydown", on);
     return () => window.removeEventListener("keydown", on);
-  }, [desk, country]);
-  const pickCc = (cc) => setCountry({ cc, name: names[cc] || cc });
-  const openShare = (row) => { try { setSnap(globeRef.current?.renderer().domElement.toDataURL("image/png")); } catch { setSnap(null); } setShare(row); };
+  }); // eslint-disable-line react-hooks/exhaustive-deps
+  const openShare = (row) => { try { setSnap(globeRef.current?.renderer().domElement.toDataURL("image/png")); } catch { setSnap(null); } open({ share: row.cc }); };
   const gw = desk ? Math.max(400, w - 480) : w;
-  const gh = desk ? window.innerHeight - 120 : Math.round(window.innerHeight * 0.55);
-  const panel = country && <CountryPanel country={country} onClose={() => setCountry(null)} />;
+  const gh = desk ? window.innerHeight - 110 : Math.round(window.innerHeight * 0.5);
+  const panel = country && <CountryPanel country={country} onClose={close} />;
   return (
-    <Frame wide={desk} nav={!desk}>
-      {desk && <DesktopNav />}
-      <div data-testid="world-page" className={desk ? "h-[calc(100%-80px)] grid grid-cols-[minmax(0,1fr)_440px] gap-4 px-4 pb-4" : "flex flex-col"}>
-        <div className="relative min-h-0">
+    <Frame wide={desk}>
+      <div data-testid="world-page" className={desk ? "h-full grid grid-cols-[minmax(0,1fr)_440px] gap-4 px-4 pb-2" : "flex flex-col"}>
+        <div className="relative min-h-0 overflow-hidden">
           <div className="absolute left-4 top-3 z-[2] pointer-events-none"><h1 className="f-display text-[34px] md:text-[44px]">explore the world</h1><p className="text-[12.5px] font-bold text-[var(--muted)]">drag to spin · tap a country · arrow keys + enter</p></div>
           <WorldGlobe stats={stats} onPick={pick} selected={country?.cc} globeRef={globeRef} width={gw} height={gh} />
         </div>
         {desk ? (
           <aside data-testid="world-side-panel" className="card-paper overflow-y-auto hide-scroll min-h-0">
             <AnimatePresence mode="wait">{country ? <motion.div key={country.cc} initial={{ x: 40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: 40, opacity: 0 }}>{panel}</motion.div>
-              : <motion.div key="board" initial={{ opacity: 0 }} animate={{ opacity: 1 }}><Leaderboard data={board} names={names} onShare={openShare} onPet={pickCc} /></motion.div>}</AnimatePresence>
+              : <motion.div key="board" initial={{ opacity: 0 }} animate={{ opacity: 1 }}><Leaderboard data={board} names={names} onShare={openShare} onPet={(c) => open({ country: c })} /></motion.div>}</AnimatePresence>
           </aside>
         ) : (
           <>
-            <Leaderboard data={board} names={names} onShare={openShare} onPet={pickCc} />
-            <Modal open={!!country} onClose={() => setCountry(null)} title={country ? `pets of ${country.name}` : ""} testId="country-sheet" variant="sheet">{panel}</Modal>
+            <Leaderboard data={board} names={names} onShare={openShare} onPet={(c) => open({ country: c })} />
+            <Modal open={!!country} onClose={close} title={country ? `pets of ${country.name}` : ""} testId="country-sheet" variant="sheet">{panel}</Modal>
           </>
         )}
       </div>
-      {share && <ShareCountry row={share} snap={snap} onClose={() => setShare(null)} />}
+      {share && <ShareCountry row={{ ...share, name: names[share.cc] || share.cc }} snap={snap} onClose={close} />}
     </Frame>
   );
 }

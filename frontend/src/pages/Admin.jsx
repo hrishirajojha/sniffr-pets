@@ -81,10 +81,10 @@ export default function Admin() {
     try { await api.patch(`/users/${u.user_id}/role`, { role: newRole }); const { data: d } = await api.get("/users"); setData(d); } catch (e) { toast.error(errMsg(e)); }
   };
 
-  if (loaded && !signedIn) return <Frame nav={false}><SignInGate next="/admin" /></Frame>;
+  if (loaded && !signedIn) return <Frame><SignInGate next="/admin" /></Frame>;
   if (role && role !== "admin") return <Frame><div className="px-8 mt-24 text-center"><p className="f-marker text-2xl">this page is for the sniffr admin only.</p><button onClick={() => nav("/swipe")} className="btn btn-paper mt-4">back to swiping</button></div></Frame>;
   return (
-    <Frame nav={false}>
+    <Frame>
       <div data-testid="admin-page" className="px-4 pt-4 pb-8">
         <div className="flex items-center justify-between"><Wordmark className="text-[26px]" /><UserButton /></div>
         <h1 className="f-display text-[34px] mt-3">admin <span className="f-serif text-[var(--coral-ink)]">desk</span></h1>

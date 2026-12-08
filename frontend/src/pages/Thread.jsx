@@ -3,7 +3,7 @@ import { PawSpinner } from "../components/PetBits";
 import { useParams, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { ArrowLeft, MoreVertical, Send, ImagePlus } from "lucide-react";
-import Frame from "../components/Frame";
+import Frame, { useBack } from "../components/Frame";
 import { Sticker } from "../components/Sticker";
 import { Sheet } from "../components/Sheet";
 import { SignInGate } from "../components/SignInGate";
@@ -35,7 +35,7 @@ const Header = ({ data, onMenu, onBack }) => {
   const rep = data.match.report;
   return (
     <div className="flex items-center gap-2 px-3 py-2.5 bg-white/80 rounded-b-[28px] shadow-soft">
-      <button data-testid="btn-chat-back" aria-label="back to chats" onClick={onBack} className="min-tap rounded-full flex items-center justify-center hover:bg-[var(--card)]"><ArrowLeft size={20} /></button>
+      <button data-testid="btn-chat-back" aria-label="back" onClick={onBack} className="min-h-[44px] pl-1.5 pr-2.5 rounded-full inline-flex items-center gap-0.5 text-[13px] font-extrabold hover:bg-[var(--card)]"><ArrowLeft size={18} />back</button>
       <Sticker pet={data.pet} size={42} bounce={false} rotate={-4} />
       <div className="flex-1 min-w-0">
         <div data-testid="chat-pet-name" className="font-extrabold text-[16px] leading-tight truncate">{data.pet.name}</div>
@@ -101,8 +101,9 @@ export default function Thread({ embedId, onClose }) {
   const [reportOpen, setReportOpen] = useState(false);
   const [blockOpen, setBlockOpen] = useState(false);
   const end = useRef(null);
-  const Wrap = useMemo(() => (embedId ? ({ children }) => <div className="relative h-full flex flex-col">{children}</div> : ({ children }) => <Frame nav={false} topnav={false}>{children}</Frame>), [embedId]);
-  const back = useCallback(() => (onClose ? onClose() : nav("/inbox")), [onClose, nav]);
+  const Wrap = useMemo(() => (embedId ? ({ children }) => <div className="relative h-full flex flex-col">{children}</div> : ({ children }) => <Frame>{children}</Frame>), [embedId]);
+  const goBack = useBack("/");
+  const back = useCallback(() => (onClose ? onClose() : goBack()), [onClose, goBack]); // eslint-disable-line react-hooks/exhaustive-deps
   const lastTyping = useRef(0);
 
   const merge = (list) => setMsgs((cur) => {

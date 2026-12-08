@@ -1,11 +1,10 @@
-import { forwardRef, useRef, useState } from "react";
-import { useDialogFocus } from "./Modal";
+import { forwardRef, useEffect, useRef, useState } from "react";
 import { toPng } from "html-to-image";
 import { toast } from "sonner";
-import { X, Download, Link2 } from "lucide-react";
+import { Download, Link2 } from "lucide-react";
 import { Sticker } from "./Sticker";
 import { Heart } from "./Doodles";
-import { WordmarkText } from "./Frame";
+import { WordmarkText, BackButton } from "./Frame";
 import { HeartScore } from "./HeartScore";
 import { shareLink, ev } from "../lib/api";
 
@@ -63,14 +62,17 @@ const Card = forwardRef(({ ratio, ...p }, ref) => (
 ));
 
 export const ShareCard = ({ mid, me, pet, rep, onClose }) => {
-  const dlg = useRef(null);
-  useDialogFocus(true, dlg, onClose);
+  useEffect(() => {
+    const on = (e) => { if (e.key === "Escape" && !document.querySelector('[role="dialog"]')) onClose(); };
+    window.addEventListener("keydown", on);
+    return () => window.removeEventListener("keydown", on);
+  }, [onClose]);
   const [ratio, setRatio] = useState("916");
   const [busy, setBusy] = useState(false);
   const node = useRef(null);
   const link = shareLink("match", mid);
   const text = `${me.name} × ${pet.name}: ${rep.overall}% compatible. "${rep.verdict}" — find your pet's match on sniffr`;
-  const scale = window.innerWidth >= 1024 ? (ratio === "916" ? 1 : 1.2) : ratio === "916" ? 0.64 : 0.7;
+  const scale = window.innerWidth >= 1024 ? (ratio === "916" ? 0.8 : 1) : ratio === "916" ? 0.64 : 0.7;
   const w = ratio === "916" ? 360 : 400, h = ratio === "916" ? 640 : 400;
 
   const download = async () => {
@@ -89,10 +91,10 @@ export const ShareCard = ({ mid, me, pet, rep, onClose }) => {
   const copy = async () => { ev("share_clicked", "copy"); try { await navigator.clipboard.writeText(link); toast.success("link copied"); } catch { toast(link); } };
 
   return (
-    <div ref={dlg} role="dialog" aria-modal="true" aria-label="share card" tabIndex={-1} data-testid="share-modal-container" className="fixed inset-0 z-[60] bg-[var(--paper)] flex flex-col">
-      <div className="flex items-center justify-between px-5 pt-5">
+    <section aria-label="share card" data-testid="share-modal-container" className="relative min-h-full flex flex-col pb-4">
+      <div className="flex items-center gap-3 px-5 pt-4">
+        <BackButton testId="btn-close-share" onClick={onClose} />
         <div className="f-display text-2xl">share card</div>
-        <button data-testid="btn-close-share" onClick={onClose} className="w-9 h-9 rounded-full border-2 border-[var(--edge)] bg-white flex items-center justify-center" aria-label="close"><X size={18} /></button>
       </div>
       <div className="flex gap-2 px-5 mt-3">
         <button data-testid="toggle-aspect-9-16" onClick={() => setRatio("916")} className={`pill ${ratio === "916" ? "pill-on" : ""}`}>9:16 story</button>
@@ -111,6 +113,6 @@ export const ShareCard = ({ mid, me, pet, rep, onClose }) => {
         <a data-testid="btn-share-whatsapp" href={`https://wa.me/?text=${encodeURIComponent(`${text} ${link}`)}`} target="_blank" rel="noopener noreferrer" onClick={() => ev("share_clicked", "whatsapp")} className="btn btn-lime text-sm">whatsapp</a>
         <a data-testid="btn-share-x" href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(link)}`} target="_blank" rel="noopener noreferrer" onClick={() => ev("share_clicked", "x")} className="btn btn-cobalt text-sm col-span-2">post on x</a>
       </div>
-    </div>
+    </section>
   );
 };

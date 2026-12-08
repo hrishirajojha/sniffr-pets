@@ -127,7 +127,7 @@ def make_cutout(uid: str, jpg: bytes) -> str:
     png = requests.get(out_url, timeout=15)
     png.raise_for_status()
     cut = Image.open(io.BytesIO(png.content)).convert("RGBA")
-    bbox = cut.getbbox()
+    bbox = cut.getchannel("A").getbbox()
     if not bbox or (bbox[2] - bbox[0]) * (bbox[3] - bbox[1]) < 0.04 * cut.width * cut.height:
         raise ValueError("cutout came back empty")
     cut = cut.crop(bbox)

@@ -8,23 +8,23 @@ const FIX = { France: "FR", Norway: "NO", Kosovo: "XK" };
 export const ccOf = (f) => (f.properties.ISO_A2 !== "-99" ? f.properties.ISO_A2 : FIX[f.properties.ADMIN] || f.properties.ISO_A3);
 const PAW = '<svg viewBox="0 0 40 40" width="13" height="13" fill="#FF8A73" style="display:inline;vertical-align:-2px"><ellipse cx="20" cy="26" rx="8" ry="6.5"/><circle cx="10" cy="16" r="3.4"/><circle cx="16.5" cy="10" r="3.4"/><circle cx="23.5" cy="10" r="3.4"/><circle cx="30" cy="16" r="3.4"/></svg>';
 
-const centroid = (f) => {
-  const pts = (f.geometry.type === "Polygon" ? [f.geometry.coordinates] : f.geometry.coordinates).sort((a, b) => b[0].length - a[0].length)[0][0];
+export const centroid = (f) => {
+  const pts = (f.geometry.type === "Polygon" ? [f.geometry.coordinates] : [...f.geometry.coordinates]).sort((a, b) => b[0].length - a[0].length)[0][0];
   const lng = pts.reduce((s, p) => s + p[0], 0) / pts.length, lat = pts.reduce((s, p) => s + p[1], 0) / pts.length;
   return { lat, lng };
 };
 
-// nudge pins of neighbouring countries (e.g. europe) apart so each stays tappable
-const spread = (pins, min = 13) => {
-  for (let it = 0; it < 30; it++) {
-    for (let i = 0; i < pins.length; i++) for (let j = i + 1; j < pins.length; j++) {
-      const a = pins[i], b = pins[j];
-      const dx = (b.lng - a.lng) * Math.cos(((a.lat + b.lat) / 2) * Math.PI / 180), dy = b.lat - a.lat;
-      const d = Math.hypot(dx, dy) || 0.01;
-      if (d < min) { const k = (min - d) / 2 / d; a.lat -= dy * k; b.lat += dy * k; a.lng -= dx * k; b.lng += dx * k; }
-    }
+// merge country pins that would overlap at the current zoom into one cluster bubble
+const cluster = (pins, thr) => {
+  const groups = [];
+  pins.forEach((p) => {
+    const g = groups.find((gr) => gr.some((q) => Math.hypot((((p.lng - q.lng + 540) % 360) - 180) * Math.cos(((p.lat + q.lat) / 2) * Math.PI / 180), p.lat - q.lat) < thr));
+    if (g) g.push(p); else groups.push([p]);
+  });
+  for (let a = 0; a < groups.length; a++) for (let b = groups.length - 1; b > a; b--) {
+    if (groups[b].some((p) => groups[a].some((q) => Math.hypot((p.lng - q.lng) * Math.cos(((p.lat + q.lat) / 2) * Math.PI / 180), p.lat - q.lat) < thr))) { groups[a].push(...groups[b]); groups.splice(b, 1); }
   }
-  return pins;
+  return groups.map((g) => (g.length === 1 ? g[0] : { lat: g.reduce((t, p) => t + p.lat, 0) / g.length, lng: g.reduce((t, p) => t + p.lng, 0) / g.length, group: g }));
 };
 
 export const WorldGlobe = ({ stats, onPick, selected, globeRef, width, height }) => {
@@ -35,7 +35,9 @@ export const WorldGlobe = ({ stats, onPick, selected, globeRef, width, height })
   const box = useRef(null);
   useEffect(() => { fetch("/data/countries-110m.geojson").then((r) => r.json()).then((d) => setGeo(d.features.filter((f) => f.properties.ISO_A3 !== "ATA"))); }, []);
   const byCc = useMemo(() => Object.fromEntries((stats || []).map((s) => [s.cc, s])), [stats]);
-  const pins = useMemo(() => spread(geo.filter((f) => byCc[ccOf(f)]?.pin).map((f) => ({ ...centroid(f), f, s: byCc[ccOf(f)] }))), [geo, byCc]);
+  const [alt, setAlt] = useState(2.5);
+  const base = useMemo(() => geo.filter((f) => byCc[ccOf(f)]?.pin).map((f) => ({ ...centroid(f), f, s: byCc[ccOf(f)] })), [geo, byCc]);
+  const pins = useMemo(() => cluster(base, 4 * alt * Math.max(0.8, 620 / Math.min(width, height))), [base, alt, width, height]);
   const material = useMemo(() => new THREE.MeshPhongMaterial({ color: dark ? "#16223F" : "#CFE8FF", shininess: 6 }), [dark]);
   const g = () => globeRef.current;
 
@@ -78,9 +80,21 @@ export const WorldGlobe = ({ stats, onPick, selected, globeRef, width, height })
         polygonSideColor={() => (dark ? "rgba(127,168,255,.25)" : "rgba(232,111,88,.25)")}
         polygonStrokeColor={() => (dark ? "#8FB3FF" : "#E9C9B4")}
         polygonLabel={label} onPolygonHover={setHover} onPolygonClick={(f) => onPick(f, centroid(f))}
+        onZoom={(pov) => setAlt(Math.round(pov.altitude * 4) / 4)}
         htmlElementsData={pins} htmlAltitude={0.06}
         htmlElement={(d) => {
           const wrap = document.createElement("div");
+          if (d.group) {
+            const el = document.createElement("button");
+            const ccs = d.group.map((p) => p.s.cc);
+            el.className = "globe-cluster"; el.dataset.testid = `globe-cluster-${ccs.join("-")}`;
+            el.setAttribute("aria-label", `${d.group.map((p) => p.f.properties.NAME).join(", ")}: ${d.group.reduce((t, p) => t + p.s.pets, 0)} pets. zoom in`);
+            el.innerHTML = `${d.group.slice(0, 3).map((p) => `<img src="${imgSrc(p.s.pin.photo_url)}" alt="" class="${p.s.pin.cutout ? "cut" : ""}"/>`).join("")}<b>${d.group.reduce((t, p) => t + p.s.pets, 0)}</b>`;
+            el.onclick = (ev) => { ev.stopPropagation(); g().controls().autoRotate = false; g().pointOfView({ lat: d.lat, lng: d.lng, altitude: Math.max(0.5, g().pointOfView().altitude * 0.4) }, 800); };
+            wrap.style.pointerEvents = "auto";
+            wrap.appendChild(el);
+            return wrap;
+          }
           const el = document.createElement("button");
           el.className = "globe-pin"; el.setAttribute("aria-label", `${d.f.properties.NAME}, ${d.s.pets} pets`); el.dataset.testid = `globe-pin-${d.s.cc}`;
           el.innerHTML = `<img src="${imgSrc(d.s.pin.photo_url)}" alt="" class="${d.s.pin.cutout ? "cut" : ""}"/><span>${d.s.pets}</span>`;

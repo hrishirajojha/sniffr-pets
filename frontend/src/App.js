@@ -23,7 +23,7 @@ const AuthPage = ({ mode }) => {
   const [q] = useSearchParams();
   const next = q.get("next") || "/inbox";
   return (
-    <Frame nav={false}>
+    <Frame>
       <div data-testid="auth-page" className="min-h-full flex flex-col items-center justify-center px-2 py-6">
         <p className="f-marker text-2xl text-center mb-4 -rotate-2 px-6">save your pet, matches & chats on every device</p>
         {mode === "in" ? <SignIn routing="path" path="/sign-in" signUpUrl="/sign-up" withSignUp fallbackRedirectUrl={next} />
@@ -68,7 +68,7 @@ function App() {
           </Routes>
         </Suspense>
       </ClerkAuthProvider>
-      <Toaster position="top-center" offset={{ top: 34 }} mobileOffset={{ top: 34 }} toastOptions={{ style: { fontFamily: "Nunito, sans-serif", fontWeight: 800, color: "#3B2A25", border: "none", borderRadius: 24, boxShadow: "0 10px 30px rgba(59,42,37,.12)", background: "#FFFFFF" } }} />
+      <Toaster position="top-center" offset={{ top: 34 }} mobileOffset={{ top: 34 }} toastOptions={{ style: { fontFamily: "Nunito, sans-serif", fontWeight: 800, color: "#3B2A25", border: "none", borderRadius: 24, boxShadow: "0 10px 30px rgba(59,42,37,.12)", background: "#FFFFFF" } }} style={{ zIndex: 200 }} />
     </BrowserRouter>
   );
 }

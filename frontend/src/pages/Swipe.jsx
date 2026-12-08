@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, Link, useSearchParams } from "react-router-dom";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
 import Frame, { Wordmark, useWidth } from "../components/Frame";
@@ -8,7 +9,7 @@ import { MatchScreen } from "../components/MatchScreen";
 import { Sticker } from "../components/Sticker";
 import { maybeEmergentToast } from "../components/EmergentToast";
 import { Paw } from "../components/Doodles";
-import { SlidersHorizontal, MessageCircle, MapPin, Map as MapIcon, Layers } from "lucide-react";
+import { SlidersHorizontal, MessageCircle, MapPin, Map as MapIcon, List } from "lucide-react";
 import { LocationCard } from "../components/Location";
 import { useDialogFocus } from "../components/Modal";
 import { useArea, getFilters, setFilters as saveFilters, RADII, deckGeoParams } from "../lib/theme";
@@ -150,7 +151,9 @@ export default function Swipe() {
   const area = useArea();
   const [askLoc, setAskLoc] = useState(!area && !sessionStorage.getItem("sniffr_loc_asked"));
   const [filt, setFilt] = useState(getFilters());
-  const [view, setView] = useState("deck");
+  const [q, setQ] = useSearchParams();
+  const view = q.get("view") === "map" && area ? "map" : "deck";
+  const setView = (v) => setQ(v === "map" ? { view: "map" } : {});
   const reload = async () => {
     setDeck(null);
     try { const { data } = await http.get("/deck", { params: params() }); setDeck(data.filter((p) => !seen.current.has(p.id))); } catch { setDeck([]); }
@@ -230,9 +233,10 @@ export default function Swipe() {
             <span data-testid="near-you-area" className="text-[14px] font-black truncate">near you{area && !["your area", "near you", "unknown"].includes(area.area) ? ` · ${area.area}` : ""}</span>
             <button data-testid="btn-change-location" onClick={() => setAskLoc(true)} className="min-h-[44px] px-1.5 text-[12px] font-extrabold text-[var(--coral-ink)] underline underline-offset-4 shrink-0">{area ? "change" : "set location"}</button>
           </div>
-          <button data-testid="btn-toggle-map" aria-pressed={view === "map"} onClick={() => setView(view === "map" ? "deck" : "map")} disabled={!area} className="pill min-h-[44px] inline-flex items-center gap-1.5 text-[13px] shrink-0 disabled:opacity-40">
-            {view === "map" ? <><Layers size={15} />cards</> : <><MapIcon size={15} />map</>}
-          </button>
+          <div data-testid="view-toggle" role="group" aria-label="list or map view" className="shrink-0 inline-flex p-1 rounded-full bg-[var(--card)] shadow-soft">
+            <button data-testid="btn-view-list" aria-pressed={view === "deck"} onClick={() => setView("deck")} className={`min-h-[38px] px-3 rounded-full inline-flex items-center gap-1 text-[13px] font-extrabold transition-colors ${view === "deck" ? "bg-[var(--tomato)] text-[#2A1F1C]" : "text-[var(--muted)]"}`}><List size={15} />list</button>
+            <button data-testid="btn-view-map" aria-pressed={view === "map"} onClick={() => setView("map")} disabled={!area} title={area ? undefined : "set your location to see the map"} className={`min-h-[38px] px-3 rounded-full inline-flex items-center gap-1 text-[13px] font-extrabold transition-colors disabled:opacity-40 ${view === "map" ? "bg-[var(--tomato)] text-[#2A1F1C]" : "text-[var(--muted)]"}`}><MapIcon size={15} />map</button>
+          </div>
         </div>
         <div data-testid="deck-filter-row" className="flex items-center gap-2 px-4 mt-1.5 overflow-x-auto hide-scroll">
           <button data-testid="filter-pill-radius" onClick={() => setFilters(true)} className="pill min-h-[40px] text-[12.5px] shrink-0 pill-on">{(RADII.find(([v]) => v === filt.radius) || RADII[4])[1]}</button>
@@ -244,7 +248,7 @@ export default function Swipe() {
           {pack && mode !== "desk" && <button data-testid="active-pack-pill" onClick={() => setFilters(true)} className="pill py-1 text-xs pill-on">{pack} pack</button>}
           {isDemo() && <span data-testid="demo-mode-pill" className="f-mono text-[10px] bg-[var(--lime)] border-[1.5px] border-[var(--edge)] rounded-full px-2 py-0.5">demo mode</span>}
         </div>
-        {view === "map" && area ? <div className="relative flex-1 min-h-[440px] mt-3 mb-3 mx-4"><S><MapView area={area} /></S></div> : <>
+        {view === "map" ? <div data-testid="map-view-area" className="relative z-0 flex-1 min-h-[440px] mt-3 mb-3 mx-4"><S><MapView area={area} /></S></div> : <>
         <div className="relative flex-1 min-h-[440px] mt-3 mb-3 mx-4">
           {mode !== "phone" && <DogTail wag={wag} />}
           {deck === null && <div className="absolute inset-0 flex items-center justify-center"><PawSpinner size={30} label="loading the deck" /></div>}
@@ -266,9 +270,9 @@ export default function Swipe() {
   );
   const overlays = (
     <>
-      <AnimatePresence>
+      {createPortal(<AnimatePresence>
         {match && <MatchScreen me={me || ME_FALLBACK} pet={match.pet} onClose={() => setMatch(null)} onReport={() => nav(`/match/${match.id}`)} onChat={() => { const id = match.id; setMatch(null); openChat(id); }} />}
-      </AnimatePresence>
+      </AnimatePresence>, document.body)}
       <FilterSheet open={filters} onClose={() => setFilters(false)} pack={pack} onPack={switchMode} filters={filt} onFilters={onFilters} />
       <LocationCard open={askLoc} onDone={() => { sessionStorage.setItem("sniffr_loc_asked", "1"); setAskLoc(false); }} onClose={() => { sessionStorage.setItem("sniffr_loc_asked", "1"); setAskLoc(false); }} />
       <MoreSheet pet={more} onClose={() => setMore(null)} />
@@ -278,11 +282,11 @@ export default function Swipe() {
   const chatPane = chat && allowed ? <Thread key={chat} embedId={chat} onClose={() => (mode === "tab" ? setDrawer(false) : setChat(null))} /> : <NearYou />;
   if (mode === "phone") return <Frame>{deckUI}{overlays}</Frame>;
   if (mode === "tab") return (
-    <Frame wide nav={false}>
+    <Frame wide>
       <div className="h-full flex flex-col"><div className="flex-1 min-h-0">{deckUI}</div></div>
-      <AnimatePresence>
+      {createPortal(<AnimatePresence>
         {drawer && (
-          <motion.div className="fixed inset-0 z-40" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+          <motion.div className="fixed inset-0 z-[100]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
             <button aria-label="close chats" tabIndex={-1} className="modal-backdrop absolute inset-0" onClick={() => setDrawer(false)} />
             <motion.aside ref={drawerRef} role="dialog" aria-modal="true" aria-label="chats" tabIndex={-1} data-testid="chat-drawer" className="absolute right-3 top-3 bottom-3 w-[420px] bg-[var(--paper)] rounded-[30px] shadow-soft overflow-hidden flex flex-col"
               initial={{ x: 460 }} animate={{ x: 0 }} exit={{ x: 460 }} transition={{ type: "spring", stiffness: 320, damping: 30 }}>
@@ -291,20 +295,16 @@ export default function Swipe() {
             </motion.aside>
           </motion.div>
         )}
-      </AnimatePresence>
+      </AnimatePresence>, document.body)}
       {overlays}
     </Frame>
   );
   return (
-    <Frame wide nav={false}>
+    <Frame wide>
       <div data-testid="desktop-three-pane" className="h-full grid grid-cols-[250px_minmax(0,1fr)_320px] xl:grid-cols-[300px_minmax(0,1fr)_400px] gap-3 xl:gap-4 p-3 xl:p-4">
         <aside data-testid="desktop-sidebar" className="card-paper flex flex-col overflow-hidden">
-          <div className="px-5 pt-4 pb-3"><Wordmark className="text-[32px]" /></div>
-          <nav data-testid="sidebar-nav" className="px-3 pb-3 flex flex-wrap gap-0.5">
-            <SideLink to="/swipe" label="near you" testId="sidebar-nav-swipe" />
-            <SideLink to="/world" label="world" testId="sidebar-nav-world" />
-            <SideLink to={me ? `/pet/${me.id}` : "/create"} label={me ? "my pet" : "create"} testId="sidebar-nav-pet" />
-            <SideLink to="/top" label="most sniffed" testId="sidebar-nav-top" />
+          <nav data-testid="sidebar-nav" className="px-3 pt-3 pb-3 flex flex-wrap gap-0.5">
+            <SideLink to="/top" label="most sniffed this week →" testId="sidebar-nav-top" />
           </nav>
           <MyPetCard me={me} />
           <PawDivider className="my-3" />

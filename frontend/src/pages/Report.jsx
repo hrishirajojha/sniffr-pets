@@ -1,16 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { getArea } from "../lib/theme";
 import { PawSpinner } from "../components/PetBits";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
-import Frame from "../components/Frame";
+import Frame, { BackButton } from "../components/Frame";
 import { Sticker } from "../components/Sticker";
 import { ShareCard } from "../components/ShareCard";
 import { HeartScore } from "../components/HeartScore";
 import { Paw, Heart } from "../components/Doodles";
 import { toast } from "sonner";
 import { http, api, deviceId, errMsg, packParam, ev } from "../lib/api";
-import { ArrowLeft } from "lucide-react";
 
 const BARS = [["zoomies_sync", "zoomies sync", "var(--peach)"], ["nap_compatibility", "nap compatibility", "var(--sky)"],
   ["snack_sharing", "snack-sharing willingness", "var(--butter)"], ["chaos_level", "chaos level", "var(--mint)"]];
@@ -39,7 +38,10 @@ export default function Report() {
   const nav = useNavigate();
   const [data, setData] = useState(null);
   const [err, setErr] = useState(null);
-  const [share, setShare] = useState(false);
+  const [q, setQ] = useSearchParams();
+  const loc = useLocation();
+  const share = q.get("share") === "1";
+  const setShare = (on) => (on ? setQ({ share: "1" }, { state: { pushed: true } }) : loc.state?.pushed ? nav(-1) : setQ({}, { replace: true }));
   const inflight = useRef(false);
 
   const load = async () => {
@@ -74,10 +76,10 @@ export default function Report() {
         </div>
       )}
       {data && !rep && !err && <Loading me={data.my_pet} pet={data.pet} />}
-      {data && rep && (
+      {data && rep && !share && (
         <div data-testid="compatibility-report-container" className="px-5 pt-4 pb-8">
           <div className="flex items-center justify-between">
-            <button data-testid="btn-close-report" onClick={() => nav(-1)} className="w-9 h-9 rounded-full border-2 border-[var(--edge)] bg-white flex items-center justify-center" aria-label="back"><ArrowLeft size={18} /></button>
+            <BackButton testId="btn-close-report" />
             <span className="f-mono text-[10px] text-[var(--muted)]">compatibility report · no. {id.slice(0, 6)}</span>
           </div>
           <div className="flex items-center justify-center -space-x-4 mt-4">

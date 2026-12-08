@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useDragControls } from "framer-motion";
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -34,12 +35,12 @@ export const useDialogFocus = (open, ref, onClose) => {
 };
 
 // variant "sheet": bottom sheet on mobile, centred on md+; "center": centred card everywhere
-export const Modal = ({ open, onClose, title, testId, variant = "sheet", className = "", z = "z-50", children }) => {
+export const Modal = ({ open, onClose, title, testId, variant = "sheet", className = "", z = "z-[100]", children }) => {
   const ref = useRef(null);
   const drag = useDragControls();
   useDialogFocus(open, ref, onClose);
   const sheet = variant === "sheet";
-  return (
+  return createPortal(
     <AnimatePresence>
       {open && (
         <motion.div className={`fixed inset-0 ${z} flex ${sheet ? "flex-col justify-end md:justify-center md:items-center" : "items-center justify-center p-4"}`}
@@ -55,6 +56,7 @@ export const Modal = ({ open, onClose, title, testId, variant = "sheet", classNa
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 };

@@ -145,7 +145,7 @@ body {
 @keyframes peel { 0% { transform: rotate(var(--r,0deg)); } 100% { transform: rotate(14deg) translate(10px,-22px) scale(1.06); opacity: 0; } }
 .scrap { background: var(--mint); border-radius: 999px; }
 
-@media (min-width:768px){.has-topnav .page-wm{display:none}}
+@media (min-width:1024px){.page-wm{display:none}}
 
 /* ---------- pet scene ---------- */
 .scene { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; background: var(--paper); transition: background-color .4s ease; }
@@ -241,3 +241,22 @@ body {
 .globe-pin span { position: absolute; right: -6px; top: -6px; min-width: 18px; height: 18px; border-radius: 9px; background: #FF8A73; color: #2A1F1C; font: 900 10px Nunito, sans-serif; display: flex; align-items: center; justify-content: center; padding: 0 4px; }
 .globe-tip { background: var(--card); color: var(--ink); font: 800 13px Nunito, sans-serif; padding: 6px 12px; border-radius: 999px; box-shadow: var(--soft); }
 .scene-tile-hidden { display: none; }
+
+/* z scale: map 0 · page ui 10 · nav 50 · sheets/modals 100 · toasts 200 */
+.map-shell { position: relative; z-index: 0; isolation: isolate; overflow: hidden; }
+.map-shell .leaflet-container { border-radius: inherit; }
+.pet-cluster { width: 66px; height: 66px; border-radius: 50%; background: var(--card); border: 3px solid #fff; box-shadow: 0 8px 18px rgba(59,42,37,.25); position: relative; display: flex; align-items: center; justify-content: center; animation: stickerBounce .5s cubic-bezier(.34,1.7,.5,1) both; cursor: pointer; }
+.pet-cluster .pc-stk { display: flex; }
+.pet-cluster .pc-stk span { width: 26px; height: 26px; border-radius: 50%; background: var(--t); border: 2px solid #fff; margin-left: -9px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.pet-cluster .pc-stk span:first-child { margin-left: 0; }
+.pet-cluster .pc-stk img { width: 100%; height: 100%; object-fit: cover; }
+.pet-cluster .pc-stk img.cut { object-fit: contain; }
+.pet-cluster b { position: absolute; right: -4px; top: -4px; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; background: var(--tomato); color: #2A1F1C; font: 900 12px Nunito, sans-serif; display: flex; align-items: center; justify-content: center; border: 2px solid #fff; }
+.map-shell .leaflet-control-zoom { border: none !important; box-shadow: none !important; display: flex; flex-direction: column; gap: 6px; margin: 12px 0 0 12px !important; }
+.map-shell .leaflet-control-zoom a { width: 40px !important; height: 40px !important; line-height: 38px !important; border-radius: 50% !important; border: none !important; background: var(--card) !important; color: var(--ink) !important; font: 900 20px Nunito, sans-serif !important; box-shadow: 0 4px 12px rgba(59,42,37,.18); transition: transform .15s ease, background-color .15s ease; }
+.map-shell .leaflet-control-zoom a:hover { transform: scale(1.08) rotate(-6deg); background: var(--peach) !important; }
+.globe-cluster { min-width: 46px; height: 46px; border-radius: 23px; background: var(--card); border: 3px solid #fff; box-shadow: 0 6px 14px rgba(59,42,37,.28); display: flex; align-items: center; gap: 4px; padding: 0 8px 0 4px; cursor: pointer; pointer-events: auto; animation: stickerBounce .5s cubic-bezier(.34,1.7,.5,1) both; }
+.globe-cluster img { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; margin-left: -8px; border: 2px solid #fff; background: #FFE9A8; }
+.globe-cluster img:first-child { margin-left: 0; }
+.globe-cluster img.cut { object-fit: contain; }
+.globe-cluster b { font: 900 13px Nunito, sans-serif; color: var(--ink); }

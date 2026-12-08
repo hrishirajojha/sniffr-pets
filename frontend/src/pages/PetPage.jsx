@@ -4,7 +4,8 @@ import { useParams, useNavigate, Link } from "react-router-dom";
 import { AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 import { Link2 } from "lucide-react";
-import Frame, { Wordmark } from "../components/Frame";
+import Frame, { Wordmark, BackButton } from "../components/Frame";
+import { createPortal } from "react-dom";
 import { TopCard, SwipeButtons } from "../components/SwipeDeck";
 import { MatchScreen } from "../components/MatchScreen";
 import { Leaderboard } from "../components/Leaderboard";
@@ -106,9 +107,9 @@ const VisitorView = ({ pet }) => {
         )}
       </div>
       {!result && <div className="mt-4"><SwipeButtons onAction={(a) => top.current?.fly(a)} /></div>}
-      <AnimatePresence>
+      {createPortal(<AnimatePresence>
         {match && <MatchScreen me={me || ME_FALLBACK} pet={match.pet} onClose={() => setMatch(null)} onReport={() => nav(`/match/${match.id}`)} onChat={() => nav(`/chat/${match.id}`)} />}
-      </AnimatePresence>
+      </AnimatePresence>, document.body)}
     </div>
   );
 };
@@ -136,7 +137,7 @@ export default function PetPage() {
   return (
     <Frame>
       <div className="px-5 pt-4 pb-10">
-        <Wordmark className="text-[28px]" />
+        <div className="flex items-center gap-3"><BackButton testId="btn-pet-back" /><Wordmark className="text-[28px]" /></div>
         {missing && <div className="card-paper p-6 mt-6 text-center"><p className="f-marker text-xl">this pet ran off. no profile here.</p><Link to="/swipe" className="btn btn-red mt-4">swipe on others</Link></div>}
         {!pet && !missing && <div className="py-24 flex justify-center"><PawSpinner size={26} /></div>}
         {pet && (pet.is_owner ? <OwnerView pet={pet} /> : <VisitorView pet={pet} />)}
