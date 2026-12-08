@@ -233,3 +233,4 @@ body {
 [role="dialog"]:focus-visible { outline: none !important; }
 .star-field { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
 .place-pin.pet_spot { background: #CFE8FF; }
+.place-pin { animation: stickerBounce .6s cubic-bezier(.34,1.7,.5,1) both; }

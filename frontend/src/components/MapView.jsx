@@ -31,13 +31,28 @@ export const MapView = ({ area }) => {
   const theme = useTheme();
   const [data, setData] = useState(null);
   const [places, setPlaces] = useState([]);
+  const [pstate, setPstate] = useState("loading");
+  const [ptry, setPtry] = useState(0);
   const f = getFilters();
   useEffect(() => {
     setData(null);
     http.get("/map", { params: { device_id: deviceId(), lat: area.lat, lon: area.lon, radius: f.radius, ...(f.species ? { species: f.species } : {}) } })
       .then((r) => setData(r.data)).catch(() => setData({ pets: [] }));
-    http.get("/places", { params: { lat: area.lat, lon: area.lon } }).then((r) => setPlaces(r.data.places)).catch(() => {});
   }, [area.lat, area.lon, f.radius, f.species]);
+  useEffect(() => {
+    let alive = true, timer;
+    const ask = (n) => {
+      if (n === 0) setPstate("loading");
+      http.get("/places", { params: { lat: area.lat, lon: area.lon } }).then((r) => {
+        if (!alive) return;
+        if (r.data.pending && n < 8) { setPstate("loading"); timer = setTimeout(() => ask(n + 1), 8000); return; }
+        if (r.data.failed || r.data.pending) { setPstate("failed"); return; }
+        setPlaces(r.data.places); setPstate("ok");
+      }).catch(() => { if (alive) { if (n < 2) timer = setTimeout(() => ask(n + 1), 5000); else setPstate("failed"); } });
+    };
+    ask(0);
+    return () => { alive = false; clearTimeout(timer); };
+  }, [area.lat, area.lon, ptry]);
   const zoom = f.radius <= 1 ? 15 : f.radius <= 5 ? 13 : f.radius <= 10 ? 12 : 11;
   const icons = useMemo(() => (data?.pets || []).map(petIcon), [data]);
   const t = theme === "dark" ? "dark" : "light";
@@ -66,6 +81,17 @@ export const MapView = ({ area }) => {
         ))}
       </MapContainer>
       {!data && <div className="absolute inset-0 z-[500] flex items-center justify-center bg-[var(--paper)]/60"><PawSpinner label="loading the map" /></div>}
+      {pstate === "loading" && data && (
+        <div data-testid="map-places-loading" role="status" className="absolute right-3 top-3 z-[500] flex items-center gap-2 bg-[var(--card)] rounded-full pl-3 pr-4 py-2 shadow-soft text-[12px] font-black">
+          <PawSpinner size={12} label="sniffing out parks" />sniffing out parks…
+        </div>
+      )}
+      {pstate === "failed" && (
+        <div data-testid="map-places-failed" role="status" className="absolute right-3 top-3 z-[500] flex items-center gap-2 bg-[var(--card)] rounded-full pl-4 pr-1.5 py-1.5 shadow-soft text-[12px] font-black">
+          parks are napping. try again in a bit
+          <button data-testid="map-places-retry" onClick={() => setPtry((t) => t + 1)} className="pill min-h-[36px] text-[12px] bg-[var(--peach)]">retry</button>
+        </div>
+      )}
       <div data-testid="map-privacy-note" className="absolute left-3 bottom-3 z-[500] text-[11px] font-black bg-[var(--card)] rounded-full px-3 py-1.5 shadow-soft">bubbles are fuzzy ~500 m areas, never exact spots</div>
     </div>
   );

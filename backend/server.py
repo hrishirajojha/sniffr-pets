@@ -577,6 +577,7 @@ async def seed_cutouts():
 async def startup():
     await seed()
     app.state.cutout_task = asyncio.create_task(seed_cutouts())
+    app.state.prewarm_task = asyncio.create_task(parks.prewarm())
     app.state.index_task = asyncio.create_task(ensure_indexes())
     with suppress(Exception):
         await asyncio.to_thread(services.init_storage)

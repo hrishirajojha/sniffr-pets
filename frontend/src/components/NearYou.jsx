@@ -11,11 +11,21 @@ const Parks = () => {
   const area = useArea();
   const [parks, setParks] = useState(null);
   const [asking, setAsking] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [tries, setTries] = useState(0);
   useEffect(() => {
-    if (!area) return;
-    setParks(null);
-    http.get("/parks", { params: area }).then((r) => setParks(r.data.parks)).catch(() => setParks([]));
-  }, [area]);
+    if (!area) return undefined;
+    let alive = true, timer;
+    setParks(null); setFailed(false);
+    const ask = (n) => http.get("/parks", { params: { lat: area.lat, lon: area.lon } }).then((r) => {
+      if (!alive) return;
+      if (r.data.pending && n < 8) { timer = setTimeout(() => ask(n + 1), 8000); return; }
+      if (r.data.failed || r.data.pending) { setFailed(true); setParks([]); return; }
+      setParks(r.data.parks);
+    }).catch(() => { if (alive) { setFailed(true); setParks([]); } });
+    ask(0);
+    return () => { alive = false; clearTimeout(timer); };
+  }, [area, tries]);
   const ask = () => { setAsking(true); askArea().catch(() => {}).finally(() => setAsking(false)); };
   if (!area) return (
     <div data-testid="parks-need-location" className="rounded-[22px] bg-[var(--desk)] p-4 text-center">
@@ -27,6 +37,12 @@ const Parks = () => {
     </div>
   );
   if (parks === null) return <div className="py-6 flex justify-center"><PawSpinner size={16} label="finding parks" /></div>;
+  if (failed) return (
+    <div data-testid="parks-failed" className="rounded-[22px] bg-[var(--desk)] p-4 text-center">
+      <p className="text-[13.5px] font-bold">parks are napping. try again in a bit</p>
+      <button data-testid="parks-retry" onClick={() => setTries((t) => t + 1)} className="pill min-h-[44px] mt-2 text-[13px]">retry</button>
+    </div>
+  );
   if (!parks.length) return <p data-testid="parks-empty" className="text-[13px] font-bold text-[var(--muted)] px-1">no parks found nearby right now. the squirrels are hiding them.</p>;
   return (
     <div data-testid="parks-list">

@@ -370,7 +370,10 @@ async def date_card(mid: str, body: Optional[Area] = None, who=Depends(chat_acto
         raise HTTPException(400, "open the compatibility report first")
     text = rep["first_date"]
     if body and body.lat is not None and body.lon is not None:
-        names = [p["name"] for p in await nearby_parks(body.lat, body.lon)]
+        try:
+            names = [p["name"] for p in await asyncio.wait_for(nearby_parks(body.lat, body.lon), 20)]
+        except (asyncio.TimeoutError, parks_mod.ParksDown):
+            names = []
         if names:
             m["parks"] = names
             await db.matches.update_one({"id": mid}, {"$set": {"parks": names}})
@@ -400,6 +403,8 @@ async def playdate_spots(mid: str, lat: float, lon: float, who=Depends(chat_acto
         places = await asyncio.wait_for(asyncio.shield(task), parks_mod.PENDING_S)
     except asyncio.TimeoutError:
         return {"spots": [], "them": theirs.get("name"), "pending": True}
+    except parks_mod.ParksDown:
+        return {"spots": [], "them": theirs.get("name"), "failed": True}
     near = sorted(places, key=lambda p: geo.km_between(mlat, mlon, p["lat"], p["lon"]))[:3]
     spots = [{"name": p["name"], "kind": p["kind"], "lat": round(p["lat"], 5), "lon": round(p["lon"], 5),
               "me": geo.bucket(geo.km_between(lat, lon, p["lat"], p["lon"])), "them": geo.bucket(geo.km_between(tlat, tlon, p["lat"], p["lon"]))} for p in near]

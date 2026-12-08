@@ -27,7 +27,7 @@ export const PlaydateSheet = ({ open, onClose, mid, onPosted }) => {
     if (!open || !area) return;
     setSpots(null); setPick(null); setPending(false);
     api.get(`/conversations/${mid}/playdate-spots`, { params: { lat: area.lat, lon: area.lon } })
-      .then((r) => { setSpots(r.data.spots); setPending(!!r.data.pending); setThem(r.data.them || "them"); setPick(r.data.spots[0]?.name || null); })
+      .then((r) => { setSpots(r.data.spots); setPending(r.data.failed ? "failed" : !!r.data.pending); setThem(r.data.them || "them"); setPick(r.data.spots[0]?.name || null); if (r.data.pending) setTimeout(() => setTries((t) => (t < 6 ? t + 1 : t)), 8000); })
       .catch((e) => { toast.error(errMsg(e, "couldn't find spots right now")); setSpots([]); setPending(true); });
   }, [open, area, mid, tries]);
   const post = async () => {
@@ -47,7 +47,7 @@ export const PlaydateSheet = ({ open, onClose, mid, onPosted }) => {
       ) : spots === null ? <div className="py-8 flex justify-center"><PawSpinner label="finding spots between you" /></div>
         : !spots.length ? (
           <div className="mt-4 text-center">
-            <p data-testid="playdate-no-spots" className="text-[14px] font-bold text-[var(--muted)]">{pending ? "still sniffing out parks between you two. give it a few seconds." : "no public parks found between you yet. try again in a bit."}</p>
+            <p data-testid="playdate-no-spots" className="text-[14px] font-bold text-[var(--muted)]">{pending === "failed" ? "parks are napping. try again in a bit" : pending ? "still sniffing out parks between you two. give it a few seconds." : "no public parks found between you yet. try again in a bit."}</p>
             <button data-testid="playdate-retry" onClick={() => setTries((t) => t + 1)} className="btn btn-paper mt-3">try again</button>
           </div>
         ) : (

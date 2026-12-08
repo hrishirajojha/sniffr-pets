@@ -3,6 +3,7 @@ import os
 import time
 import requests
 import pytest
+from conftest import TLAT, TLON
 
 BASE_URL = os.environ.get("REACT_APP_BACKEND_URL").rstrip("/")
 
@@ -15,7 +16,7 @@ def s():
 # Parks: real lookup + caching
 class TestParks:
     def test_parks_london(self, s):
-        r = s.get(f"{BASE_URL}/api/parks", params={"lat": 51.51, "lon": -0.13}, timeout=90)
+        r = s.get(f"{BASE_URL}/api/parks", params={"lat": TLAT, "lon": TLON}, timeout=90)
         assert r.status_code == 200
         parks = r.json()["parks"]
         assert isinstance(parks, list)
@@ -32,7 +33,7 @@ class TestParks:
 
     def test_parks_cached_fast(self, s):
         t = time.time()
-        r = s.get(f"{BASE_URL}/api/parks", params={"lat": 51.512, "lon": -0.128}, timeout=30)
+        r = s.get(f"{BASE_URL}/api/parks", params={"lat": TLAT + 0.012, "lon": TLON - 0.018}, timeout=30)
         dt = time.time() - t
         assert r.status_code == 200
         assert len(r.json()["parks"]) >= 1
@@ -85,7 +86,7 @@ class TestDateCardParks:
         rep = s.post(f"{BASE_URL}/api/matches/{mid}/report", params={"device_id": dev}, timeout=90)
         print("report", rep.status_code, rep.text[:150])
         h = {"X-Demo-Device": dev}
-        r = s.post(f"{BASE_URL}/api/conversations/{mid}/date-card", json={"lat": 51.51, "lon": -0.13}, headers=h, timeout=90)
+        r = s.post(f"{BASE_URL}/api/conversations/{mid}/date-card", json={"lat": TLAT, "lon": TLON}, headers=h, timeout=90)
         print("date-card", r.status_code, r.text[:300])
         assert r.status_code == 200
         d = r.json()
