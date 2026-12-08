@@ -68,7 +68,9 @@ export default function Admin() {
     if (role !== "admin") return;
     setData(null);
     const path = { reports: "/admin/reports", blocks: "/admin/blocks", analytics: "/admin/analytics", people: "/users" }[tab];
-    api.get(path).then((r) => setData(r.data)).catch((e) => toast.error(errMsg(e)));
+    let live = true;
+    api.get(path).then((r) => live && setData(r.data)).catch((e) => live && toast.error(errMsg(e)));
+    return () => { live = false; };
   }, [role, tab]);
 
   const act = async (r, action) => {
@@ -87,18 +89,18 @@ export default function Admin() {
         <div className="flex items-center justify-between"><Wordmark className="text-[26px]" /><UserButton /></div>
         <h1 className="f-display text-[34px] mt-3">admin <span className="f-serif text-[var(--tomato)]">desk</span></h1>
         <div className="flex gap-1.5 mt-3 overflow-x-auto hide-scroll">
-          {TABS.map((t) => <button key={t} data-testid={`admin-tab-${t}`} onClick={() => setTab(t)} className={`pill min-h-[44px] ${tab === t ? "pill-on" : ""}`}>{t}</button>)}
+          {TABS.map((t) => <button key={t} data-testid={`admin-tab-${t}`} onClick={() => { if (t !== tab) { setData(null); setTab(t); } }} className={`pill min-h-[44px] ${tab === t ? "pill-on" : ""}`}>{t}</button>)}
         </div>
         <div className="mt-4 space-y-3">
           {!data && <p className="f-mono text-xs">loading…</p>}
           {data && tab === "reports" && (data.length ? data.map((r) => <ReportCard key={r.id} r={r} onAct={act} />) : <p className="f-marker text-xl">no reports. everyone's being a good boy.</p>)}
           {data && tab === "blocks" && (data.length ? data.map((b) => <div key={b.id} className="card-paper p-3 text-sm"><b>{b.pet_name}</b>'s human was blocked · <span className="f-mono text-[11px]">{new Date(b.created_at).toLocaleString()}</span></div>) : <p className="f-marker text-xl">no blocks yet.</p>)}
           {data && tab === "analytics" && <Analytics rows={data} />}
-          {data && tab === "people" && data.users.map((u) => (
+          {data && tab === "people" && (data.users || []).map((u) => (
             <div key={u.user_id} data-testid={`admin-user-${u.user_id}`} className="card-paper p-3 flex items-center justify-between gap-2">
               <span className="text-sm font-bold truncate">{u.email || u.user_id}{u.banned ? " · banned" : ""}</span>
               <select aria-label="role" value={u.role} onChange={(e) => setUserRole(u, e.target.value)} className="field w-auto py-1.5 text-sm">
-                {data.roles.map((r) => <option key={r} value={r}>{r}</option>)}
+                {(data.roles || []).map((r) => <option key={r} value={r}>{r}</option>)}
               </select>
             </div>
           ))}

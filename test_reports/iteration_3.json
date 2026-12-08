@@ -1,0 +1,49 @@
+{
+  "summary": "Iteration 3 (sniffr v3) full-stack test. Backend: new pytest suite /app/backend/tests/test_sniffr_v3_chat.py, 16/16 tests pass. It covers mutual matching, guest needs_profile, owner_name required, the 3-pets cap, Clerk-auth chat (link, inbox, thread, masking, profanity 400, seen, react, prewritten, as_pet, icebreakers, flirt, date-card yes/another, report, block hiding a pet from the deck, unmatch), 401/404 guards (third user Carol gets 404, X-Demo-Device on a real match gets 401), demo setup with a match on the 2nd sniff, 3 prefilled messages and an AI reply with seen_at, upload rejecting a person photo (422) and making a webp cutout for a pet photo, admin reports/actions (dismiss/warn/hide/ban, warn notice shown in /me), auto-hide after 3 reporters, admin 401/403 guards, cron digest 401 without the secret, share/og HTML and 1200x630 PNGs, india pack (12 pets), unknown pack 422, and events. Frontend at 390x844, using Clerk sign-in tickets: landing, swipe header/card/more sheet/filter sheet/india pack note, super treat to match overlay, sign-in gate to Clerk card, Alice inbox and thread (owner line, banner, send, speak-as-pet lime 'sent as waffle' bubble, flirt chip filling the input with prewritten-tag, menu with report/block/unmatch sheets), demo mode (pill, 'as waffles', match on 2nd sniff, 'demo pet · replies by ai', typing indicator, AI reply, right-click reaction bar with paw), report page (84% on a lime highlight, verdict) and send-to-chat date card (tip, sounds good/suggest another), create page (instant sticker, person-photo toast, fresh cut note, owner name required), owner pet page (chats stat, retry cutout), public pet page, /top, admin tabs and a dismiss action, member blocked from /admin, unread badge, footer on every page, desktop phone frame. I found and fixed 2 frontend bugs. 1 functional bug and some small issues are left for the main agent.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/demo/setup", "issue": "Not safe when called twice at once: it does find_one and then insert_one. A single /?demo=1 visit created 2 'Waffles' demo pets for the same device (seen in the DB during cleanup). Fix with an upsert using $setOnInsert keyed on owner_device+demo, or a unique index."},
+      {"endpoint": "chat.demo_reply", "issue": "When a reply is already in progress, the early `return` still runs `finally`, which sets replying=False. The in-flight guard is cleared, so a fast second message can produce 2 AI replies."},
+      {"endpoint": "core.clean_text BAD list", "issue": "'bc' and 'mc' are banned as whole words. 'bc' is common shorthand for 'because', so normal messages like 'bc he loves naps' get a 400."},
+      {"endpoint": "GET /api/inbox/badge?device_id=", "issue": "No auth: anyone who knows a device/owner id can read its unread count. Low risk, but it is the only chat-related endpoint without auth."},
+      {"endpoint": "POST /conversations/{id}/react and /seen", "issue": "These don't call open_or_403, so you can still react or mark seen in an unmatched or blocked chat (the thread GET returns 404 for blocked chats)."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Admin.jsx tabs", "issue": "FIXED: switching to the 'people' tab crashed the app (runtime error 'Cannot read properties of undefined (reading map)'). Cause: `data` still held the previous tab's array for one render, so data.users was undefined. Fix: setData(null) on tab click, a stale-response guard in the effect, and (data.users||[]) / (data.roles||[]). Verified that switching back and forth across all tabs now works.", "selector": "[data-testid='admin-tab-people']", "priority": "HIGH"},
+      {"component": "Thread.jsx speak-as toggle", "issue": "FIXED: the absolute-positioned knob had no left-0, so it started from the centred position. OFF looked like ON (knob on the right) and in the ON state the knob slid outside the track. Added left-0; verified OFF puts the knob on the left.", "selector": "[data-testid='toggle-speak-as-pet']", "priority": "MEDIUM"},
+      {"component": "PetPage retry cutout", "issue": "After clicking retry cutout, the backend finishes in about 10s (DB shows cutout:true with a /cutouts/ webp), but the page never polls or refetches. The toast says 'it swaps in by itself', yet after 45s the button is still there and the photo has not swapped. It only updates after a reload.", "selector": "[data-testid='btn-retry-cutout']", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Sheets (card-more, filter, report, block)", "issues": ["The Escape key does not close the sheets. Only the backdrop or X does (accessibility)."]},
+      {"screen": "Chat thread", "issues": ["The banner only says 'you matched on Dec 8' with no '· N% compatible', and the pill shows '?%' until someone opens the report. Consider a fallback or a nudge to open the report.", "Message text is forced to lowercase by CSS (the user typed 'TEST_' and it shows 'test_'), which changes what the user sent.", "Possessive grammar: 'waffles's profile' / 'waffles's form' (prefill and AI text)."]},
+      {"screen": "Inbox", "issues": ["Header says '1 matches' (should be singular)."]},
+      {"screen": "Admin people", "issues": ["The role picker is a native <select> rather than the shadcn Select."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_sniffr_v3_chat.py", "/app/test_reports/pytest/iter3.xml", "/app/test_reports/pytest/iter3b.xml"],
+  "action_items": [
+    "PetPage: after retry-cutout, poll GET /api/upload/{upload_id} (or refetch the pet) until done, then swap the photo with the peel animation and hide btn-retry-cutout.",
+    "Make /api/demo/setup idempotent (upsert) so it doesn't create duplicate demo pets.",
+    "demo_reply: don't clear `replying` when returning early because another reply is in flight.",
+    "Reconsider 'bc'/'mc' in the profanity list (false positives).",
+    "Optional: close Sheets on Escape, add the % to the chat banner fallback, fix '1 matches' and the possessive 's."
+  ],
+  "critical_code_review_comments": [
+    "Admin.jsx: the effect that fetches per tab had no cancellation, so a slow response could land in the wrong tab (fixed with a `live` flag).",
+    "demo_setup and the demo_reply guard have race conditions (see backend minor issues).",
+    "react/seen endpoints skip the open-chat check.",
+    "/api/inbox/badge has no auth."
+  ],
+  "updated_files": ["/app/frontend/src/pages/Admin.jsx", "/app/frontend/src/pages/Thread.jsx", "/app/backend/tests/test_sniffr_v3_chat.py"],
+  "success_rate": {"backend": "100% (16/16)", "frontend": "~92% (1 open functional bug: retry cutout doesn't refresh; 2 bugs fixed)"},
+  "test_credentials": "Used /app/memory/test_credentials.md: alice/bob/admin +clerk_test@example.com via clerk_token.py. Also created a Clerk test user carol+clerk_test@example.com (member, owner TESTcarol7be0e6ed) for the 'third user cannot read chat' check.",
+  "seed_data_creation": "All TEST pets, matches, messages, reports, blocks and uploads I created were deleted by id. I restored the Alice/Bob match a64d780956c4 to its original 3 messages, unread {a:1,b:2} and last_message 'realtime test'. The icebreaker chip cache on that match was kept. Side effects I could not undo: demo and guest swipes $inc'd sniffs/super_treats/matches counters on a few seed pets; analytics event counters went up; the existing 'Mochi' report (created by the main agent) was left untouched.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run with: cd /app/backend && REACT_APP_BACKEND_URL=... pytest tests/test_sniffr_v3_chat.py. It uses Clerk tokens via clerk_token.py and pymongo cleanup. In browser runs the Clerk session does not persist between calls, so make a fresh ticket each run (write tickets to /tmp files and read them inside the script) and set localStorage sniffr_device to the user's owner id before opening /sign-in?__clerk_ticket=. Report route is /match/<id>, not /report. About 14 AI calls were used this run.",
+  "rca of the issue": "Admin people crash: the tab state and data state are separate. On a tab change React renders tab='people' while data still holds the analytics array, before the effect resets it, so data.users.map throws. Fixed by resetting data in the click handler and guarding the maps. Toggle: an absolute span with no explicit left inside a button sits at its centred static position, so the translate classes moved it off-track."
+}

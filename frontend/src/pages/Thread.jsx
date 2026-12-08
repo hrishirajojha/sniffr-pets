@@ -68,7 +68,7 @@ const Composer = ({ pet, pre, onSend, chips, onChip, text, setText, asPet, setAs
         <label className="flex items-center gap-2 mt-1.5 cursor-pointer select-none">
           <button role="switch" aria-checked={asPet} data-testid="toggle-speak-as-pet" onClick={() => setAsPet(!asPet)}
             className={`w-11 h-6 rounded-full border-2 border-[var(--ink)] relative transition-colors ${asPet ? "bg-[var(--lime)]" : "bg-[var(--card)]"}`}>
-            <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-[var(--ink)] transition-transform ${asPet ? "translate-x-[22px]" : "translate-x-0.5"}`} />
+            <span className={`absolute left-0 top-0.5 w-4 h-4 rounded-full bg-[var(--ink)] transition-transform ${asPet ? "translate-x-[22px]" : "translate-x-0.5"}`} />
           </button>
           <span className="f-mono text-[11px]">speak as {pet.name.toLowerCase()}</span>
         </label>

@@ -114,7 +114,7 @@ async def message_quota(owner: str):
 
 BAD = ["fuck", "fucking", "shit", "bitch", "cunt", "dick", "pussy", "asshole", "bastard", "slut", "whore", "fag", "faggot",
        "nigger", "nigga", "retard", "rape", "kill yourself", "kys", "motherfucker", "chutiya", "madarchod", "behenchod", "bhenchod",
-       "bhosdi", "bhosdike", "randi", "gandu", "mc", "bc"]
+       "bhosdi", "bhosdike", "randi", "gandu"]
 BAD_RE = re.compile(r"\b(" + "|".join(re.escape(w) for w in BAD) + r")\b", re.I)
 EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
 PHONE_RE = re.compile(r"(?<!\w)\+?\d[\d\s().-]{7,}\d")

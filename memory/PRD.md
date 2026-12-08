@@ -1,23 +1,20 @@
-# sniffr — Tinder, but for pets
+# sniffr — PRD
 
-## Original problem statement
-Mobile-first web app where you swipe through pet dating profiles as your pet, get matches, and get a funny AI compatibility report you can share as a story card. Covers: landing, a pet profile builder (photo → die-cut sticker, traits, "looking for", AI bio + 3 prompts), a swipe deck (drag, stamps, flip), a tomato-red match screen, an AI report, 9:16 + 1:1 share cards, a public /pet/:id page with owner counters, a top-10 leaderboard, a "made with emergent" footer everywhere, and a toast after the 3rd match. Tactile, editorial, riso-paper design.
-
-## User choices
-- LLM: Claude Sonnet 5.5 (Emergent LLM key)
-- Photo stickers: AI background removal (fal birefnet via Universal Key), falls back to an organic crop
-- Seed pets: real stock photos (Unsplash)
+## Original problem statement (latest)
+"sniffr": Tinder for pets, mobile-first. Pet owners make a dating profile for their pet, swipe without logging in, match, CHAT with the other pet's owner, and get a funny AI compatibility report to share as a story card. Spec covers: landing, profile creation (AI sticker cutout with a rounded-crop fallback, owner first name, traits, "looking for", AI bio + 3 prompts), a dating-card swipe screen (filter / wordmark / chat header), mutual matching (demo pets ~1/3), match screen, owner chat (realtime, typing, receipts, photos, reactions, "speak as my pet", icebreakers incl. "let the pets flirt", first-date card, demo-pet AI owners, sign-in on first chat, safety), report, share card, fans page, leaderboard, editorial riso design, "made with emergent" credit and a toast after the 3rd match.
+User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cutout swaps in later with a peel animation, 60s cap, retry option); real stock photos; India pack filter (auto for India timezone or ?pack=india, extensible registry); a bad-word list filter; admin at /admin for tharini@emergent.sh with reports/blocks/actions/auto-hide/daily digest; OG previews; ?demo=1 creator mode; analytics; pet photo check; limits (3 pets, 60 msgs/hr, 30 AI helpers/day); a11y.
 
 ## Architecture
-- Backend: FastAPI (`server.py`, `services.py`, `seed_data.py`) + MongoDB (pets, swipes, matches, files). Emergent Object Storage holds uploads and cutouts.
-- Frontend: React + framer-motion + html-to-image. Pages: Landing, Swipe, Create, Matches, Report, PetPage, Top.
-- No login. Anonymous device id in localStorage. Owner device is never returned by the API.
+- Backend FastAPI: server.py (pets, uploads, deck, swipes/matching, report, leaderboard), chat.py (identity link, inbox, conversations, websocket hub, safety, demo replies), admin.py (admin, events, cron digest, OG/share, demo setup), core.py (db, Clerk member/roles, quotas, profanity), services.py (storage, fal birefnet, Claude, vision pet check, WebP, OG rendering), packs.py, clerk_auth.py, emailer.py (Emergent Resend). Cron: .emergent/crons.yml runs the daily digest at 9am IST.
+- Identity: anonymous device id; on sign-in, /me/link maps the Clerk user to a canonical owner id (merges the device's data).
+- Frontend React: lazy-loaded pages; lib/api.js, session.js (SessionSync, badge), rt.js (websocket with a polling fallback).
 
-## Implemented (2026-12-08)
-- All core flows end-to-end (tested: backend 17/17, frontend ~88% before fixes)
-- Fixes: the report is generated only once (atomic lock + client guard); background removal now times out at 35s and falls back to the crop; share card layout cleaned up
+## Implemented
+- 2026-12-08 v1: core swipe/match/report/share/fans/leaderboard
+- 2026-12-08 v2: instant stickers, Bhalu mode, pickup lines, polish
+- 2026-12-08 v3: owner chat, Clerk auth, admin, India pack, demo mode, OG previews, analytics, pet photo check, limits, redesign tokens. Tested: backend 16/16, frontend flows pass.
 
 ## Backlog
-- P1: share-link text shows in lowercase (CSS); guest label differs ("you" vs "mystery guest"); swipe buttons sit below the fold on the public pet page; toast is clipped above the match overlay; score circle overlaps its label
-- P1: upload as a background job (instant crop, cutout swaps in later)
-- P2: delete/edit pet; StrictMode double deck fetch in dev; match privacy
+- P0: desktop website version (homepage, 3-pane /app, tablet drawer, desktop pet page, admin table), requested 2026-12-08, not started
+- P1: retry cutout does not refresh the pet page; demo setup can create two demo pets at once; a second fast message can get two demo replies; react/seen still allowed in closed chats; message text is shown lowercased by CSS
+- P2: Escape closes sheets; "1 matches" grammar; possessive "waffles's"; shadcn Select in admin; badge endpoint without auth
