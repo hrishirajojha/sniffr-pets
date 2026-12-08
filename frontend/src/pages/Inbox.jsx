@@ -37,7 +37,7 @@ const NewRow = ({ items, onOpen }) => (
 );
 
 const Row = ({ m, onOpen, active }) => (
-  <Go id={m.id} onOpen={onOpen} testId={`conversation-row-${m.id}`} className={`${active ? "!bg-[var(--butter)]" : ""} mx-4 mb-2.5 flex items-center gap-3 px-3.5 py-3 bg-white rounded-[24px] shadow-soft hover:-translate-y-0.5 transition-transform`}>
+  <Go id={m.id} onOpen={onOpen} testId={`conversation-row-${m.id}`} className={`${active ? "bg-[var(--butter)]" : "bg-white"} mx-4 mb-2.5 flex items-center gap-3 px-3.5 py-3 rounded-[24px] shadow-soft hover:-translate-y-0.5 transition-transform`}>
     <Sticker pet={m.pet} size={54} bounce={false} rotate={-3} />
     <div className="flex-1 min-w-0">
       <div className="flex items-center gap-2">

@@ -28,6 +28,7 @@ from clerk_auth import clerk_router  # noqa: E402
 import chat  # noqa: E402
 import admin  # noqa: E402
 import parks  # noqa: E402
+import geo  # noqa: E402
 from packs import PACKS, date_hint  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
@@ -90,6 +91,10 @@ class PetIn(ProfileIn):
     upload_id: Optional[str] = Field(default=None, max_length=40)
     bio: str = Field(min_length=1, max_length=300)
     prompts: List[PromptAns] = Field(min_length=3, max_length=3)
+    lat: Optional[float] = Field(default=None, ge=-90, le=90)
+    lon: Optional[float] = Field(default=None, ge=-180, le=180)
+    area: Optional[str] = Field(default=None, max_length=80)
+    country: Optional[str] = Field(default=None, max_length=3)
 
 
 class SwipeIn(BaseModel):
@@ -176,6 +181,29 @@ class OwnerIn(BaseModel):
     device_id: str = Field(min_length=8, max_length=64)
 
 
+class SettingsIn(OwnerIn):
+    show_distance: Optional[bool] = None
+    lat: Optional[float] = Field(default=None, ge=-90, le=90)
+    lon: Optional[float] = Field(default=None, ge=-180, le=180)
+    area: Optional[str] = Field(default=None, max_length=80)
+    country: Optional[str] = Field(default=None, max_length=3)
+
+
+@api.post("/pets/{pid}/settings")
+async def pet_settings(pid: str, body: SettingsIn):
+    p = await db.pets.find_one({"id": pid, "owner_device": body.device_id}, {"_id": 0, "id": 1})
+    if not p:
+        raise HTTPException(404, "pet not found")
+    upd = {}
+    if body.show_distance is not None:
+        upd["show_distance"] = body.show_distance
+    if body.lat is not None and body.lon is not None:
+        upd.update({"loc": {"lat": geo.r2(body.lat), "lon": geo.r2(body.lon)}, "area": body.area, "country": body.country})
+    if upd:
+        await db.pets.update_one({"id": pid}, {"$set": upd})
+    return await get_pet_public(pid, body.device_id)
+
+
 @api.post("/pets/{pid}/retry-cutout")
 async def retry_cutout(pid: str, body: OwnerIn):
     p = await db.pets.find_one({"id": pid, "owner_device": body.device_id}, {"_id": 0})
@@ -223,6 +251,10 @@ async def create_pet(body: PetIn):
     if await db.pets.count_documents({"owner_device": body.device_id, "demo": {"$ne": True}}) >= 3:
         raise HTTPException(400, "3 pets max per human. that's already a lot of zoomies.")
     doc = body.model_dump()
+    lat, lon = doc.pop("lat"), doc.pop("lon")
+    if lat is not None and lon is not None:
+        doc["loc"] = {"lat": geo.r2(lat), "lon": geo.r2(lon)}
+    doc["show_distance"] = True
     doc["owner_name"] = body.owner_name.strip().split(" ")[0]
     doc.update({"id": secrets.token_urlsafe(6).replace("-", "x").replace("_", "z"), "owner_device": doc.pop("device_id"),
                 "name": body.name.strip(), "age": int(body.age) if float(body.age).is_integer() else body.age,
@@ -248,6 +280,7 @@ async def get_pet_public(pid: str, device_id: Optional[str] = None):
     if not doc:
         raise HTTPException(404, "pet not found")
     owner = doc.pop("owner_device", None)
+    doc.pop("loc", None)
     doc["is_owner"] = bool(device_id and owner == device_id)
     if doc["is_owner"]:
         doc["chats"] = await db.matches.count_documents({"$or": [{"a_pet": pid}, {"b_pet": pid}], "last_message": {"$exists": True}})
@@ -264,8 +297,31 @@ async def get_pet(pid: str, device_id: Optional[str] = None):
     return await get_pet_public(pid, device_id)
 
 
+def near_list(pets, lat, lon, radius):
+    out = []
+    for p in pets:
+        pos = geo.pet_pos(p, lat, lon)
+        p.pop("loc", None)
+        if not pos:
+            continue
+        km = geo.km_between(lat, lon, pos[0], pos[1])
+        if km > radius:
+            continue
+        p["km_sort"] = km
+        p["near"] = geo.bucket(km) if p.get("show_distance", True) else None
+        out.append((km, p, pos))
+    out.sort(key=lambda x: x[0])
+    return out
+
+
+DECK_PROJ = {"_id": 0, "owner_device": 0}
+
+
 @api.get("/deck")
-async def deck(device_id: str, limit: int = Query(30, ge=1, le=60), pack: Optional[str] = None):
+async def deck(device_id: str, limit: int = Query(30, ge=1, le=60), pack: Optional[str] = None,
+               lat: Optional[float] = Query(None, ge=-90, le=90), lon: Optional[float] = Query(None, ge=-180, le=180),
+               radius: float = Query(geo.CITY_KM, gt=0, le=geo.CITY_KM), species: Optional[Literal["dog", "cat"]] = None,
+               looking: Optional[Literal["playdate", "nap buddy", "partner in crime", "treat-sharing", "situationship"]] = None):
     seen = await db.swipes.distinct("target_pet_id", {"device_id": device_id})
     bl = await db.blocks.find({"$or": [{"blocker": device_id}, {"blocked": device_id}]}, {"_id": 0}).to_list(500)
     owners = [b["blocked"] if b["blocker"] == device_id else b["blocker"] for b in bl]
@@ -275,6 +331,16 @@ async def deck(device_id: str, limit: int = Query(30, ge=1, le=60), pack: Option
         if pack not in PACKS:
             raise HTTPException(422, "unknown pack")
         q["pack"] = pack
+    if species:
+        q["species"] = species
+    if looking:
+        q["looking_for"] = looking
+    if lat is not None and lon is not None:
+        pets = await db.pets.find({**q, "country_pet": {"$ne": True}}, DECK_PROJ).to_list(400)
+        res = near_list(pets, geo.r2(lat), geo.r2(lon), radius)
+        for _, p, _ in res:
+            p.pop("km_sort", None)
+        return [p for _, p, _ in res][:limit]
     users = await db.pets.find({**q, "is_seed": False}, PUBLIC).sort("created_at", -1).to_list(limit)
     seeds = await db.pets.find({**q, "is_seed": True}, PUBLIC).to_list(60)
     random.shuffle(seeds)
@@ -286,6 +352,22 @@ async def deck(device_id: str, limit: int = Query(30, ge=1, le=60), pack: Option
             out.append(users[ui]); ui += 1
     out.extend(users[ui:])
     return out[:limit]
+
+
+@api.get("/map")
+async def pet_map(device_id: str, lat: float = Query(..., ge=-90, le=90), lon: float = Query(..., ge=-180, le=180),
+                  radius: float = Query(geo.CITY_KM, gt=0, le=geo.CITY_KM), species: Optional[Literal["dog", "cat"]] = None):
+    lat, lon = geo.r2(lat), geo.r2(lon)
+    q = {"hidden": {"$ne": True}, "country_pet": {"$ne": True}, "show_distance": {"$ne": False}, "owner_device": {"$ne": device_id}}
+    if species:
+        q["species"] = species
+    pets = await db.pets.find(q, DECK_PROJ).to_list(400)
+    bubbles = []
+    for km, p, pos in near_list(pets, lat, lon, radius)[:60]:
+        blat, blon = geo.fuzz(p["id"], *pos)
+        bubbles.append({"id": p["id"], "name": p["name"], "species": p["species"], "photo_url": p["photo_url"], "cutout": p.get("cutout", False),
+                        "is_seed": p.get("is_seed", False), "near": p["near"], "lat": round(blat, 4), "lon": round(blon, 4), "radius_m": 500})
+    return {"center": {"lat": lat, "lon": lon}, "pets": bubbles}
 
 
 @api.get("/stats")
@@ -437,6 +519,7 @@ app.include_router(clerk_router)
 app.include_router(chat.router)
 app.include_router(admin.router)
 app.include_router(parks.router)
+app.include_router(geo.router)
 app.add_middleware(CORSMiddleware, allow_credentials=True, allow_origins=os.environ.get('CORS_ORIGINS', '*').split(','),
                    allow_methods=["*"], allow_headers=["*"])
 

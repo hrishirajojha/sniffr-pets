@@ -25,6 +25,11 @@ const OwnerView = ({ pet }) => {
   const nav = useNavigate();
   const link = shareLink("pet", pet.id);
   const [retrying, setRetrying] = useState(false);
+  const [showDist, setShowDist] = useState(pet.show_distance !== false);
+  const toggleDist = async () => {
+    const v = !showDist; setShowDist(v);
+    try { await http.post(`/pets/${pet.id}/settings`, { device_id: deviceId(), show_distance: v }); } catch { setShowDist(!v); toast.error("couldn't save that"); }
+  };
   const retry = async () => {
     setRetrying(true);
     try { await http.post(`/pets/${pet.id}/retry-cutout`, { device_id: deviceId() }); toast("cutting again. it swaps in by itself."); }
@@ -65,6 +70,14 @@ const OwnerView = ({ pet }) => {
             <span className="text-sm font-bold">{pet.cutout ? "sticker: ai cutout" : "sticker: rounded crop"}</span>
             {!pet.cutout && <button data-testid="btn-retry-cutout" onClick={retry} disabled={retrying} className="pill min-h-[44px] text-xs">retry cutout</button>}
           </div>
+          <div className="flex items-center justify-between mt-2">
+            <span className="text-sm font-bold">show my distance</span>
+            <button data-testid="toggle-show-distance" role="switch" aria-checked={showDist} aria-label="show my distance to other pets" onClick={toggleDist}
+              className={`relative w-[60px] h-[44px] rounded-full transition-colors ${showDist ? "bg-[var(--mint)]" : "bg-[var(--desk)]"}`}>
+              <span className={`absolute top-[7px] w-[30px] h-[30px] rounded-full bg-[var(--card)] shadow-soft transition-transform ${showDist ? "translate-x-[24px]" : "translate-x-[6px]"} left-0`} />
+            </button>
+          </div>
+          <p className="text-[11.5px] font-bold text-[var(--muted)] mt-1">others only ever see a rough bucket like "~2 km". never your address.</p>
         </div>
       </div>
     </div>

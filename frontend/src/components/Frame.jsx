@@ -23,9 +23,9 @@ export const BottomNav = () => {
   const me = getActivePet();
   return (
     <nav data-testid="sniffr-header-nav" className="relative z-[2] mx-3 mb-1 mt-1 p-1.5 flex gap-1 bg-[var(--card)] rounded-full shadow-soft">
-      <Tab to="/swipe" label="swipe" testId="nav-deck-button" icon={<Paw size={20} />} />
+      <Tab to="/swipe" label="near you" testId="nav-deck-button" icon={<Paw size={20} />} />
       <Tab to={me ? `/pet/${me.id}` : "/create"} label={me ? "my pet" : "create"} testId="nav-create-button" icon={<Star size={20} />} />
-      <Tab to="/inbox" label="chats" testId="nav-matches-button" icon={<Heart size={20} />} />
+      <Tab to="/inbox" label="matches" testId="nav-matches-button" icon={<Heart size={20} />} />
       <Tab to="/top" label="top 10" testId="nav-leaderboard-button" icon={<Crown size={20} />} />
     </nav>
   );
@@ -70,9 +70,9 @@ export const DesktopNav = () => {
       <div className="max-w-[1280px] mx-auto px-8 lg:px-12 py-4 flex items-center justify-between">
         <Link to="/" data-testid="topnav-wordmark" aria-label="sniffr home" className="inline-flex"><WordmarkText className="text-[36px]" /></Link>
         <nav className="flex items-center gap-1">
-          <TopLink to="/swipe" label="swipe" testId="topnav-swipe" />
+          <TopLink to="/swipe" label="near you" testId="topnav-swipe" />
           <TopLink to={me ? `/pet/${me.id}` : "/create"} label={me ? "my pet" : "create"} testId="topnav-pet" />
-          <TopLink to="/inbox" label="chats" testId="topnav-chats" />
+          <TopLink to="/inbox" label="matches" testId="topnav-chats" />
           <TopLink to="/top" label="most sniffed" testId="topnav-top" />
           <ThemeToggle className="ml-2" />
         </nav>

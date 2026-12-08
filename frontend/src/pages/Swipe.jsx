@@ -8,13 +8,16 @@ import { MatchScreen } from "../components/MatchScreen";
 import { Sticker } from "../components/Sticker";
 import { maybeEmergentToast } from "../components/EmergentToast";
 import { Paw } from "../components/Doodles";
-import { SlidersHorizontal, MessageCircle } from "lucide-react";
+import { SlidersHorizontal, MessageCircle, MapPin, Map as MapIcon, Layers } from "lucide-react";
+import { LocationCard } from "../components/Location";
+import { useArea, getFilters, setFilters as saveFilters, RADII, deckGeoParams } from "../lib/theme";
 import { Sheet } from "../components/Sheet";
 import { useBadge, useSignedIn } from "../lib/session";
 import { NearYou } from "../components/NearYou";
 import { SignInModal } from "../components/SignInGate";
 import { PawSpinner, PawDivider, SleepingPet } from "../components/PetBits";
-import { http, deviceId, getActivePet, setActivePet, takeDeck, errMsg, getPack, setPack, packParam, isDemo, shareLink, EMERGENT_URL, ev } from "../lib/api";
+import { http, deviceId, getActivePet, setActivePet, takeDeck, errMsg, getPack, setPack, packParam, isDemo, shareLink, EMERGENT_URL, ev, LOOKING } from "../lib/api";
+const MapView = lazy(() => import("../components/MapView").then((m) => ({ default: m.MapView })));
 const Thread = lazy(() => import("./Thread"));
 const Inbox = lazy(() => import("./Inbox"));
 
@@ -39,11 +42,18 @@ const IconBtn = ({ label, testId, onClick, children }) => (
   <button data-testid={testId} aria-label={label} onClick={onClick} className="relative min-tap rounded-full border-2 border-[var(--edge)] bg-[var(--card)] flex items-center justify-center shadow-soft hover:-rotate-6 transition-transform">{children}</button>
 );
 
-const FilterSheet = ({ open, onClose, pack, onPack }) => {
+const Opt = ({ on, onClick, testId, children }) => <button data-testid={testId} onClick={onClick} className={`pill min-h-[44px] ${on ? "pill-on" : ""}`}>{children}</button>;
+const FilterSheet = ({ open, onClose, pack, onPack, filters, onFilters }) => {
   const [packs, setPacks] = useState([]);
   useEffect(() => { if (open && !packs.length) http.get("/packs").then((r) => setPacks(r.data)).catch(() => {}); }, [open, packs.length]);
   return (
     <Sheet open={open} onClose={onClose} title="deck filters" testId="deck-filter-sheet">
+      <div className="f-mono text-[11px] text-[var(--muted)]">how far</div>
+      <div className="flex flex-wrap gap-2 mt-2 mb-4">{RADII.map(([v, l]) => <Opt key={v} testId={`filter-radius-${v}`} on={filters.radius === v} onClick={() => onFilters({ ...filters, radius: v })}>{l}</Opt>)}</div>
+      <div className="f-mono text-[11px] text-[var(--muted)]">which pets</div>
+      <div className="flex flex-wrap gap-2 mt-2 mb-4">{[["", "all pets"], ["dog", "dogs"], ["cat", "cats"]].map(([v, l]) => <Opt key={l} testId={`filter-species-${v || "all"}`} on={filters.species === v} onClick={() => onFilters({ ...filters, species: v })}>{l}</Opt>)}</div>
+      <div className="f-mono text-[11px] text-[var(--muted)]">looking for</div>
+      <div className="flex flex-wrap gap-2 mt-2 mb-4">{["", ...LOOKING].map((v) => <Opt key={v || "any"} testId={`filter-looking-${(v || "any").replace(/ /g, "-")}`} on={filters.looking === v} onClick={() => onFilters({ ...filters, looking: v })}>{v || "anything"}</Opt>)}</div>
       <div className="f-mono text-[11px] text-[var(--muted)]">who shows up in your deck</div>
       <div className="flex flex-wrap gap-2 mt-2">
         <button data-testid="deck-mode-everyone" onClick={() => onPack("")} className={`pill min-h-[44px] ${!pack ? "pill-on" : ""}`}>everyone</button>
@@ -135,7 +145,17 @@ export default function Swipe() {
   const allowed = signedIn || isDemo();
   const [gate, setGate] = useState(false);
   const [wag, setWag] = useState(false);
-  const params = () => ({ device_id: deviceId(), ...packParam() });
+  const params = () => ({ device_id: deviceId(), ...packParam(), ...deckGeoParams() });
+  const area = useArea();
+  const [askLoc, setAskLoc] = useState(!area && !sessionStorage.getItem("sniffr_loc_asked"));
+  const [filt, setFilt] = useState(getFilters());
+  const [view, setView] = useState("deck");
+  const reload = async () => {
+    setDeck(null);
+    try { const { data } = await http.get("/deck", { params: params() }); setDeck(data.filter((p) => !seen.current.has(p.id))); } catch { setDeck([]); }
+  };
+  const onFilters = (f) => { saveFilters(f); setFilt(f); };
+  useEffect(() => { if (deck !== null || area) reload(); }, [area?.lat, area?.lon, filt.radius, filt.species, filt.looking]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     takeDeck().then(setDeck);
@@ -175,7 +195,7 @@ export default function Swipe() {
     const on = (e) => {
       if (["INPUT", "TEXTAREA"].includes(e.target.tagName) || e.target.isContentEditable) return;
       if (match && e.key === "Enter") { e.preventDefault(); const id = match.id; setMatch(null); openChat(id); return; }
-      if (match || filters || more || gate) return;
+      if (match || filters || more || gate || askLoc || view === "map") return;
       const k = { ArrowLeft: "pass", ArrowRight: "sniff", ArrowUp: "treat" }[e.key];
       if (k) { e.preventDefault(); top.current?.fly(k); }
       if (e.key === " ") { e.preventDefault(); top.current?.flip(); }
@@ -200,11 +220,27 @@ export default function Swipe() {
             {badge > 0 && <span data-testid="inbox-unread-badge" className="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-[var(--tomato)] text-[var(--ink)] text-[11px] font-extrabold flex items-center justify-center">{badge > 9 ? "9+" : badge}</span>}
           </IconBtn>)}
         </header>
+        <div data-testid="near-you-header" className="flex items-center justify-between px-4 mt-2.5 gap-2">
+          <div className="min-w-0 flex items-center gap-1.5">
+            <MapPin size={16} className="shrink-0 text-[var(--coral-ink)]" />
+            <span data-testid="near-you-area" className="text-[14px] font-black truncate">near you{area ? ` · ${area.area}` : ""}</span>
+            <button data-testid="btn-change-location" onClick={() => setAskLoc(true)} className="min-h-[44px] px-1.5 text-[12px] font-extrabold text-[var(--coral-ink)] underline underline-offset-4 shrink-0">{area ? "change" : "set location"}</button>
+          </div>
+          <button data-testid="btn-toggle-map" aria-pressed={view === "map"} onClick={() => setView(view === "map" ? "deck" : "map")} disabled={!area} className="pill min-h-[44px] inline-flex items-center gap-1.5 text-[13px] shrink-0 disabled:opacity-40">
+            {view === "map" ? <><Layers size={15} />cards</> : <><MapIcon size={15} />map</>}
+          </button>
+        </div>
+        <div data-testid="deck-filter-row" className="flex items-center gap-2 px-4 mt-1.5 overflow-x-auto hide-scroll">
+          <button data-testid="filter-pill-radius" onClick={() => setFilters(true)} className="pill min-h-[40px] text-[12.5px] shrink-0 pill-on">{(RADII.find(([v]) => v === filt.radius) || RADII[4])[1]}</button>
+          <button data-testid="filter-pill-species" onClick={() => setFilters(true)} className={`pill min-h-[40px] text-[12.5px] shrink-0 ${filt.species ? "pill-on" : ""}`}>{filt.species ? `${filt.species}s` : "all pets"}</button>
+          <button data-testid="filter-pill-looking" onClick={() => setFilters(true)} className={`pill min-h-[40px] text-[12.5px] shrink-0 ${filt.looking ? "pill-on" : ""}`}>looking for: {filt.looking || "any"}</button>
+        </div>
         <div className="flex items-center justify-between px-4 mt-2.5 gap-2">
           {mode !== "desk" ? <SwipingAs me={me} /> : <span />}
           {pack && mode !== "desk" && <button data-testid="active-pack-pill" onClick={() => setFilters(true)} className="pill py-1 text-xs pill-on">{pack} pack</button>}
           {isDemo() && <span data-testid="demo-mode-pill" className="f-mono text-[10px] bg-[var(--lime)] border-[1.5px] border-[var(--edge)] rounded-full px-2 py-0.5">demo mode</span>}
         </div>
+        {view === "map" && area ? <div className="relative flex-1 min-h-[440px] mt-3 mb-3 mx-4"><S><MapView area={area} /></S></div> : <>
         <div className="relative flex-1 min-h-[440px] mt-3 mb-3 mx-4">
           {mode !== "phone" && <DogTail wag={wag} />}
           {deck === null && <div className="absolute inset-0 flex items-center justify-center"><PawSpinner size={30} label="loading the deck" /></div>}
@@ -212,14 +248,15 @@ export default function Swipe() {
             <div data-testid="deck-empty" className="absolute inset-0 card-paper flex flex-col items-center justify-center text-center p-6">
               <SleepingPet size={140} className="mb-4" />
               <div className="f-display text-3xl">you sniffed <span className="f-serif font-normal text-[var(--coral-ink)]">everyone</span></div>
-              <p className="f-marker mt-3 text-lg">go touch some grass. come back later.</p>
+              <p className="f-marker mt-3 text-lg">{area && filt.radius < 30 ? "nobody new this close. try a wider walk." : "go touch some grass. come back later."}</p>
+              {area && filt.radius < 30 && <button data-testid="btn-widen-radius" onClick={() => onFilters({ ...filt, radius: 30 })} className="btn btn-red mt-4">show my whole city</button>}
               <button onClick={() => nav("/top")} className="btn btn-paper mt-5">see the top 10</button>
             </div>
           )}
           {deck && deck[1] && <UnderCard key={`u-${deck[1].id}`} pet={deck[1]} />}
           {deck && deck[0] && <TopCard key={deck[0].id} ref={top} pet={deck[0]} onDone={onDone} onMore={setMore} />}
         </div>
-        <SwipeButtons disabled={!deck?.length} onAction={(a) => top.current?.fly(a)} onSniffHover={setWag} />
+        <SwipeButtons disabled={!deck?.length} onAction={(a) => top.current?.fly(a)} onSniffHover={setWag} /></>}
         {mode !== "phone" && <p data-testid="keyboard-hint" className="text-center text-[12px] font-bold text-[var(--muted)] mt-3">← pass · → sniff · ↑ super treat · space flip · enter open chat</p>}
       </div>
   );
@@ -228,7 +265,8 @@ export default function Swipe() {
       <AnimatePresence>
         {match && <MatchScreen me={me || ME_FALLBACK} pet={match.pet} onClose={() => setMatch(null)} onReport={() => nav(`/match/${match.id}`)} onChat={() => { const id = match.id; setMatch(null); openChat(id); }} />}
       </AnimatePresence>
-      <FilterSheet open={filters} onClose={() => setFilters(false)} pack={pack} onPack={switchMode} />
+      <FilterSheet open={filters} onClose={() => setFilters(false)} pack={pack} onPack={switchMode} filters={filt} onFilters={onFilters} />
+      <LocationCard open={askLoc} onDone={() => { sessionStorage.setItem("sniffr_loc_asked", "1"); setAskLoc(false); }} onClose={() => { sessionStorage.setItem("sniffr_loc_asked", "1"); setAskLoc(false); }} />
       <MoreSheet pet={more} onClose={() => setMore(null)} />
       <SignInModal open={!!gate} next={typeof gate === "string" ? `/chat/${gate}` : "/inbox"} onClose={() => setGate(false)} />
     </>
@@ -259,7 +297,7 @@ export default function Swipe() {
         <aside data-testid="desktop-sidebar" className="card-paper flex flex-col overflow-hidden">
           <div className="px-5 pt-4 pb-3"><Wordmark className="text-[32px]" /></div>
           <nav data-testid="sidebar-nav" className="px-3 pb-3 flex flex-wrap gap-0.5">
-            <SideLink to="/swipe" label="swipe" testId="sidebar-nav-swipe" />
+            <SideLink to="/swipe" label="near you" testId="sidebar-nav-swipe" />
             <SideLink to={me ? `/pet/${me.id}` : "/create"} label={me ? "my pet" : "create"} testId="sidebar-nav-pet" />
             <SideLink to="/top" label="most sniffed" testId="sidebar-nav-top" />
           </nav>

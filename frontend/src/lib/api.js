@@ -66,8 +66,9 @@ export const shareLink = (kind, id) => `${BACKEND}/api/share/${kind}/${id}`;
 export const wsUrl = () => BACKEND.replace(/^http/, "ws") + "/api/ws";
 
 let deckCache = null;
+export const geoParamsRef = { fn: () => ({}) };
 export const prefetchDeck = () => {
-  if (!deckCache) deckCache = http.get("/deck", { params: { device_id: deviceId(), ...packParam() } }).then((r) => r.data).catch(() => { deckCache = null; return []; });
+  if (!deckCache) deckCache = http.get("/deck", { params: { device_id: deviceId(), ...packParam(), ...geoParamsRef.fn() } }).then((r) => r.data).catch(() => { deckCache = null; return []; });
   return deckCache;
 };
 export const takeDeck = () => { const p = prefetchDeck(); deckCache = null; return p; };

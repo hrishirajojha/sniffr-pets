@@ -2,13 +2,13 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Trees, MapPin } from "lucide-react";
 import { http } from "../lib/api";
-import { getArea, askArea } from "../lib/theme";
+import { useArea, askArea } from "../lib/theme";
 import { Sticker } from "./Sticker";
 import { Paw } from "./Doodles";
 import { PawDivider, PawSpinner, SleepingPet } from "./PetBits";
 
 const Parks = () => {
-  const [area, setArea] = useState(getArea());
+  const area = useArea();
   const [parks, setParks] = useState(null);
   const [asking, setAsking] = useState(false);
   useEffect(() => {
@@ -16,7 +16,7 @@ const Parks = () => {
     setParks(null);
     http.get("/parks", { params: area }).then((r) => setParks(r.data.parks)).catch(() => setParks([]));
   }, [area]);
-  const ask = () => { setAsking(true); askArea().then(setArea).catch(() => {}).finally(() => setAsking(false)); };
+  const ask = () => { setAsking(true); askArea().catch(() => {}).finally(() => setAsking(false)); };
   if (!area) return (
     <div data-testid="parks-need-location" className="rounded-[22px] bg-[var(--desk)] p-4 text-center">
       <Trees size={22} className="mx-auto text-[var(--muted)]" />

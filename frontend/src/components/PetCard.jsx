@@ -33,7 +33,10 @@ const Front = ({ pet, onMore }) => {
             </button>
           )}
         </div>
-        <div data-testid="card-distance" className="text-[12px] font-bold text-[var(--muted)] mt-1">{pet.distance} · active now (probably napping)</div>
+        <div data-testid="card-distance" className="text-[12px] font-bold text-[var(--muted)] mt-1 flex items-center gap-1.5 flex-wrap">
+          {pet.near && <span data-testid="card-distance-bucket" className="bg-[var(--mint)] rounded-full px-2 py-0.5 text-[11px] font-black text-[var(--ink)]">{pet.near}</span>}
+          <span>≈ {pet.distance}{pet.is_seed ? " · demo pet" : ""}</span>
+        </div>
         <p data-testid="card-pet-bio" className="mt-1.5 text-[14.5px] leading-snug font-bold whitespace-pre-line">{pet.bio}</p>
         <div className="mt-2 flex items-end justify-between gap-2">
           <div className="flex flex-wrap gap-1">{(pet.traits || []).slice(0, 3).map((t) => <span key={t} className="chip text-[10.5px]">{traitIcon(t)}{t}</span>)}</div>

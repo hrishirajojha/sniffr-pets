@@ -8,6 +8,7 @@ import { Sticker } from "../components/Sticker";
 import { Sheet } from "../components/Sheet";
 import { SignInGate } from "../components/SignInGate";
 import { Bubble, DateCard } from "../components/ChatBits";
+import { PlaydateSheet } from "../components/Playdate";
 import { Paw } from "../components/Doodles";
 import { api, isDemo, errMsg } from "../lib/api";
 import { onRt, rtOpen, rtSend } from "../lib/rt";
@@ -93,7 +94,8 @@ export default function Thread({ embedId, onClose }) {
   const [pre, setPre] = useState(null);
   const [asPet, setAsPet] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [chips, setChips] = useState(["let the pets flirt"]);
+  const [chips, setChips] = useState(["plan a playdate", "let the pets flirt"]);
+  const [plan, setPlan] = useState(false);
   const [typingUntil, setTypingUntil] = useState(0);
   const [menu, setMenu] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
@@ -119,7 +121,7 @@ export default function Thread({ embedId, onClose }) {
   useEffect(() => {
     if (!loaded || !allowed) return undefined;
     load();
-    api.post(`/conversations/${id}/icebreakers`).then((r) => setChips(["let the pets flirt", ...r.data.chips])).catch(() => {});
+    api.post(`/conversations/${id}/icebreakers`).then((r) => setChips(["plan a playdate", "let the pets flirt", ...r.data.chips])).catch(() => {});
     const off = onRt((e) => {
       if (e.match_id !== id) return;
       if (e.type === "message") { merge([e.message]); setTypingUntil(0); api.post(`/conversations/${id}/seen`).catch(() => {}); }
@@ -146,6 +148,7 @@ export default function Thread({ embedId, onClose }) {
     setBusy(false);
   };
   const onChip = async (c) => {
+    if (c === "plan a playdate") return setPlan(true);
     if (c === "let the pets flirt") {
       const t = toast.loading(`${data.my_pet.name.toLowerCase()} is thinking of a line…`);
       try { const { data: r } = await api.post(`/conversations/${id}/flirt`); setText(r.text); setPre(r.text); }
@@ -202,6 +205,7 @@ export default function Thread({ embedId, onClose }) {
         <p className="text-sm font-medium">they'll disappear from your deck, matches and chats, and can never message you again.</p>
         <button data-testid="btn-confirm-block" onClick={() => act("block", "blocked.")} className="btn btn-red w-full mt-4">block</button>
       </Sheet>
+      <PlaydateSheet open={plan} onClose={() => setPlan(false)} mid={id} onPosted={(m) => merge([m])} />
     </Wrap>
   );
 }

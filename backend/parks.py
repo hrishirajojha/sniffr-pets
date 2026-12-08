@@ -1,3 +1,4 @@
+import asyncio
 import math
 import random
 from datetime import datetime, timedelta, timezone
@@ -24,26 +25,32 @@ def bucket(km: float) -> str:
     return "under 1 km" if km < 1 else f"~{round(km)} km"
 
 
-async def _overpass(lat, lon, radius):
-    q = f'[out:json][timeout:20];nwr["leisure"~"^(park|dog_park)$"]["name"](around:{radius},{lat},{lon});out center 80;'
-    async with httpx.AsyncClient(timeout=httpx.Timeout(25, connect=5), headers={"User-Agent": UA}) as c:
-        err = None
-        for url in OVERPASS:
-            try:
-                r = await c.post(url, data={"data": q})
-                r.raise_for_status()
-                r.json()
+async def _overpass(lat, lon, radius, cafes=False):
+    sel = 'nwr["amenity"="cafe"]["dog"~"^(yes|leashed|outside)$"]["name"]' if cafes else 'nwr["leisure"~"^(park|dog_park)$"]["name"]'
+    q = f'[out:json][timeout:20];{sel}(around:{radius},{lat},{lon});out center 120;'
+    async with httpx.AsyncClient(timeout=httpx.Timeout(20, connect=3), headers={"User-Agent": UA}) as c:
+        err, r = None, None
+        for attempt in range(2):
+            for url in OVERPASS:
+                try:
+                    r = await c.post(url, data={"data": q})
+                    r.raise_for_status()
+                    r.json()
+                    break
+                except Exception as e:
+                    err, r = e, None
+            if r is not None:
                 break
-            except Exception as e:
-                err = e
-        else:
+            await asyncio.sleep(1.5 * (attempt + 1))
+        if r is None:
             raise err
         out = []
         for e in r.json().get("elements", []):
             la, lo = (e.get("lat"), e.get("lon")) if "lat" in e else (e.get("center", {}).get("lat"), e.get("center", {}).get("lon"))
             if la is None:
                 continue
-            out.append({"name": e["tags"]["name"], "dog_park": e["tags"].get("leisure") == "dog_park", "lat": la, "lon": lo,
+            kind = "cafe" if e["tags"].get("amenity") == "cafe" else "dog_park" if e["tags"].get("leisure") == "dog_park" else "park"
+            out.append({"name": e["tags"]["name"], "dog_park": kind == "dog_park", "kind": kind, "lat": la, "lon": lo,
                         "km": round(_dist(lat, lon, la, lo), 2)})
         return out
 
@@ -71,6 +78,37 @@ async def nearby_parks(lat: float, lon: float, n: int = 3):
             break
     await db.park_cache.update_one({"key": key}, {"$set": {"key": key, "parks": parks, "at": datetime.now(timezone.utc).isoformat()}}, upsert=True)
     return parks[:n]
+
+
+async def nearby_places(lat: float, lon: float):
+    lat, lon = round(lat, 2), round(lon, 2)
+    key = f"places:{lat:.2f},{lon:.2f}"
+    hit = await db.park_cache.find_one({"key": key}, {"_id": 0})
+    if hit and datetime.fromisoformat(hit["at"]) > datetime.now(timezone.utc) - timedelta(hours=24):
+        return hit["parks"]
+    try:
+        found = await _overpass(lat, lon, 4000)
+    except Exception as e:
+        logger.warning("overpass places failed: %s", e)
+        return hit["parks"] if hit else []
+    try:
+        found += await _overpass(lat, lon, 4000, cafes=True)
+    except Exception as e:
+        logger.info("overpass cafes failed: %s", e)
+    seen, out = set(), []
+    for p in sorted(found, key=lambda x: x["km"]):
+        if p["name"].lower() in seen:
+            continue
+        seen.add(p["name"].lower())
+        out.append({**p, "distance": bucket(p["km"]), "vibe": random.Random(p["name"]).choice(VIBES)})
+    out = [p for p in out if p["kind"] != "park"][:12] + [p for p in out if p["kind"] == "park"][:18]
+    await db.park_cache.update_one({"key": key}, {"$set": {"key": key, "parks": out, "at": datetime.now(timezone.utc).isoformat()}}, upsert=True)
+    return out
+
+
+@router.get("/places")
+async def places(lat: float = Query(..., ge=-90, le=90), lon: float = Query(..., ge=-180, le=180)):
+    return {"places": [{k: v for k, v in p.items() if k in ("name", "kind", "lat", "lon", "distance")} for p in await nearby_places(lat, lon)]}
 
 
 @router.get("/parks")

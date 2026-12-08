@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { PLAYDATE_TIP, mapsLink, SpotIcon } from "./Playdate";
 import { motion } from "framer-motion";
 import { Paw, Bone, Heart } from "./Doodles";
 import { imgSrc } from "../lib/api";
@@ -14,11 +15,30 @@ const ReactBar = ({ onPick }) => (
   </div>
 );
 
-export const DateCard = ({ msg, onAnswer, busy }) => (
+const PlaydateCard = ({ msg, onAnswer, busy }) => (
+  <motion.div data-testid={`playdate-card-${msg.id}`} className="mx-auto w-[88%] rounded-[28px] bg-[var(--mint)] p-4 -rotate-1" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 320, damping: 16 }}>
+    <div className="text-[11px] font-black opacity-75">playdate</div>
+    <div className="flex items-center gap-2 mt-1"><SpotIcon kind={msg.place.kind} /><p className="font-black text-[16px] leading-snug">{msg.place.name}</p></div>
+    <div className="flex flex-wrap gap-1.5 mt-2">
+      <span className="chip !bg-[var(--card)] !text-[var(--ink)]">{msg.day}</span><span className="chip !bg-[var(--card)] !text-[var(--ink)]">{msg.time}</span>
+      <span className="chip !bg-[var(--card)] !text-[var(--ink)]">you: {msg.place.me}</span>
+    </div>
+    <a href={mapsLink(msg.place)} target="_blank" rel="noopener noreferrer" data-testid="playdate-card-maps" className="inline-flex min-h-[40px] items-center text-[12px] font-black underline mt-1">open in maps</a>
+    <p data-testid="date-safety-tip" className="f-marker text-[17px] leading-tight">{PLAYDATE_TIP}</p>
+    {msg.status === "proposed" ? (
+      <div className="grid grid-cols-2 gap-2 mt-3">
+        <button data-testid="btn-date-yes" disabled={busy} onClick={() => onAnswer(msg, "yes")} className="btn btn-paper text-sm py-2">i'm in</button>
+        <button data-testid="btn-date-another" disabled={busy} onClick={() => onAnswer(msg, "another")} className="btn btn-lime text-sm py-2">suggest another</button>
+      </div>
+    ) : <div className="text-[12px] mt-3 font-black">{msg.status === "accepted" ? "it's a playdate." : "swapped for another spot"}</div>}
+  </motion.div>
+);
+
+export const DateCard = ({ msg, onAnswer, busy }) => msg.place ? <PlaydateCard msg={msg} onAnswer={onAnswer} busy={busy} /> : (
   <motion.div data-testid={`date-card-${msg.id}`} className="mx-auto w-[88%] rounded-[28px] bg-[var(--mint)] p-4 -rotate-1" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 320, damping: 16 }}>
     <div className="text-[11px] font-black text-[var(--muted)]">suggested first date</div>
     <p className="font-extrabold text-[15px] leading-snug mt-1">{msg.text}</p>
-    <p data-testid="date-safety-tip" className="f-marker text-[18px] mt-2">tip: meet in a public park, bring your own leash.</p>
+    <p data-testid="date-safety-tip" className="f-marker text-[18px] mt-2">tip: {PLAYDATE_TIP}</p>
     {msg.status === "proposed" ? (
       <div className="grid grid-cols-2 gap-2 mt-3">
         <button data-testid="btn-date-yes" disabled={busy} onClick={() => onAnswer(msg, "yes")} className="btn btn-paper text-sm py-2">sounds good</button>

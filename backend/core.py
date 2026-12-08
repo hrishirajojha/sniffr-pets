@@ -13,7 +13,7 @@ from clerk_auth import require_user
 client = AsyncIOMotorClient(os.environ['MONGO_URL'])
 db = client[os.environ['DB_NAME']]
 logger = logging.getLogger("sniffr")
-PUBLIC = {"_id": 0, "owner_device": 0}
+PUBLIC = {"_id": 0, "owner_device": 0, "loc": 0}
 
 ROLES = ["admin", "member"]
 DEFAULT_ROLE = "member"

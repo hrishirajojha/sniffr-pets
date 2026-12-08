@@ -1,0 +1,49 @@
+{
+  "summary": "Iteration 6: tested the duplicate-panel fix, the dark/light theme, the pet scene, the photo stickers and the real OSM parks. Backend: 10/10 pytest pass (parks lookup, cache, 422 checks, ocean returns an empty list quietly, deck cutouts 29/30, date-card using a real park name). Frontend works: the customer case is FIXED. At 1440 and 1920 as a guest, the sidebar shows nav + guest card + 3-step how-it-works and there is no sign-in gate. The right pane shows near-you (6 sticker pets, 'share your area' + 'use my location', and 'no chat open. go sniff someone.'). There is no active-pack-pill on desktop and only the top india pill turns on. As a guest, 'say hi' on a match opens one centered sign-in-modal and 'keep swiping' closes it. At 900px, the inbox button as a guest opens the modal, not the drawer. In demo mode, the sidebar shows the inbox and 'say hi' opens the Thread in the right pane. The theme toggle (role=switch, aria-checked) persists in localStorage and follows the system when no value is stored. Dark mode has 46 stars, the moon and 12 fireflies; body is #1B1A2B, cards #2A2330, text #FFF3E8; wallpaper opacity is 0.07 light / 0.10 dark. data-scene is guest/dog/cat/fish (fish has bubbles). Click paws fade by 1.7s, the dog tail wags on sniff hover, the bone tag and trait chip icons show, and the cat peeked at ~41s. Parks UI with geolocation shows 3 London parks, openstreetmap.org links and the OSM credit, and they persist after reload. FAILED: several dark-mode contrast bugs (chat header/composer, active conversation row, landing 'start swiping' pill, match banner) and stars drawn in a straight diagonal line.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "/api/parks", "issue": "When Overpass returns 0 parks (e.g. ocean), the empty result is cached for 24h. Fine, but a temporary empty response from a mirror would also be cached for a full day. Consider a shorter TTL for empty results."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Thread header + composer (dark mode)", "issue": "Thread.jsx lines 36 & 54 use `bg-white/80`. The dark override in index.css only targets `.bg-white`, so these bars stay light grey (rgb 209,209,213) while the text uses the dark theme's light ink #FFF3E8. Pet name 'Milo/Laddoo' has 1.39:1 contrast, 'demo pet · replies by AI' 1.26:1, 'speak as waffles' 1.39:1. Unreadable on desktop right pane and mobile /chat/:id.", "selector": "[data-testid=chat-pet-name], [data-testid=chat-owner-line]", "priority": "HIGH"},
+      {"component": "Sidebar/Inbox active conversation row (dark mode)", "issue": "Inbox.jsx line 40 has `bg-white` + `!bg-[var(--butter)]` when active. In dark mode, `[data-theme=dark] .bg-white{background:var(--card)!important}` (higher specificity) beats the butter background, while `[class*='bg-[var(--butter)]']{color:#2A1F1C}` forces dark text. Result: dark text on a dark card, so the name and preview of the open chat are invisible in the desktop sidebar.", "selector": "[data-testid^=conversation-row-]", "priority": "HIGH"},
+      {"component": "Landing header 'start swiping' pill (dark mode)", "issue": "The pill has `bg-[var(--peach)]`, but `[data-theme=dark] .pill{background:var(--card)}` overrides the background while the peach rule forces text to #2A1F1C. Contrast is 1.05:1 and the text is invisible.", "selector": "[data-testid=landing-start-swiping]", "priority": "HIGH"},
+      {"component": "Chat match banner (dark mode)", "issue": "'you matched on Dec 8' is #FFF3E8 on mint rgb(171,203,184). Contrast is 1.61:1.", "selector": "[data-testid=chat-match-banner]", "priority": "MEDIUM"},
+      {"component": "Scene stars/fireflies", "issue": "Scene.jsx rnd(i,m)=((i*9301+49297)%233280)/233280*m is linear for small i (no modulo wrap until i≈20), so stars and fireflies line up in an obvious straight diagonal dotted line across the sky (visible on mobile /inbox, /chat and desktop). Use a proper hash, e.g. fract(sin(i*12.9898)*43758.5453).", "selector": ".tw-star, .firefly", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Desktop /swipe (1440/1920)", "issues": ["'made with emergent ↗' shows twice: in the sidebar bottom AND as the Frame footer under the deck. This is the same kind of duplication the user complained about.", "The scene-moon is hidden behind the right near-you pane on desktop /swipe, so the 'moon top corner' isn't visible there (it is visible on /, /create and /pet).", "The peeking cat (z-2) briefly covers the footer 'made with emergent' link."]},
+      {"screen": "Mobile 390 dark", "issues": ["The moon sits under the header/thread top bar and overlaps the '1 match' label area on /inbox and the '?%' chip on /chat."]},
+      {"screen": "/pet/:id desktop", "issues": ["The sticker's big background circle is wider than the photo area and gets clipped on both sides."]},
+      {"screen": "Cutout quality", "issues": ["Some seed cutouts are rough: the guinea pig (Potato) has jagged white blotches and the bearded dragon (Ziggy) has a straight rectangular crop edge. Iggy is still a non-cutout photo (cutout=false)."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_sniffr_iter6_parks.py", "/app/test_reports/pytest/iter6.xml", "/app/tests/contrast_scan.js"],
+  "action_items": [
+    "Fix dark mode for `bg-white/80` in Thread.jsx header/composer (add a dark override for .bg-white\\/80 or use bg-[var(--card)]/80)",
+    "Fix the active conversation row in dark mode: drop the `bg-white` + `!bg-[var(--butter)]` conflict (use a conditional class), or make the dark `.bg-white` override not win over the active state",
+    "Fix the landing 'start swiping' pill in dark mode (the dark .pill background override conflicts with the peach background and its forced dark text)",
+    "Raise contrast of chat-match-banner text in dark mode (use dark text on mint)",
+    "Replace the linear rnd() in Scene.jsx with a real hash so stars and fireflies scatter instead of forming a diagonal line",
+    "Remove the duplicate 'made with emergent' (Frame footer) on desktop /swipe since the sidebar already has it",
+    "Optional: show the moon on desktop /swipe (move it left of the right pane or under the top area), and keep the moon clear of mobile headers"
+  ],
+  "critical_code_review_comments": [
+    "index.css dark overrides use broad attribute selectors ([class*='bg-[var(--butter)]'] {color:#2A1F1C}) together with `.bg-white{...!important}` and `.pill{background}`. Any element combining these classes ends up dark-on-dark. A token-based approach (bg-[var(--card)]) is safer.",
+    "Scene.jsx kindOf: `SETS[s] ? s : s ? 'guest' : 'guest'`. The ternary is redundant.",
+    "NearYou parks list uses key={p.name}. Deduplication is case-insensitive, so this is OK, but lat/lon in the key would be safer.",
+    "Date card only uses real parks if the user already shared their area via near-you (Report.jsx posts getArea()). It never prompts for location in chat. This matches the brief but is worth noting.",
+    "parks.py caches empty results for 24h (see backend minor)."
+  ],
+  "updated_files": ["/app/backend/tests/test_sniffr_iter6_parks.py", "/app/tests/contrast_scan.js"],
+  "success_rate": {"backend": "100% (10/10)", "frontend": "~85% (all structural/feature checks pass; 4 dark-mode contrast bugs + star pattern)"},
+  "seed_data_creation": "Created demo-mode matches for TEST_i6* devices and a TEST_iter6guest* device (guest swipes). Not deleted: there is no delete API, and they are only tied to TEST_ devices. Cached park_cache entries for 51.51,-0.13 and -30,-140.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run /app/tests/contrast_scan.js via page.evaluate(open(path).read()) to find low-contrast text. It flags the bone tag (card-pet-id-tag) as a false positive because its background is an SVG. On mobile there are 2 theme-toggle elements (one hidden), so use the :visible selector. Guest match happened after ~4 ArrowRight presses. Geolocation is granted via page.context.grant_permissions + set_geolocation. The /api/matches/{mid}/report device_id is a query param.",
+  "rca of the issue": "Customer case (duplicate sign-in card + india pill) is fixed: Swipe.jsx now renders HowSteps/Inbox in the sidebar and NearYou in the right pane, the gate appears only as SignInModal, and active-pack-pill is hidden when mode==='desk'. New dark-mode regressions come from CSS override conflicts: `.bg-white/80` is not covered by the dark override, and the `.bg-white!important`/`.pill` background overrides fight with color rules that force dark text on pastel backgrounds."
+}

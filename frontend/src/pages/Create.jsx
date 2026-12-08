@@ -1,4 +1,5 @@
 import { motion, AnimatePresence } from "framer-motion";
+import { getArea } from "../lib/theme";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -114,7 +115,7 @@ export default function Create() {
   const save = async () => {
     setSaving(true);
     try {
-      const { data } = await http.post("/pets", { ...payload(), device_id: deviceId(), owner_name: f.owner_name.trim(), photo_url: photo.url, cutout: photo.cutout, upload_id: photo.upload_id, bio, prompts });
+      const { data } = await http.post("/pets", { ...payload(), device_id: deviceId(), owner_name: f.owner_name.trim(), photo_url: photo.url, cutout: photo.cutout, upload_id: photo.upload_id, bio, prompts, ...(getArea() ? { lat: getArea().lat, lon: getArea().lon, area: getArea().area, country: getArea().country } : {}) });
       setActivePet({ id: data.id, name: data.name, photo_url: data.photo_url, cutout: data.cutout, species: data.species });
       toast.success(`${data.name} is live on sniffr`);
       nav(`/pet/${data.id}`);

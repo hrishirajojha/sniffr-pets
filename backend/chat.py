@@ -10,7 +10,8 @@ import services
 from clerk_auth import require_user, verify_session_token
 from core import PUBLIC, chat_actor, ai_quota, clean_text, current_member, db, logger, message_quota, now, track
 from packs import date_hint
-from parks import nearby_parks
+from parks import nearby_parks, nearby_places
+import geo
 
 router = APIRouter(prefix="/api")
 MYSTERY = {"id": None, "name": "mystery guest", "species": "unknown", "age": "?", "breed": "", "traits": ["judges you silently"],
@@ -381,6 +382,44 @@ async def date_card(mid: str, body: Optional[Area] = None, who=Depends(chat_acto
     return msg_out(msg)
 
 
+@router.get("/conversations/{mid}/playdate-spots")
+async def playdate_spots(mid: str, lat: float, lon: float, who=Depends(chat_actor)):
+    if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+        raise HTTPException(422, "bad location")
+    m, side = await member_match(mid, who)
+    open_or_403(m)
+    _, theirs = await pets_for(m, side)
+    lat, lon = geo.r2(lat), geo.r2(lon)
+    raw = await db.pets.find_one({"id": theirs.get("id")}, {"_id": 0, "id": 1, "loc": 1, "is_seed": 1, "country_pet": 1}) or {}
+    pos = geo.pet_pos(raw, lat, lon) if raw else None
+    tlat, tlon = pos or geo.offset(lat, lon, 2.0, 1.0)
+    mlat, mlon = (lat + tlat) / 2, (lon + tlon) / 2
+    places = await nearby_places(mlat, mlon)
+    near = sorted(places, key=lambda p: geo.km_between(mlat, mlon, p["lat"], p["lon"]))[:3]
+    spots = [{"name": p["name"], "kind": p["kind"], "lat": round(p["lat"], 5), "lon": round(p["lon"], 5),
+              "me": geo.bucket(geo.km_between(lat, lon, p["lat"], p["lon"])), "them": geo.bucket(geo.km_between(tlat, tlon, p["lat"], p["lon"]))} for p in near]
+    await db.matches.update_one({"id": mid}, {"$set": {"playdate_spots": spots}})
+    return {"spots": spots, "them": theirs.get("name")}
+
+
+class PlaydateIn(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    day: Literal["today", "tomorrow", "saturday", "sunday"]
+    time: Literal["morning", "afternoon", "evening"]
+
+
+@router.post("/conversations/{mid}/playdate")
+async def post_playdate(mid: str, body: PlaydateIn, who=Depends(chat_actor)):
+    m, side = await member_match(mid, who)
+    open_or_403(m)
+    spot = next((s for s in m.get("playdate_spots") or [] if s["name"] == body.name), None)
+    if not spot:
+        raise HTTPException(400, "pick one of the suggested spots")
+    msg = await save_msg(m, side, "date", f"playdate at {spot['name']}", status="proposed", sender_owner=who["owner"], place=spot, day=body.day, time=body.time)
+    await push(m, msg, side)
+    return msg_out(msg)
+
+
 class DateAnswer(BaseModel):
     answer: Literal["yes", "another"]
 
@@ -396,6 +435,15 @@ async def date_answer(mid: str, msg_id: str, body: DateAnswer, who=Depends(chat_
     if body.answer == "yes":
         await db.messages.update_one({"id": msg_id}, {"$set": {"status": "accepted"}})
         msg = await save_msg(m, "system", "system", f"{mine['name'].lower()}'s human said sounds good. it's a date.")
+    elif card.get("place"):
+        spots = m.get("playdate_spots") or []
+        names = [s["name"] for s in spots]
+        i = names.index(card["place"]["name"]) if card["place"]["name"] in names else -1
+        nxt = spots[(i + 1) % len(spots)] if len(spots) > 1 else None
+        if not nxt:
+            raise HTTPException(400, "no other spots nearby. try planning again.")
+        await db.messages.update_one({"id": msg_id}, {"$set": {"status": "swapped"}})
+        msg = await save_msg(m, side, "date", f"playdate at {nxt['name']}", status="proposed", sender_owner=who["owner"], place=nxt, day=card.get("day"), time=card.get("time"))
     else:
         await ai_quota(who["owner"])
         try:
