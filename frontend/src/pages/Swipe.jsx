@@ -159,6 +159,7 @@ export default function Swipe() {
   useEffect(() => { setPackState(getPack()); if (deck !== null || area) reload(); }, [area?.lat, area?.lon, filt.radius, filt.species, filt.looking]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
+    http.get("/world/notifications", { params: { device_id: deviceId() } }).then((r) => r.data.forEach((n) => toast(`someone${n.from_country ? ` in ${n.from_country}` : " abroad"} sent ${n.pet_name} a paw`))).catch(() => {});
     takeDeck().then(setDeck);
     if (me?.id) http.get(`/pets/${me.id}`, { params: { device_id: deviceId() } })
       .then(({ data: p }) => setActivePet({ id: p.id, name: p.name, photo_url: p.photo_url, cutout: p.cutout, species: p.species })).catch(() => {});
@@ -301,6 +302,7 @@ export default function Swipe() {
           <div className="px-5 pt-4 pb-3"><Wordmark className="text-[32px]" /></div>
           <nav data-testid="sidebar-nav" className="px-3 pb-3 flex flex-wrap gap-0.5">
             <SideLink to="/swipe" label="near you" testId="sidebar-nav-swipe" />
+            <SideLink to="/world" label="world" testId="sidebar-nav-world" />
             <SideLink to={me ? `/pet/${me.id}` : "/create"} label={me ? "my pet" : "create"} testId="sidebar-nav-pet" />
             <SideLink to="/top" label="most sniffed" testId="sidebar-nav-top" />
           </nav>

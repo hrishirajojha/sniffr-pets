@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { NavLink, Link } from "react-router-dom";
 import { EMERGENT_URL, getActivePet, ev } from "../lib/api";
-import { Paw, Heart, Crown, Star } from "./Doodles";
+import { Paw, Heart, Star } from "./Doodles";
+import { Globe2 } from "lucide-react";
 import { Scene } from "./Scene";
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -24,9 +25,9 @@ export const BottomNav = () => {
   return (
     <nav data-testid="sniffr-header-nav" className="relative z-[2] mx-3 mb-1 mt-1 p-1.5 flex gap-1 bg-[var(--card)] rounded-full shadow-soft">
       <Tab to="/swipe" label="near you" testId="nav-deck-button" icon={<Paw size={20} />} />
-      <Tab to={me ? `/pet/${me.id}` : "/create"} label={me ? "my pet" : "create"} testId="nav-create-button" icon={<Star size={20} />} />
+      <Tab to="/world" label="world" testId="nav-world-button" icon={<Globe2 size={20} />} />
       <Tab to="/inbox" label="matches" testId="nav-matches-button" icon={<Heart size={20} />} />
-      <Tab to="/top" label="top 10" testId="nav-leaderboard-button" icon={<Crown size={20} />} />
+      <Tab to={me ? `/pet/${me.id}` : "/create"} label={me ? "my pet" : "create"} testId="nav-create-button" icon={<Star size={20} />} />
     </nav>
   );
 };
@@ -71,6 +72,7 @@ export const DesktopNav = () => {
         <Link to="/" data-testid="topnav-wordmark" aria-label="sniffr home" className="inline-flex"><WordmarkText className="text-[36px]" /></Link>
         <nav className="flex items-center gap-1">
           <TopLink to="/swipe" label="near you" testId="topnav-swipe" />
+          <TopLink to="/world" label="world" testId="topnav-world" />
           <TopLink to={me ? `/pet/${me.id}` : "/create"} label={me ? "my pet" : "create"} testId="topnav-pet" />
           <TopLink to="/inbox" label="matches" testId="topnav-chats" />
           <TopLink to="/top" label="most sniffed" testId="topnav-top" />

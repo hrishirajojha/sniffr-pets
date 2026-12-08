@@ -29,6 +29,7 @@ import chat  # noqa: E402
 import admin  # noqa: E402
 import parks  # noqa: E402
 import geo  # noqa: E402
+import world  # noqa: E402
 from packs import PACKS, date_hint  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
@@ -329,7 +330,7 @@ async def deck(device_id: str, limit: int = Query(30, ge=1, le=60), pack: Option
     bl = await db.blocks.find({"$or": [{"blocker": device_id}, {"blocked": device_id}]}, {"_id": 0}).to_list(500)
     owners = [b["blocked"] if b["blocker"] == device_id else b["blocker"] for b in bl]
     pets_bl = [b.get("blocked_pet") for b in bl if b["blocker"] == device_id and b.get("blocked_pet")]
-    q = {"id": {"$nin": seen + pets_bl}, "owner_device": {"$nin": [device_id] + [o for o in owners if o]}, "hidden": {"$ne": True}}
+    q = {"id": {"$nin": seen + pets_bl}, "owner_device": {"$nin": [device_id] + [o for o in owners if o]}, "hidden": {"$ne": True}, "country_pet": {"$ne": True}}
     if pack:
         if pack not in PACKS:
             raise HTTPException(422, "unknown pack")
@@ -523,6 +524,7 @@ app.include_router(chat.router)
 app.include_router(admin.router)
 app.include_router(parks.router)
 app.include_router(geo.router)
+app.include_router(world.router)
 app.add_middleware(CORSMiddleware, allow_credentials=True, allow_origins=os.environ.get('CORS_ORIGINS', '*').split(','),
                    allow_methods=["*"], allow_headers=["*"])
 
@@ -578,6 +580,7 @@ async def startup():
     await seed()
     app.state.cutout_task = asyncio.create_task(seed_cutouts())
     app.state.prewarm_task = asyncio.create_task(parks.prewarm())
+    app.state.world_task = asyncio.create_task(world.seed_world())
     app.state.index_task = asyncio.create_task(ensure_indexes())
     with suppress(Exception):
         await asyncio.to_thread(services.init_storage)

@@ -1,0 +1,190 @@
+import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { AnimatePresence, motion } from "framer-motion";
+import { toast } from "sonner";
+import { toPng } from "html-to-image";
+import { X, Share2 } from "lucide-react";
+import Frame, { useWidth, WordmarkText } from "../components/Frame";
+import { WorldGlobe, ccOf } from "../components/WorldGlobe";
+import { Sticker } from "../components/Sticker";
+import { Modal } from "../components/Modal";
+import { Paw } from "../components/Doodles";
+import { PawSpinner, SleepingPet, traitIcon } from "../components/PetBits";
+import { http, deviceId, errMsg, EMERGENT_URL, ev } from "../lib/api";
+import { getArea } from "../lib/theme";
+
+const PawRating = ({ value, onRate, disabled }) => (
+  <div role="radiogroup" aria-label="rate with paws" className="flex gap-1.5 justify-center">
+    {[1, 2, 3, 4, 5].map((n) => (
+      <motion.button key={n} role="radio" aria-checked={value === n} aria-label={`${n} paw${n > 1 ? "s" : ""}`} data-testid={`rate-paw-${n}`} disabled={disabled}
+        onClick={() => onRate(n)} whileTap={{ scale: 0.7 }} animate={value >= n ? { scale: [1, 1.35, 1], rotate: [0, -12, 0] } : { scale: 1 }} transition={{ type: "spring", stiffness: 500, damping: 12, delay: (n - 1) * 0.05 }}
+        className={`min-tap rounded-full flex items-center justify-center ${value >= n ? "text-[var(--coral-dark)]" : "text-[var(--line)]"}`}><Paw size={34} /></motion.button>
+    ))}
+  </div>
+);
+
+const CountryPanel = ({ country, onClose }) => {
+  const [pets, setPets] = useState(null);
+  const [i, setI] = useState(0);
+  const [done, setDone] = useState(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { setPets(null); setI(0); setDone(null); http.get(`/world/country/${country.cc}`, { params: { device_id: deviceId() } }).then((r) => setPets(r.data)).catch(() => setPets([])); }, [country.cc]);
+  const pet = pets?.[i];
+  const rate = async (n) => {
+    setBusy(true);
+    try { const { data } = await http.post("/world/rate", { device_id: deviceId(), pet_id: pet.id, paws: n }); setDone({ ...data, mine: n }); setTimeout(() => { setDone(null); setI((x) => x + 1); }, 1700); }
+    catch (e) { toast.error(errMsg(e)); if (e?.response?.status === 409) setI((x) => x + 1); }
+    setBusy(false);
+  };
+  const paw = async () => { try { await http.post("/world/paw", { device_id: deviceId(), pet_id: pet.id, from_country: getArea()?.country }); toast.success(`paw sent to ${pet.name}`); } catch (e) { toast(errMsg(e)); } };
+  return (
+    <div data-testid="country-panel" className="px-5 pb-6 pt-3">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="f-display text-[28px]">pets of {country.name}</h2>
+        <button data-testid="country-panel-close" aria-label="close" onClick={onClose} className="min-tap rounded-full flex items-center justify-center hover:bg-[var(--desk)]"><X size={20} /></button>
+      </div>
+      <p className="text-[12px] font-bold text-[var(--muted)]">rate them for fun. matches and chats stay local.</p>
+      {!pets ? <div className="py-16 flex justify-center"><PawSpinner /></div> : !pets.length ? (
+        <div data-testid="country-empty" className="py-10 flex flex-col items-center text-center">
+          <SleepingPet size={140} />
+          <Link to="/create" className="f-display text-[20px] mt-4 underline underline-offset-4">no pets here yet. be the first from {country.name} →</Link>
+        </div>
+      ) : !pet ? (
+        <div data-testid="country-all-rated" className="py-10 flex flex-col items-center text-center"><SleepingPet size={120} /><p className="f-display text-[20px] mt-3">you've rated every pet in {country.name}.</p></div>
+      ) : (
+        <AnimatePresence mode="wait">
+          <motion.div key={pet.id} data-testid="country-pet-card" initial={{ x: 80, opacity: 0, rotate: 3 }} animate={{ x: 0, opacity: 1, rotate: 0 }} exit={{ x: -80, opacity: 0, rotate: -3 }} transition={{ type: "spring", stiffness: 300, damping: 26 }}
+            className="mt-4 rounded-[28px] bg-[var(--desk)] p-4">
+            <div className="flex justify-center"><Sticker pet={pet} size={190} rotate={-3} /></div>
+            <div className="flex items-baseline justify-between mt-2">
+              <h3 data-testid="country-pet-name" className="f-display text-[28px]">{pet.name}, <span className="text-[var(--muted)] font-medium">{pet.age}</span></h3>
+              <span className="text-[11px] font-black text-[var(--muted)]">{pet.species}{pet.demo ? " · demo pet" : ""}</span>
+            </div>
+            <p className="text-[14px] font-bold whitespace-pre-line mt-1">{pet.bio}</p>
+            <div className="flex flex-wrap gap-1 mt-2">{(pet.traits || []).slice(0, 3).map((t) => <span key={t} className="chip text-[10.5px]">{traitIcon(t)}{t}</span>)}</div>
+            <div className="mt-4">
+              <PawRating value={done?.mine || pet.my_rating || 0} onRate={rate} disabled={busy || !!done} />
+              <p data-testid="country-pet-score" className="text-center text-[13px] font-black mt-2 min-h-[20px]">
+                {done ? `avg ${done.avg} from ${done.ratings} ratings` : pet.avg ? `${pet.ratings} ratings so far` : "be the first to rate"}
+              </p>
+            </div>
+            <div className="flex gap-2 mt-3">
+              <button data-testid="btn-send-paw" onClick={paw} className="btn btn-lime flex-1 text-sm"><Paw size={16} />send a paw</button>
+              <button data-testid="btn-skip-pet" onClick={() => setI((x) => x + 1)} className="btn btn-paper flex-1 text-sm">next pet</button>
+            </div>
+          </motion.div>
+        </AnimatePresence>
+      )}
+    </div>
+  );
+};
+
+const ShareCountry = ({ row, snap, onClose }) => {
+  const [ratio, setRatio] = useState("916");
+  const node = useRef(null);
+  const name = row.name;
+  const dl = async () => {
+    try { const url = await toPng(node.current, { pixelRatio: 2, cacheBust: true, skipFonts: true }); const a = document.createElement("a"); a.href = url; a.download = `sniffr-${row.cc}-${ratio}.png`; a.click(); ev("card_downloaded", "country"); }
+    catch { toast.error("couldn't make the image. try again."); }
+  };
+  return (
+    <Modal open onClose={onClose} title="share cutest country card" testId="country-share-modal" variant="center" className="p-5">
+      <div className="flex gap-2 justify-center mb-3">{[["916", "9:16"], ["11", "1:1"]].map(([k, l]) => <button key={k} data-testid={`country-share-ratio-${k}`} onClick={() => setRatio(k)} className={`pill min-h-[40px] ${ratio === k ? "pill-on" : ""}`}>{l}</button>)}</div>
+      <div className="flex justify-center">
+        <div ref={node} data-testid="country-share-card" className={`force-light relative overflow-hidden rounded-[26px] bg-[#FFF8F0] p-5 flex flex-col items-center text-center ${ratio === "916" ? "w-[270px] h-[480px]" : "w-[320px] h-[320px]"}`}>
+          <WordmarkText className="text-[26px]" />
+          <p className="f-display text-[24px] leading-tight mt-2">{name} has the cutest pets on sniffr</p>
+          {snap && <img src={snap} alt="" className={`rounded-full ${ratio === "916" ? "w-[180px] h-[180px] mt-3" : "w-[110px] h-[110px] mt-1"} object-cover`} />}
+          <div className="flex -space-x-4 mt-2">{(row.top || []).map((p, k) => <Sticker key={p.id} pet={p} size={ratio === "916" ? 86 : 70} rotate={[-8, 4, 10][k]} bounce={false} />)}</div>
+          <p className="text-[12px] font-black mt-auto">cutest score {row.score} · made with emergent</p>
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-2 mt-4">
+        <button data-testid="btn-country-share-download" onClick={dl} className="btn btn-red text-sm">download</button>
+        <a data-testid="country-share-emergent-link" href={EMERGENT_URL} target="_blank" rel="noopener noreferrer" onClick={() => ev("emergent_clicked")} className="btn btn-paper text-sm">made with emergent ↗</a>
+      </div>
+    </Modal>
+  );
+};
+
+const Leaderboard = ({ data, names, onShare, onPet }) => (
+  <section data-testid="cutest-country-leaderboard" className="px-5 py-5">
+    <h2 className="f-display text-[28px]">cutest countries</h2>
+    <p className="text-[12px] font-bold text-[var(--muted)]">by average paw rating · min 20 ratings</p>
+    {!data ? <div className="py-8 flex justify-center"><PawSpinner /></div> : (
+      <>
+        <ol className="mt-3 flex flex-col gap-2">
+          {data.countries.map((c, k) => (
+            <li key={c.cc} data-testid={`leader-row-${c.cc}`} className="flex items-center gap-3 rounded-[22px] bg-[var(--card)] shadow-soft px-3 py-2">
+              <span className="f-display text-[22px] w-6 text-center">{k + 1}</span>
+              <div className="flex -space-x-3 shrink-0">{c.top.map((p, j) => <Sticker key={p.id} pet={p} size={40} rotate={[-6, 3, 8][j]} bounce={false} />)}</div>
+              <div className="min-w-0 flex-1"><div className="text-[14px] font-black truncate">{names[c.cc] || c.cc}</div><div className="text-[11.5px] font-bold text-[var(--muted)]">{c.score} paws · {c.ratings} ratings</div></div>
+              <button data-testid={`leader-share-${c.cc}`} aria-label={`share ${names[c.cc] || c.cc} card`} onClick={() => onShare({ ...c, name: names[c.cc] || c.cc })} className="min-tap rounded-full flex items-center justify-center hover:bg-[var(--desk)]"><Share2 size={17} /></button>
+            </li>
+          ))}
+        </ol>
+        {data.pet_of_week && (
+          <button data-testid="pet-of-week" onClick={() => onPet(data.pet_of_week.country)} className="mt-5 w-full text-left rounded-[24px] bg-[var(--butter)] p-4 flex items-center gap-3">
+            <Sticker pet={data.pet_of_week} size={70} rotate={-5} bounce={false} />
+            <div><div className="text-[11px] font-black">most-rated pet in the world this week</div><div className="f-display text-[22px]">{data.pet_of_week.name}</div><div className="text-[12px] font-bold">{names[data.pet_of_week.country] || data.pet_of_week.country} · {data.pet_of_week.avg} paws</div></div>
+          </button>
+        )}
+      </>
+    )}
+  </section>
+);
+
+export default function World() {
+  const w = useWidth();
+  const desk = w >= 1024;
+  const globeRef = useRef(null);
+  const [stats, setStats] = useState(null);
+  const [board, setBoard] = useState(null);
+  const [names, setNames] = useState({});
+  const [country, setCountry] = useState(null);
+  const [share, setShare] = useState(null);
+  const [snap, setSnap] = useState(null);
+  useEffect(() => {
+    http.get("/world/countries").then((r) => setStats(r.data)).catch(() => setStats([]));
+    http.get("/world/leaderboard").then((r) => setBoard(r.data)).catch(() => setBoard({ countries: [] }));
+    fetch("/data/countries-110m.geojson").then((r) => r.json()).then((d) => setNames(Object.fromEntries(d.features.map((f) => [ccOf(f), f.properties.NAME]))));
+  }, []);
+  const pick = (f, c) => {
+    const g = globeRef.current;
+    if (g) { g.controls().autoRotate = false; g.pointOfView({ lat: c.lat, lng: c.lng, altitude: 1.5 }, 900); }
+    setTimeout(() => setCountry({ cc: ccOf(f), name: f.properties.NAME }), desk ? 300 : 700);
+  };
+  useEffect(() => {
+    if (!desk || !country) return undefined;
+    const on = (e) => { if (e.key === "Escape" && !document.querySelector('[role="dialog"]')) setCountry(null); };
+    window.addEventListener("keydown", on);
+    return () => window.removeEventListener("keydown", on);
+  }, [desk, country]);
+  const pickCc = (cc) => setCountry({ cc, name: names[cc] || cc });
+  const openShare = (row) => { try { setSnap(globeRef.current?.renderer().domElement.toDataURL("image/png")); } catch { setSnap(null); } setShare(row); };
+  const gw = desk ? Math.max(400, w - 480) : w;
+  const gh = desk ? window.innerHeight - 40 : Math.round(window.innerHeight * 0.55);
+  const panel = country && <CountryPanel country={country} onClose={() => setCountry(null)} />;
+  return (
+    <Frame wide={desk} nav={!desk}>
+      <div data-testid="world-page" className={desk ? "h-full grid grid-cols-[minmax(0,1fr)_440px] gap-4 p-4" : "flex flex-col"}>
+        <div className="relative min-h-0">
+          <div className="absolute left-4 top-3 z-[2] pointer-events-none"><h1 className="f-display text-[34px] md:text-[44px]">explore the world</h1><p className="text-[12.5px] font-bold text-[var(--muted)]">drag to spin · tap a country · arrow keys + enter</p></div>
+          <WorldGlobe stats={stats} onPick={pick} selected={country?.cc} globeRef={globeRef} width={gw} height={gh} />
+        </div>
+        {desk ? (
+          <aside data-testid="world-side-panel" className="card-paper overflow-y-auto hide-scroll min-h-0">
+            <AnimatePresence mode="wait">{country ? <motion.div key={country.cc} initial={{ x: 40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: 40, opacity: 0 }}>{panel}</motion.div>
+              : <motion.div key="board" initial={{ opacity: 0 }} animate={{ opacity: 1 }}><Leaderboard data={board} names={names} onShare={openShare} onPet={pickCc} /></motion.div>}</AnimatePresence>
+          </aside>
+        ) : (
+          <>
+            <Leaderboard data={board} names={names} onShare={openShare} onPet={pickCc} />
+            <Modal open={!!country} onClose={() => setCountry(null)} title={country ? `pets of ${country.name}` : ""} testId="country-sheet" variant="sheet">{panel}</Modal>
+          </>
+        )}
+      </div>
+      {share && <ShareCountry row={share} snap={snap} onClose={() => setShare(null)} />}
+    </Frame>
+  );
+}

@@ -234,3 +234,9 @@ body {
 .star-field { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
 .place-pin.pet_spot { background: #CFE8FF; }
 .place-pin { animation: stickerBounce .6s cubic-bezier(.34,1.7,.5,1) both; }
+.globe-pin { width: 38px; height: 38px; border-radius: 50%; background: #FFE9A8; border: 3px solid #fff; box-shadow: 0 4px 10px rgba(59,42,37,.25); position: relative; cursor: pointer; pointer-events: auto; padding: 0; animation: stickerBounce .6s cubic-bezier(.34,1.7,.5,1) both; margin: -19px 0 0 -19px; }
+.globe-pin img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.globe-pin img.cut { object-fit: contain; border-radius: 0; }
+.globe-pin span { position: absolute; right: -6px; top: -6px; min-width: 18px; height: 18px; border-radius: 9px; background: #FF8A73; color: #2A1F1C; font: 900 10px Nunito, sans-serif; display: flex; align-items: center; justify-content: center; padding: 0 4px; }
+.globe-tip { background: var(--card); color: var(--ink); font: 800 13px Nunito, sans-serif; padding: 6px 12px; border-radius: 999px; box-shadow: var(--soft); }
+.scene-tile-hidden { display: none; }

@@ -1,0 +1,35 @@
+{
+  "summary": "Re-test of the 3 Phase 1 fixes. BACKEND: full suite run 1 = 64/65 (test_sniffr_v3_chat::TestUpload::test_pet_upload_and_cutout failed because the fal/objstore integration returned 503; it passed alone on retry, so it is flaky and not related to parks). Run 2 = 65/65 green. No test hits live Overpass/Nominatim (conftest seeds the ocean cell). New tests/test_phase1_overpass_rotation.py, 8/8 passing, run in-process with no network. They check: TTL is 7 days and FAIL_TTL is 10 min; the endpoint order de->kumi->private.coffee(->mail.ru); a failing mirror (including 200 OK with an HTML body) is skipped with a 6s timeout and the last working mirror is remembered and tried first next time; when every mirror fails it raises ParksDown after 6 tries with timeouts [6,6,6,6,20,20]; /api/places and /api/parks return failed:true / pending:true; a café failure is cached with about 10 min left; a full success is fresh for 7 days; a stale cache is served when Overpass is down. Live: playdate-spots returns {spots:[],failed:true} in about 3s while the mirrors are down. kumi and private.coffee answer 200 with an HTML 'open64 osm3s_osm_base' runtime error, de refuses connections and mail.ru returns 504. Prewarm runs: by 16:34 the city cells in park_cache were filling in (Mumbai, Delhi, Hyderabad, Pune, NY, LA, Rome, Paris parks), and many cells fail while the mirrors are down. 'prewarm done' had not been logged yet. No pets have loc, so there are no pet cells right now. FRONTEND (1440 desktop, 390 mobile, light and dark), all checks PASS: map-places-loading 'sniffing out parks…' shows with the paw spinner while pending and re-polls after 8s. When data arrives, 19 .place-pin appear live with the stickerBounce animation, without reopening the map. map-places-failed 'parks are napping. try again in a bit' plus map-places-retry show while 41 pet bubbles stay on the map, and retry loads the pins. Near-you parks-failed plus parks-retry work, and pending shows the spinner and re-polls, then 3 parks show. Playdate sheet: the failed text plus playdate-retry show, pending shows 'still sniffing…' and auto-retries after 8s. Regression OK: location card (typed Milan), mobile map with 22 pins, dark map loader contrast (cream on dark), deck works after map and cards toggle.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "parks.prewarm", "issue": "Runs only once at startup. Cells that fail because the mirrors are down (most of them right now: Paris places, Berlin, Munich, Istanbul, Kolkata...) and café-failed places docs (10 min TTL) are never prewarmed again until the next restart. Pet cells are only collected at startup, so pets created later are not prewarmed. Suggest looping prewarm periodically (e.g. every 1-3h, skipping fresh)."},
+      {"endpoint": "/api/places, /api/parks, playdate-spots", "issue": "No in-flight dedupe: every poll (frontend re-polls every 8s while pending) starts a new nearby_places/nearby_parks task for the same cell, so a slow cell gets several parallel Overpass queries and can hit mirror rate limits. Suggest a per-key dict of in-flight tasks."},
+      {"endpoint": "parks.nearby_places", "issue": "When the parks query succeeds but the café query fails, the doc is overwritten without cafés, even if an older (expired) doc had cafés. It could keep the previous café entries."},
+      {"endpoint": "tests/test_sniffr_v3_chat.py::TestUpload::test_pet_upload_and_cutout", "issue": "Flaky (1 of 3 runs failed) because the external fal/objstore returned 503. This is not a parks issue, but it makes the 'all green' result depend on an outside service."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Map view (desktop)", "issues": ["The map-places-loading/failed pill sits in the top-right corner and partly covers the top pet bubble and the north edge of the map. This is cosmetic only."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_phase1_overpass_rotation.py", "/app/test_reports/pytest/pytest_results.xml"],
+  "action_items": [
+    "Optional: make prewarm periodic so cells that failed during outages, café-failed docs and new pet cells get warmed again",
+    "Optional: dedupe in-flight Overpass tasks per cache key so pending polls don't multiply requests"
+  ],
+  "critical_code_review_comments": [
+    "parks.py: UA is defined after overpass_post, which works because it is resolved at call time. Move it near the top for readability.",
+    "parks.py places(): if a shielded task fails after the 35s pending timeout, asyncio logs 'Task exception was never retrieved'. Add a done-callback that consumes the exception.",
+    "MapView: after 8 pending polls (about 64s or more) it switches to failed, which is correct. The places effect does not depend on f.radius, which is fine."
+  ],
+  "updated_files": ["/app/backend/tests/test_phase1_overpass_rotation.py"],
+  "success_rate": {"backend": "100% (65/65 second run, plus 8/8 new rotation tests; first run 64/65 because of the flaky external cutout test)", "frontend": "100%"},
+  "seed_data_creation": "None. The new rotation tests create park_cache keys -47.37,-123.41 / places:-47.37,-123.41 / places:-47.71,-123.83 and delete them by key after each test.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run the suite with: cd /app/backend && python -m pytest tests/ -q (pytest.ini uses xdist). The live Overpass mirrors are broken from this pod (kumi and private.coffee return 200 with an HTML osm3s error, de refuses, mail.ru 504), so use playwright route interception of /api/places, /api/parks and /playdate-spots for the UI states. The London (51.51,-0.13) and Milan places caches are fresh. Alice chat: sign in via clerk_token.py ticket, then /chat/<tests/.mid>, then the 'plan a playdate' chip."
+}

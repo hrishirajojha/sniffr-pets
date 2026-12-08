@@ -1,0 +1,180 @@
+import random
+from datetime import datetime, timedelta, timezone
+from typing import Optional
+
+from fastapi import APIRouter, HTTPException, Query
+from pydantic import BaseModel, Field
+from pymongo import ASCENDING
+
+from core import db, logger
+
+router = APIRouter(prefix="/api/world")
+DAILY_LIMIT = 200
+MIN_RATINGS = 20
+COUNTRIES = {
+    "IN": ("India", "Mumbai", 19.08, 72.88, ["Bruno", "Laddoo", "Kaju", "Chikoo", "Simba", "Pepper", "Golu", "Mishti", "Tiger", "Jalebi"]),
+    "US": ("United States", "New York", 40.71, -74.01, ["Biscuit", "Maple", "Rocket", "Peanut", "Bagel", "Hazel", "Tater", "Pumpkin", "Moose"]),
+    "GB": ("United Kingdom", "London", 51.51, -0.13, ["Crumpet", "Earl", "Marmite", "Pickles", "Wellington", "Scone", "Duchess", "Pip", "Banger"]),
+    "IT": ("Italy", "Rome", 41.90, 12.50, ["Gelato", "Pesto", "Luna", "Bruno", "Tortellini", "Nina", "Espresso", "Bella", "Gnocchi", "Pippo"]),
+    "FR": ("France", "Paris", 48.86, 2.35, ["Croissant", "Brioche", "Lulu", "Camembert", "Fifi", "Macaron", "Coco", "Baguette", "Mimi"]),
+    "DE": ("Germany", "Berlin", 52.52, 13.40, ["Pretzel", "Strudel", "Bruno", "Lotte", "Wurst", "Hansi", "Kiki", "Bratwurst", "Emma"]),
+    "TR": ("Turkey", "Istanbul", 41.01, 28.98, ["Simit", "Lokum", "Pamuk", "Boncuk", "Tarçın", "Duman", "Fıstık", "Karamel", "Zeytin"]),
+    "ID": ("Indonesia", "Jakarta", -6.21, 106.85, ["Mochi", "Kopi", "Nasi", "Bakso", "Kiki", "Sambal", "Tempe", "Milo", "Rendang", "Bunga"]),
+}
+PUB = {"_id": 0, "owner_device": 0, "loc": 0, "area": 0, "distance": 0, "near": 0, "prompts": 0}
+
+
+def now():
+    return datetime.now(timezone.utc)
+
+
+async def seed_world():
+    if await db.pets.count_documents({"country_pet": True}) >= 70:
+        return
+    src = await db.pets.find({"is_seed": True, "cutout": True, "country_pet": {"$ne": True}}, {"_id": 0}).to_list(100)
+    if not src:
+        return
+    for ci, (cc, (_, city, lat, lon, names)) in enumerate(COUNTRIES.items()):
+        for i, name in enumerate(names):
+            s = src[(ci * 5 + i) % len(src)]
+            rnd = random.Random(f"{cc}{i}")
+            n = rnd.randint(3, 9)
+            avg = rnd.uniform(3.4, 4.95)
+            doc = {"id": f"w{cc.lower()}{i:02d}", "name": name, "species": s["species"], "breed": s.get("breed", ""), "age": rnd.randint(1, 12),
+                   "traits": s.get("traits", []), "looking_for": s.get("looking_for", "playdate"), "bio": s.get("bio", ""), "photo_url": s["photo_url"],
+                   "cutout": True, "is_seed": True, "country_pet": True, "country": cc, "loc": {"lat": lat, "lon": lon}, "owner_name": "a demo human",
+                   "sniffs": 0, "super_treats": 0, "matches": 0, "seed_weekly": 0, "rating_sum": round(avg * n, 2), "rating_w": n, "rating_n": n,
+                   "created_at": now().isoformat()}
+            await db.pets.update_one({"id": doc["id"]}, {"$setOnInsert": doc}, upsert=True)
+    await db.ratings.create_index([("device_id", ASCENDING), ("pet_id", ASCENDING)], unique=True)
+    logger.info("world demo pets seeded")
+
+
+def avg(p):
+    return round(p["rating_sum"] / p["rating_w"], 2) if p.get("rating_w") else None
+
+
+def pet_out(p):
+    return {**{k: v for k, v in p.items() if k not in ("rating_sum", "rating_w")}, "avg": avg(p), "ratings": p.get("rating_n", 0), "demo": p.get("is_seed", False)}
+
+
+def country_q(cc=None):
+    q = {"country": {"$exists": True, "$ne": None}, "hidden": {"$ne": True}}
+    if cc:
+        q["country"] = cc
+    return q
+
+
+@router.get("/countries")
+async def countries():
+    agg = await db.pets.aggregate([{"$match": country_q()}, {"$group": {"_id": "$country", "pets": {"$sum": 1}, "s": {"$sum": {"$ifNull": ["$rating_sum", 0]}},
+                                                                       "w": {"$sum": {"$ifNull": ["$rating_w", 0]}}, "n": {"$sum": {"$ifNull": ["$rating_n", 0]}},
+                                                                       "top": {"$first": "$id"}}}]).to_list(300)
+    out = []
+    for a in agg:
+        top = await db.pets.find(country_q(a["_id"]), {"_id": 0, "id": 1, "name": 1, "photo_url": 1, "cutout": 1, "species": 1}).sort("rating_n", -1).to_list(1)
+        out.append({"cc": a["_id"], "pets": a["pets"], "ratings": a["n"], "score": round(a["s"] / a["w"], 1) if a["w"] else None, "pin": top[0] if top else None})
+    return out
+
+
+@router.get("/country/{cc}")
+async def country_pets(cc: str, device_id: str = Query(..., min_length=8, max_length=64)):
+    cc = cc.upper()[:2]
+    pets = await db.pets.find({**country_q(cc), "owner_device": {"$ne": device_id}}, PUB).to_list(60)
+    mine = {r["pet_id"]: r["paws"] for r in await db.ratings.find({"device_id": device_id, "pet_id": {"$in": [p["id"] for p in pets]}}, {"_id": 0}).to_list(100)}
+    pets.sort(key=lambda p: (p["id"] in mine, random.random()))
+    return [{**pet_out(p), "my_rating": mine.get(p["id"])} for p in pets]
+
+
+class RateIn(BaseModel):
+    device_id: str = Field(min_length=8, max_length=64)
+    pet_id: str = Field(min_length=1, max_length=40)
+    paws: int = Field(ge=1, le=5)
+
+
+async def device_age_h(device_id):
+    d = await db.devices.find_one({"id": device_id}, {"_id": 0})
+    if not d:
+        await db.devices.insert_one({"id": device_id, "first_seen": now().isoformat()})
+        return 0
+    return (now() - datetime.fromisoformat(d["first_seen"])).total_seconds() / 3600
+
+
+@router.post("/rate")
+async def rate(body: RateIn):
+    p = await db.pets.find_one({"id": body.pet_id, **country_q()}, {"_id": 0, "id": 1, "owner_device": 1})
+    if not p:
+        raise HTTPException(404, "pet not found")
+    if p.get("owner_device") == body.device_id:
+        raise HTTPException(400, "no rating your own pet. we know they're a 5.")
+    day = now().strftime("%Y-%m-%d")
+    if await db.ratings.count_documents({"device_id": body.device_id, "day": day}) >= DAILY_LIMIT:
+        raise HTTPException(429, "200 ratings today. your paws need a rest.")
+    has_pet = await db.pets.count_documents({"owner_device": body.device_id}) > 0
+    w = 1.0 if has_pet or await device_age_h(body.device_id) >= 24 else 0.4
+    try:
+        await db.ratings.insert_one({"device_id": body.device_id, "pet_id": body.pet_id, "paws": body.paws, "w": w, "day": day, "at": now().isoformat()})
+    except Exception:
+        raise HTTPException(409, "you already rated this pet")
+    await db.pets.update_one({"id": body.pet_id}, {"$inc": {"rating_sum": body.paws * w, "rating_w": w, "rating_n": 1}})
+    q = await db.pets.find_one({"id": body.pet_id}, {"_id": 0, "rating_sum": 1, "rating_w": 1, "rating_n": 1})
+    return {"avg": avg(q), "ratings": q.get("rating_n", 0), "weight": w}
+
+
+class PawIn(BaseModel):
+    device_id: str = Field(min_length=8, max_length=64)
+    pet_id: str = Field(min_length=1, max_length=40)
+    from_country: Optional[str] = Field(None, max_length=3)
+
+
+@router.post("/paw")
+async def send_paw(body: PawIn):
+    p = await db.pets.find_one({"id": body.pet_id, **country_q()}, {"_id": 0, "id": 1, "name": 1, "owner_device": 1, "is_seed": 1})
+    if not p:
+        raise HTTPException(404, "pet not found")
+    day = now().strftime("%Y-%m-%d")
+    if await db.paws.find_one({"device_id": body.device_id, "pet_id": body.pet_id, "day": day}):
+        raise HTTPException(429, "one paw per pet per day")
+    await db.paws.insert_one({"device_id": body.device_id, "pet_id": body.pet_id, "owner_device": p.get("owner_device"), "pet_name": p["name"],
+                              "from_country": (body.from_country or "").upper() or None, "day": day, "at": now().isoformat(), "read": False})
+    if p.get("owner_device") and not p.get("is_seed"):
+        await email_owner(p)
+    return {"ok": True}
+
+
+async def email_owner(p):
+    try:
+        from emailer import send_email
+        u = await db.users.find_one({"owner_id": p["owner_device"], "email": {"$exists": True}}, {"_id": 0, "email": 1})
+        if u and u.get("email"):
+            await send_email(to=u["email"], subject=f"someone sent {p['name']} a paw on sniffr",
+                             html=f"<p>a pet lover abroad just cheered for <b>{p['name']}</b> on sniffr's world globe. open sniffr to see who.</p>")
+    except Exception as e:
+        logger.warning("paw email failed: %s", e)
+
+
+@router.get("/notifications")
+async def notifications(device_id: str = Query(..., min_length=8, max_length=64)):
+    items = await db.paws.find({"owner_device": device_id, "read": False}, {"_id": 0, "pet_name": 1, "from_country": 1, "at": 1}).to_list(20)
+    await db.paws.update_many({"owner_device": device_id, "read": False}, {"$set": {"read": True}})
+    return items
+
+
+@router.get("/leaderboard")
+async def leaderboard():
+    rows = [c for c in await countries() if c["ratings"] >= MIN_RATINGS and c["score"] is not None]
+    rows.sort(key=lambda c: -c["score"])
+    for c in rows[:10]:
+        top = await db.pets.find({**country_q(c["cc"]), "rating_w": {"$gt": 0}}, {"_id": 0, "id": 1, "name": 1, "photo_url": 1, "cutout": 1, "rating_sum": 1, "rating_w": 1}).to_list(60)
+        top.sort(key=lambda p: -(p["rating_sum"] / p["rating_w"]))
+        c["top"] = [{"id": p["id"], "name": p["name"], "photo_url": p["photo_url"], "cutout": p.get("cutout", False)} for p in top[:3]]
+    since = (now() - timedelta(days=7)).isoformat()
+    agg = await db.ratings.aggregate([{"$match": {"at": {"$gte": since}}}, {"$group": {"_id": "$pet_id", "n": {"$sum": 1}}}, {"$sort": {"n": -1}}, {"$limit": 1}]).to_list(1)
+    star = None
+    if agg:
+        p = await db.pets.find_one({"id": agg[0]["_id"]}, PUB)
+        star = {**pet_out(p), "week_ratings": agg[0]["n"]} if p else None
+    else:
+        p = (await db.pets.find(country_q(), PUB).sort("rating_n", -1).to_list(1) or [None])[0]
+        star = {**pet_out(p), "week_ratings": 0} if p else None
+    return {"countries": rows[:10], "pet_of_week": star}

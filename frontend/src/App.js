@@ -15,6 +15,7 @@ const Inbox = lazy(() => import("./pages/Inbox"));
 const Report = lazy(() => import("./pages/Report"));
 const PetPage = lazy(() => import("./pages/PetPage"));
 const Top = lazy(() => import("./pages/Top"));
+const World = lazy(() => import("./pages/World"));
 const Chat = lazy(() => import("./pages/Thread"));
 const Admin = lazy(() => import("./pages/Admin"));
 
@@ -59,6 +60,7 @@ function App() {
             <Route path="/chat/:id" element={<Chat />} />
             <Route path="/pet/:id" element={<PetPage />} />
             <Route path="/top" element={<Top />} />
+            <Route path="/world" element={<World />} />
             <Route path="/admin" element={<Admin />} />
             <Route path="/sign-in/*" element={<AuthPage mode="in" />} />
             <Route path="/sign-up/*" element={<AuthPage mode="up" />} />
