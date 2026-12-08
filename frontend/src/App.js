@@ -1,30 +1,72 @@
 import "@/App.css";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { lazy, Suspense, useEffect } from "react";
+import { BrowserRouter, Routes, Route, useSearchParams } from "react-router-dom";
 import { Toaster } from "sonner";
+import { SignIn, SignUp } from "@clerk/react";
+import ClerkAuthProvider from "./components/auth/ClerkAuthProvider";
+import { SessionSync } from "./lib/session";
+import { http, deviceId, isDemo, setActivePet, getActivePet } from "./lib/api";
+import Frame from "./components/Frame";
 import Landing from "./pages/Landing";
 import Swipe from "./pages/Swipe";
-import Create from "./pages/Create";
-import Matches from "./pages/Matches";
-import Report from "./pages/Report";
-import PetPage from "./pages/PetPage";
-import Top from "./pages/Top";
-import Chat from "./pages/Chat";
+
+const Create = lazy(() => import("./pages/Create"));
+const Inbox = lazy(() => import("./pages/Inbox"));
+const Report = lazy(() => import("./pages/Report"));
+const PetPage = lazy(() => import("./pages/PetPage"));
+const Top = lazy(() => import("./pages/Top"));
+const Chat = lazy(() => import("./pages/Thread"));
+const Admin = lazy(() => import("./pages/Admin"));
+
+const AuthPage = ({ mode }) => {
+  const [q] = useSearchParams();
+  const next = q.get("next") || "/inbox";
+  return (
+    <Frame nav={false}>
+      <div data-testid="auth-page" className="min-h-full flex flex-col items-center justify-center px-2 py-6">
+        <p className="f-marker text-2xl text-center mb-4 -rotate-2 px-6">save your pet, matches & chats on every device</p>
+        {mode === "in" ? <SignIn routing="path" path="/sign-in" signUpUrl="/sign-up" withSignUp fallbackRedirectUrl={next} />
+          : <SignUp routing="path" path="/sign-up" signInUrl="/sign-in" fallbackRedirectUrl={next} />}
+      </div>
+    </Frame>
+  );
+};
+
+const DemoBoot = () => {
+  useEffect(() => {
+    if (!isDemo() || getActivePet()) return;
+    http.post("/demo/setup", { device_id: deviceId() }).then(({ data: p }) => setActivePet({ id: p.id, name: p.name, photo_url: p.photo_url, cutout: p.cutout })).catch(() => {});
+  }, []);
+  return null;
+};
+
+const Wait = () => <Frame><div className="h-full" /></Frame>;
 
 function App() {
   return (
     <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<Landing />} />
-        <Route path="/swipe" element={<Swipe />} />
-        <Route path="/create" element={<Create />} />
-        <Route path="/matches" element={<Matches />} />
-        <Route path="/match/:id" element={<Report />} />
-        <Route path="/match/:id/chat" element={<Chat />} />
-        <Route path="/pet/:id" element={<PetPage />} />
-        <Route path="/top" element={<Top />} />
-        <Route path="*" element={<Landing />} />
-      </Routes>
-      <Toaster position="top-center" offset={{ top: 34 }} mobileOffset={{ top: 34 }} toastOptions={{ style: { fontFamily: "Cabinet Grotesk, sans-serif", fontWeight: 700, border: "2px solid #1B1A17", borderRadius: 14, boxShadow: "3px 3px 0 #1B1A17" } }} />
+      <ClerkAuthProvider>
+        <SessionSync />
+        <DemoBoot />
+        <Suspense fallback={<Wait />}>
+          <Routes>
+            <Route path="/" element={<Landing />} />
+            <Route path="/swipe" element={<Swipe />} />
+            <Route path="/create" element={<Create />} />
+            <Route path="/inbox" element={<Inbox />} />
+            <Route path="/matches" element={<Inbox />} />
+            <Route path="/match/:id" element={<Report />} />
+            <Route path="/chat/:id" element={<Chat />} />
+            <Route path="/pet/:id" element={<PetPage />} />
+            <Route path="/top" element={<Top />} />
+            <Route path="/admin" element={<Admin />} />
+            <Route path="/sign-in/*" element={<AuthPage mode="in" />} />
+            <Route path="/sign-up/*" element={<AuthPage mode="up" />} />
+            <Route path="*" element={<Landing />} />
+          </Routes>
+        </Suspense>
+      </ClerkAuthProvider>
+      <Toaster position="top-center" offset={{ top: 34 }} mobileOffset={{ top: 34 }} toastOptions={{ style: { fontFamily: "Bricolage Grotesque, sans-serif", fontWeight: 700, border: "2px solid #1A1714", borderRadius: 14, boxShadow: "3px 3px 0 #1A1714", background: "#FFFDF6" } }} />
     </BrowserRouter>
   );
 }

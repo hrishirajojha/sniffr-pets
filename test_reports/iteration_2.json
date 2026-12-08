@@ -1,0 +1,40 @@
+{
+  "summary": "Iteration 2 tested instant stickers, Bhalu mode, match chat, the polish items and a short regression. Backend: the new pytest file (tests/test_sniffr_iter2.py) passed 10 of 10. Frontend: all requested flows passed at 390x844. 1) Instant stickers: the upload returns in about 0.8s with the rounded .jpg sticker and the 'cutting…' badge, and the save button is enabled straight away. A pet saved before the cutout finishes gets the cutout photo_url (/api/files/sniffr/cutouts/*.png) and cutout=true about 12s later. On the create page the preview swaps to the .png by itself. 2) Bhalu mode: the API returns exactly the 12 desi pets, pack=xyz gets 422, the setting persists after reload (sniffr_bhalu=1) and the note is shown. Matches in Bhalu mode had Indian first dates ('society park bench, 6am, chai tapri nearby'); 'everyone' mode had a normal date. 3) Match chat: btn-open-chat opens /match/:id/chat with chat-empty first. The typing indicator shows and the button is disabled while it runs. Lines alternate: 'me' bubbles on the right in red, 'them' on the left in white. 'next round' adds 4 more lines (8 total, '2 of 6 rounds'), and the chat persists after reload. A non-owner gets 403, a concurrent call gets 409, a bad vibe gets 422, and a match with 24 lines gets 400. In desi mode the lines use Hinglish and local details (tapri, parle-g, kirana). 4) Polish: pet-share-link keeps the real case (QhLQWWvF, text-transform none). 'mystery guest' appears on the match overlay, the report title and the share card. btn-swipe-sniff on /pet/desi05 and /pet/seed10 sits fully above the bottom nav with no scroll (bottom edge at 654-671px, nav at 740px). vibe-coded-toast appeared on the 3rd match, fully visible at y=43. 5) Regression: landing -> swipe -> treat -> report -> share card -> download (sniffr-gerald-story.png) worked. The report score stayed the same after reload.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/upload (background run_cutout)", "issue": "The cutout runs as an in-process asyncio task. If the backend restarts (hot reload or deploy) while it runs, the upload stays status='processing' forever and the pet keeps the .jpg. Nothing marks or retries these stale uploads (for example, mark 'failed' after N minutes or retry them on startup)."},
+      {"endpoint": "POST /api/matches/{id}/chat", "issue": "The 'chatting' lock has no expiry. If the process dies during the LLM call, every later chat call for that match returns 409 forever. Store a timestamp and treat a lock older than about 60s as free. The report 'generating' lock has the same risk."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Sticker placeholder (MatchScreen, Report, Chat, ShareCard)", "issue": "The guest sticker placeholder says 'mystery pet', but the name text everywhere says 'mystery guest'. The brief asks for 'mystery guest' everywhere. In the 34px chat avatar the 'mystery pet' text is also cramped and spills past the sticker.", "selector": "components/Sticker.jsx line 17", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [
+      {"flow": "Owner pet page after the background cutout", "issue": "OwnerView loads the pet once. If the pet was saved before the cutout finished, the owner page keeps showing the .jpg until a manual reload. Polling or refetching once would fix this.", "affected_selectors": ["owner-pet-view"]}
+    ],
+    "design_issues": [
+      {"screen": "vibe-coded-toast", "issues": ["The Toaster's global toastOptions.style (2px border, radius 14, box-shadow) is also applied to the toast.custom wrapper. This draws an empty dark rounded rectangle behind the tilted sticker card (visible on the match overlay). Pass { unstyled: true } or override the style or className in toast.custom."]},
+      {"screen": "Create photo", "issues": ["The transparent cutout sticker slightly overflows the 150px dashed box. Cosmetic only."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_sniffr_iter2.py", "/app/backend/tests/test_sniffr_api.py", "/app/test_reports/pytest/pytest_iter2.xml"],
+  "action_items": [
+    "Change the Sticker placeholder label from 'mystery pet' to 'mystery guest', or hide the label at small sizes such as the 34px chat avatar",
+    "Fix the extra bordered box behind vibe-coded-toast (toast.custom with unstyled: true)",
+    "Add expiry or recovery for stale upload 'processing', the chat 'chatting' lock and the report 'generating' lock",
+    "Optional: refresh the owner pet page photo once the cutout finishes"
+  ],
+  "critical_code_review_comments": [
+    "server.py: BG_TASKS cutouts are lost on restart and no recovery path exists",
+    "server.py chat(): the 24-line cap is checked before the lock is taken. It is effectively safe because the lock serialises calls, but re-check the length inside the lock or use an atomic $push with $slice",
+    "Create.jsx: polling stops after 45 tries (about 90s) and the UI then silently falls back to the rounded sticker. That is acceptable, but the user is not told"
+  ],
+  "updated_files": ["/app/backend/tests/test_sniffr_iter2.py"],
+  "success_rate": {"backend": "100% (10/10)", "frontend": "100% of requested flows (2 minor design issues)"},
+  "seed_data_creation": "None. Test pets and matches (TEST_ names, TEST devices) were deleted by id. Side effect: super_treats and matches counters on some seed pets (desi01-04, Mithu, Bunty, Rani, Gerald) went up because of test treat swipes.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: cd /app/backend && REACT_APP_BACKEND_URL=<url> pytest tests/test_sniffr_iter2.py. It needs /tmp/dog.jpg, makes 2 LLM calls (1 chat, 1 desi report) and uses pymongo to set up the 24-line cap test and to clean up. Writing files under backend/tests hot-reloads the backend and kills any in-flight cutout, so wait about 5s after editing before running. This iteration used about 8 LLM calls: 2 report, 3 chat, 1 ai/profile in the UI, and 2 in pytest."
+}

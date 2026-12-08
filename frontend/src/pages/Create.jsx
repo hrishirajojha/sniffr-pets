@@ -1,3 +1,4 @@
+import { motion, AnimatePresence } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -25,8 +26,16 @@ const PhotoPicker = ({ photo, onFile, name }) => {
       <button type="button" data-testid="creator-photo-upload" onClick={() => ref.current.click()}
         className="relative w-[150px] h-[150px] shrink-0 rounded-[28px] border-[2.5px] border-dashed border-[var(--ink)] bg-white flex items-center justify-center transition-transform hover:-rotate-2">
         {photo ? (
-          <div data-testid="creator-sticker-preview" className={photo.uploading ? "opacity-60" : ""}>
-            <Sticker key={photo.url || photo.local} pet={{ name, photo_url: photo.url || photo.local, cutout: !!photo.cutout }} size={136} rotate={-4} />
+          <div data-testid="creator-sticker-preview" className={`relative ${photo.uploading ? "opacity-60" : ""}`}>
+            <AnimatePresence mode="popLayout">
+              <motion.div key={photo.cutout ? "cut" : "crop"} style={{ transformOrigin: "100% 0%" }}
+                initial={photo.cutout ? { scale: 1.25, rotate: -14, y: -18, opacity: 0 } : false}
+                animate={{ scale: 1, rotate: 0, y: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 520, damping: 13 }}
+                exit={{ rotate: 18, rotateX: 50, y: -26, x: 14, opacity: 0, transition: { duration: 0.35 } }}>
+                <Sticker pet={{ name, photo_url: photo.url || photo.local, cutout: !!photo.cutout }} size={130} rotate={-4} bounce={!photo.cutout} />
+              </motion.div>
+            </AnimatePresence>
+            {photo.cutout && <span data-testid="fresh-cut-note" className="absolute -top-3 -left-4 f-marker text-[20px] text-[var(--tomato)] -rotate-12 rise">fresh cut ✂</span>}
           </div>
         ) : (
           <div className="flex flex-col items-center text-[var(--ink)]"><Upload size={26} /><span className="f-mono text-[10px] mt-1">add photo</span></div>
@@ -38,7 +47,7 @@ const PhotoPicker = ({ photo, onFile, name }) => {
       <p className="f-marker text-[15px] leading-snug text-[var(--cobalt)] -rotate-2">
         {!photo && "a clear photo works best. we'll turn it into a sticker."}
         {photo?.uploading && "uploading…"}
-        {photo?.processing && "sticker ready. the ai cutout swaps in by itself in a few secs. no need to wait."}
+        {photo?.processing && "sticker ready. keep going, the ai cutout swaps in by itself."}
         {photo && !photo.uploading && !photo.processing && (photo.cutout ? "fresh die-cut sticker. very cute." : "sticker ready.")}
       </p>
     </div>
@@ -48,7 +57,7 @@ const PhotoPicker = ({ photo, onFile, name }) => {
 export default function Create() {
   const nav = useNavigate();
   const [photo, setPhoto] = useState(null);
-  const [f, setF] = useState({ name: "", species: "", age: "", breed: "", traits: [], looking_for: "" });
+  const [f, setF] = useState({ name: "", species: "", age: "", breed: "", owner_name: "", traits: [], looking_for: "" });
   const [bio, setBio] = useState("");
   const [prompts, setPrompts] = useState(null);
   const [ai, setAi] = useState(null);
@@ -58,7 +67,7 @@ export default function Create() {
   useEffect(() => () => { pollId.current = null; }, []);
 
   const poll = async (uid, tries = 0) => {
-    if (pollId.current !== uid || tries > 45) return setPhoto((p) => (p?.upload_id === uid ? { ...p, processing: false } : p));
+    if (pollId.current !== uid || tries > 30) return setPhoto((p) => (p?.upload_id === uid ? { ...p, processing: false } : p));
     try {
       const { data } = await http.get(`/upload/${uid}`);
       if (data.status !== "processing") {
@@ -76,7 +85,7 @@ export default function Create() {
       setPhoto({ url: data.photo_url, upload_id: data.upload_id, cutout: false, uploading: false, processing: true });
       pollId.current = data.upload_id;
       setTimeout(() => poll(data.upload_id), 2000);
-    } catch (e) { setPhoto(null); toast.error(errMsg(e, "upload failed. try another photo.")); }
+    } catch (e) { setPhoto(null); toast.error(errMsg(e, "upload failed. try another photo."), { duration: 6000 }); }
   };
   const toggleTrait = (t) => set("traits", f.traits.includes(t) ? f.traits.filter((x) => x !== t) : f.traits.length < 3 ? [...f.traits, t] : f.traits);
   const basicsOk = f.name.trim() && f.species && f.age !== "" && f.traits.length === 3 && f.looking_for;
@@ -95,13 +104,13 @@ export default function Create() {
   const save = async () => {
     setSaving(true);
     try {
-      const { data } = await http.post("/pets", { ...payload(), device_id: deviceId(), photo_url: photo.url, cutout: photo.cutout, upload_id: photo.upload_id, bio, prompts });
+      const { data } = await http.post("/pets", { ...payload(), device_id: deviceId(), owner_name: f.owner_name.trim(), photo_url: photo.url, cutout: photo.cutout, upload_id: photo.upload_id, bio, prompts });
       setActivePet({ id: data.id, name: data.name, photo_url: data.photo_url, cutout: data.cutout });
       toast.success(`${data.name} is live on sniffr`);
       nav(`/pet/${data.id}`);
     } catch (e) { toast.error(errMsg(e)); setSaving(false); }
   };
-  const canSave = basicsOk && photo?.url && !photo.uploading && bio.trim() && prompts && !saving;
+  const canSave = basicsOk && f.owner_name.trim() && photo?.url && !photo.uploading && bio.trim() && prompts && !saving;
 
   return (
     <Frame>
@@ -112,14 +121,15 @@ export default function Create() {
         <form data-testid="pet-creator-form" onSubmit={(e) => e.preventDefault()}>
           <Step n="01" title="the photo"><PhotoPicker photo={photo} onFile={onFile} name={f.name} /></Step>
           <Step n="02" title="the basics">
-            <input data-testid="creator-name-input" className="field" placeholder="name (e.g. biscuit)" maxLength={40} value={f.name} onChange={(e) => set("name", e.target.value)} />
+            <input data-testid="creator-name-input" aria-label="pet name" className="field" placeholder="pet's name (e.g. biscuit)" maxLength={40} value={f.name} onChange={(e) => set("name", e.target.value)} />
             <div className="flex flex-wrap gap-2 mt-3">
               {SPECIES.map((s) => <button type="button" key={s} data-testid={`species-pill-${s}`} onClick={() => set("species", s)} className={`pill ${f.species === s ? "pill-on" : ""}`}>{s}</button>)}
             </div>
             <div className="grid grid-cols-[110px_1fr] gap-2 mt-3">
               <input data-testid="creator-age-input" className="field" type="number" min="0" max="200" placeholder="age" value={f.age} onChange={(e) => set("age", e.target.value)} />
-              <input data-testid="creator-breed-input" className="field" placeholder="breed (optional)" maxLength={60} value={f.breed} onChange={(e) => set("breed", e.target.value)} />
+              <input data-testid="creator-breed-input" aria-label="breed" className="field" placeholder="breed (optional)" maxLength={60} value={f.breed} onChange={(e) => set("breed", e.target.value)} />
             </div>
+            <input data-testid="creator-owner-name-input" aria-label="your first name" className="field mt-3" placeholder="your first name (shown in chats)" maxLength={30} value={f.owner_name} onChange={(e) => set("owner_name", e.target.value)} />
           </Step>
           <Step n="03" title="pick 3 traits" hint={`${f.traits.length}/3`}>
             <div className="flex flex-wrap gap-2">
@@ -144,7 +154,7 @@ export default function Create() {
                 <div className="relative">
                   <textarea data-testid="pet-bio-text-area" rows={3} maxLength={300} className="field resize-none font-bold" value={bio} onChange={(e) => setBio(e.target.value)} />
                   <button type="button" data-testid="btn-regenerate-bio" onClick={() => write(true)} disabled={!!ai}
-                    className="absolute -bottom-3 right-3 chip bg-[var(--lime)] gap-1 shadow-[2px_2px_0_#1B1A17]">
+                    className="absolute -bottom-3 right-3 chip bg-[var(--lime)] gap-1 shadow-[2px_2px_0_#1A1714]">
                     <RefreshCw size={12} className={ai === "bio" ? "animate-spin" : ""} />regenerate
                   </button>
                 </div>

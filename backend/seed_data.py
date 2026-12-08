@@ -54,6 +54,10 @@ DESI = [
 ]
 
 
+OWNERS = ["maya", "jonah", "priya", "sam", "lea", "omar", "nina", "theo", "zara", "felix", "ines", "kai", "ruth", "dev", "ana"]
+DESI_OWNERS = ["ananya", "rohan", "meera", "kabir", "ishita", "arjun", "sana", "vikram", "tara", "aditya", "neha"]
+
+
 def seed_pets():
     pets = []
     for i, r in enumerate(RAW):
@@ -72,7 +76,7 @@ def seed_pets():
             "prompts": [{"q": q, "a": a} for q, a in zip(Q, answers)],
             "distance": dist,
             "is_seed": True,
-            "pack": "desi" if name == "Bhalu" else None,
+            "pack": "india" if name == "Bhalu" else None, "owner_name": OWNERS[i % len(OWNERS)],
             "sniffs": 40 + (i * 37) % 260,
             "super_treats": 3 + (i * 11) % 40,
             "matches": 8 + (i * 13) % 70,
@@ -83,7 +87,7 @@ def seed_pets():
         pets.append({
             "id": f"desi{i + 1:02d}", "name": name, "species": species, "age": age, "breed": breed, "photo_url": U(pid),
             "cutout": False, "bio": bio, "traits": traits, "looking_for": lf, "prompts": [{"q": q, "a": a} for q, a in zip(Q, answers)],
-            "distance": dist, "is_seed": True, "pack": "desi", "sniffs": 30 + (i * 41) % 220, "super_treats": 2 + (i * 7) % 30,
+            "distance": dist, "is_seed": True, "pack": "india", "owner_name": DESI_OWNERS[i % len(DESI_OWNERS)], "sniffs": 30 + (i * 41) % 220, "super_treats": 2 + (i * 7) % 30,
             "matches": 5 + (i * 17) % 60, "seed_weekly": 8 + (i * 23) % 80,
         })
     return pets

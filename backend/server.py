@@ -16,16 +16,17 @@ load_dotenv(ROOT_DIR / '.env')
 
 from fastapi import FastAPI, APIRouter, HTTPException, UploadFile, File, Query, Response  # noqa: E402
 from starlette.middleware.cors import CORSMiddleware  # noqa: E402
-from motor.motor_asyncio import AsyncIOMotorClient  # noqa: E402
 from pymongo import ASCENDING, DESCENDING, IndexModel  # noqa: E402
 from pydantic import BaseModel, Field  # noqa: E402
 
 import services  # noqa: E402
 from seed_data import seed_pets, Q  # noqa: E402
+from core import client, db, logger, track, PUBLIC  # noqa: E402
+from clerk_auth import clerk_router  # noqa: E402
+import chat  # noqa: E402
+import admin  # noqa: E402
+from packs import PACKS, date_hint  # noqa: E402
 
-client = AsyncIOMotorClient(os.environ['MONGO_URL'])
-db = client[os.environ['DB_NAME']]
-logger = logging.getLogger("sniffr")
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 
 INDEXES = {
@@ -33,9 +34,16 @@ INDEXES = {
              IndexModel([("sniffs", DESCENDING)], name="sniffs")],
     "swipes": [IndexModel([("device_id", ASCENDING), ("target_pet_id", ASCENDING)], name="dev_target", unique=True),
                IndexModel([("created_at", DESCENDING)], name="created")],
-    "matches": [IndexModel([("id", ASCENDING)], name="id", unique=True), IndexModel([("device_id", ASCENDING), ("created_at", DESCENDING)], name="dev")],
+    "matches": [IndexModel([("id", ASCENDING)], name="id", unique=True), IndexModel([("a_owner", ASCENDING)], name="a_owner"),
+                IndexModel([("b_owner", ASCENDING)], name="b_owner")],
     "files": [IndexModel([("storage_path", ASCENDING)], name="path", unique=True)],
     "uploads": [IndexModel([("id", ASCENDING)], name="id", unique=True)],
+    "messages": [IndexModel([("match_id", ASCENDING), ("created_at", ASCENDING)], name="match_time"),
+                 IndexModel([("sender_owner", ASCENDING), ("created_at", DESCENDING)], name="sender_time")],
+    "users": [IndexModel([("user_id", ASCENDING)], name="uid", unique=True), IndexModel([("owner_id", ASCENDING)], name="owner")],
+    "events": [IndexModel([("day", ASCENDING), ("name", ASCENDING), ("channel", ASCENDING)], name="day_name", unique=True)],
+    "cron_runs": [IndexModel([("run_id", ASCENDING)], name="run", unique=True)],
+    "ai_usage": [IndexModel([("owner", ASCENDING), ("day", ASCENDING)], name="owner_day", unique=True)],
 }
 
 SPECIES = ["dog", "cat", "rabbit", "bird", "fish", "reptile", "other"]
@@ -44,7 +52,6 @@ TRAITS = ["zoomies at 3am", "steals socks", "professional napper", "scared of cu
 LOOKING = ["playdate", "nap buddy", "partner in crime", "treat-sharing", "situationship"]
 DISTANCES = ["2 backyards away", "1 squirrel chase away", "across the fence", "3 lamp posts away", "2 parks over",
              "a short zoomie away", "4 sniffs down the street", "the other side of the couch", "next door (sorry)"]
-PUBLIC = {"_id": 0, "owner_device": 0}
 
 app = FastAPI()
 api = APIRouter(prefix="/api")
@@ -76,6 +83,7 @@ class PetIn(ProfileIn):
     device_id: str = Field(min_length=8, max_length=64)
     photo_url: str = Field(max_length=500)
     cutout: bool = False
+    owner_name: str = Field(min_length=1, max_length=30)
     upload_id: Optional[str] = Field(default=None, max_length=40)
     bio: str = Field(min_length=1, max_length=300)
     prompts: List[PromptAns] = Field(min_length=3, max_length=3)
@@ -128,13 +136,14 @@ async def add_file(path: str, ctype: str):
 async def run_cutout(uid: str, jpg: bytes):
     try:
         path = await asyncio.to_thread(services.make_cutout, uid, jpg)
-        await add_file(path, "image/png")
+        await add_file(path, "image/webp")
         url = f"/api/files/{path}"
         await db.uploads.update_one({"id": uid}, {"$set": {"status": "done", "photo_url": url, "cutout": True}})
         await db.pets.update_many({"upload_id": uid}, {"$set": {"photo_url": url, "cutout": True}})
     except Exception as e:
         logger.warning("bg removal fallback: %s", e)
         await db.uploads.update_one({"id": uid}, {"$set": {"status": "failed"}})
+        await db.pets.update_many({"upload_id": uid}, {"$set": {"cutout_failed": True}})
 
 
 @api.post("/upload")
@@ -145,17 +154,43 @@ async def upload(file: UploadFile = File(...)):
     if len(raw) > 12 * 1024 * 1024:
         raise HTTPException(413, "image too big (12mb max)")
     try:
-        uid, jpg, orig = await asyncio.to_thread(services.save_original, raw)
+        jpg = await asyncio.to_thread(services.normalize, raw)
     except Exception as e:
         logger.error("upload failed: %s", e)
         raise HTTPException(400, "couldn't read that image")
-    await add_file(orig, "image/jpeg")
+    await chat.ensure_pet_photo(jpg)
+    uid, jpg, orig = await asyncio.to_thread(services.save_original, jpg)
+    await add_file(orig, "image/webp")
     url = f"/api/files/{orig}"
-    await db.uploads.insert_one({"id": uid, "status": "processing", "photo_url": url, "cutout": False, "created_at": now().isoformat()})
+    await db.uploads.insert_one({"id": uid, "status": "processing", "photo_url": url, "orig_path": orig, "cutout": False, "created_at": now().isoformat()})
     task = asyncio.create_task(run_cutout(uid, jpg))
     BG_TASKS.add(task)
     task.add_done_callback(BG_TASKS.discard)
     return {"upload_id": uid, "photo_url": url, "cutout": False, "status": "processing"}
+
+
+class OwnerIn(BaseModel):
+    device_id: str = Field(min_length=8, max_length=64)
+
+
+@api.post("/pets/{pid}/retry-cutout")
+async def retry_cutout(pid: str, body: OwnerIn):
+    p = await db.pets.find_one({"id": pid, "owner_device": body.device_id}, {"_id": 0})
+    if not p:
+        raise HTTPException(404, "pet not found")
+    if p.get("cutout"):
+        return {"status": "done"}
+    up = await db.uploads.find_one({"id": p.get("upload_id")}, {"_id": 0}) if p.get("upload_id") else None
+    path = (up or {}).get("orig_path") or p["photo_url"].replace("/api/files/", "")
+    data, _ = await asyncio.to_thread(services.get_object, path)
+    jpg = await asyncio.to_thread(services.normalize, data)
+    uid = p.get("upload_id") or uuid.uuid4().hex
+    await db.uploads.update_one({"id": uid}, {"$set": {"status": "processing", "photo_url": p["photo_url"], "orig_path": path}}, upsert=True)
+    await db.pets.update_one({"id": pid}, {"$set": {"upload_id": uid, "cutout_failed": False}})
+    task = asyncio.create_task(run_cutout(uid, jpg))
+    BG_TASKS.add(task)
+    task.add_done_callback(BG_TASKS.discard)
+    return {"status": "processing", "upload_id": uid}
 
 
 @api.get("/upload/{uid}")
@@ -182,7 +217,10 @@ async def create_pet(body: PetIn):
         raise HTTPException(400, "unknown trait")
     if not (body.photo_url.startswith("/api/files/sniffr/")):
         raise HTTPException(400, "photo must be uploaded first")
+    if await db.pets.count_documents({"owner_device": body.device_id, "demo": {"$ne": True}}) >= 3:
+        raise HTTPException(400, "3 pets max per human. that's already a lot of zoomies.")
     doc = body.model_dump()
+    doc["owner_name"] = body.owner_name.strip().split(" ")[0]
     doc.update({"id": secrets.token_urlsafe(6).replace("-", "x").replace("_", "z"), "owner_device": doc.pop("device_id"),
                 "name": body.name.strip(), "age": int(body.age) if float(body.age).is_integer() else body.age,
                 "distance": random.choice(DISTANCES), "is_seed": False, "sniffs": 0, "super_treats": 0, "matches": 0,
@@ -198,6 +236,7 @@ async def create_pet(body: PetIn):
         up = await db.uploads.find_one({"id": doc["upload_id"]}, {"_id": 0})
         if up and up["status"] == "done":
             await db.pets.update_one({"id": doc["id"]}, {"$set": {"photo_url": up["photo_url"], "cutout": True}})
+    await track("profile_created")
     return await get_pet_public(doc["id"], body.device_id)
 
 
@@ -207,6 +246,8 @@ async def get_pet_public(pid: str, device_id: Optional[str] = None):
         raise HTTPException(404, "pet not found")
     owner = doc.pop("owner_device", None)
     doc["is_owner"] = bool(device_id and owner == device_id)
+    if doc["is_owner"]:
+        doc["chats"] = await db.matches.count_documents({"$or": [{"a_pet": pid}, {"b_pet": pid}], "last_message": {"$exists": True}})
     return doc
 
 
@@ -221,10 +262,15 @@ async def get_pet(pid: str, device_id: Optional[str] = None):
 
 
 @api.get("/deck")
-async def deck(device_id: str, limit: int = Query(30, ge=1, le=60), pack: Optional[Literal["desi"]] = None):
+async def deck(device_id: str, limit: int = Query(30, ge=1, le=60), pack: Optional[str] = None):
     seen = await db.swipes.distinct("target_pet_id", {"device_id": device_id})
-    q = {"id": {"$nin": seen}, "owner_device": {"$ne": device_id}}
+    bl = await db.blocks.find({"$or": [{"blocker": device_id}, {"blocked": device_id}]}, {"_id": 0}).to_list(500)
+    owners = [b["blocked"] if b["blocker"] == device_id else b["blocker"] for b in bl]
+    pets_bl = [b.get("blocked_pet") for b in bl if b["blocker"] == device_id and b.get("blocked_pet")]
+    q = {"id": {"$nin": seen + pets_bl}, "owner_device": {"$nin": [device_id] + [o for o in owners if o]}, "hidden": {"$ne": True}}
     if pack:
+        if pack not in PACKS:
+            raise HTTPException(422, "unknown pack")
         q["pack"] = pack
     users = await db.pets.find({**q, "is_seed": False}, PUBLIC).sort("created_at", -1).to_list(limit)
     seeds = await db.pets.find({**q, "is_seed": True}, PUBLIC).to_list(60)
@@ -245,9 +291,13 @@ async def stats():
 
 
 # ---------- swipes & matches ----------
+class SwipeIn2(SwipeIn):
+    demo: bool = False
+
+
 @api.post("/swipe")
-async def swipe(body: SwipeIn):
-    target = await db.pets.find_one({"id": body.target_pet_id}, {"_id": 0, "id": 1, "owner_device": 1})
+async def swipe(body: SwipeIn2):
+    target = await db.pets.find_one({"id": body.target_pet_id}, {"_id": 0, "id": 1, "owner_device": 1, "is_seed": 1, "pack": 1})
     if not target:
         raise HTTPException(404, "pet not found")
     if target.get("owner_device") == body.device_id:
@@ -260,42 +310,55 @@ async def swipe(body: SwipeIn):
                                     "target_pet_id": body.target_pet_id, "action": body.action, "created_at": now()})
     except Exception:
         return {"already": True, "match": False}
+    await track("swipe")
+    right = body.action != "pass"
     inc = {"sniffs": 1} if body.action == "sniff" else {"super_treats": 1} if body.action == "treat" else {}
-    is_match = body.action == "treat" or (body.action == "sniff" and random.random() < 1 / 3)
+    demo_pet = target.get("is_seed") or not target.get("owner_device")
     result = {"already": False, "match": False}
+    if demo_pet:
+        if body.demo and right:
+            is_match = await db.swipes.count_documents({"device_id": body.device_id, "action": {"$ne": "pass"}}) >= 2 and \
+                not await db.matches.count_documents({"a_owner": body.device_id, "demo_mode": True})
+        else:
+            is_match = body.action == "treat" or (body.action == "sniff" and random.random() < 1 / 3)
+        b_owner = None
+    else:
+        b_owner = target["owner_device"]
+        is_match = bool(right and swiper and await db.swipes.find_one(
+            {"device_id": b_owner, "target_pet_id": swiper["id"], "action": {"$in": ["sniff", "treat"]}}, {"_id": 1}))
+        if result["already"] is False and right and not swiper:
+            result["needs_profile"] = True
     if is_match:
         inc["matches"] = 1
-        m = {"id": uuid.uuid4().hex[:12], "device_id": body.device_id, "my_pet_id": swiper["id"] if swiper else None,
-             "pet_id": body.target_pet_id, "via": body.action, "report": None, "chat": [], "created_at": now().isoformat()}
-        await db.matches.insert_one(m)
+        m = {"id": uuid.uuid4().hex[:12], "a_owner": body.device_id, "a_pet": swiper["id"] if swiper else None, "b_owner": b_owner,
+             "b_pet": body.target_pet_id, "demo": demo_pet, "demo_mode": bool(body.demo and demo_pet), "via": body.action, "pack": target.get("pack"),
+             "status": "active", "report": None, "unread": {"a": 0, "b": 0}, "opened": {}, "created_at": now().isoformat()}
+        await db.matches.insert_one(dict(m))
         if swiper:
             await db.pets.update_one({"id": swiper["id"]}, {"$inc": {"matches": 1}})
-        result.update({"match": True, "match_id": m["id"], "match_count": await db.matches.count_documents({"device_id": body.device_id})})
+        await track("match")
+        count = await db.matches.count_documents({"$or": [{"a_owner": body.device_id}, {"b_owner": body.device_id}]})
+        result.update({"match": True, "match_id": m["id"], "match_count": count, "demo": demo_pet})
+        if b_owner:
+            await chat.hub.send(b_owner, {"type": "match", "match_id": m["id"]})
+        if m["demo_mode"]:
+            await admin.demo_prefill(m)
     if inc:
         await db.pets.update_one({"id": body.target_pet_id}, {"$inc": inc})
     return result
-
-
-MYSTERY = {"id": None, "name": "mystery guest", "species": "unknown", "age": "?", "breed": "", "traits": ["judges you silently"],
-           "looking_for": "playdate", "bio": "no profile yet. pure vibes.", "photo_url": None, "cutout": False}
 
 
 async def load_match(mid: str, device_id: str):
     m = await db.matches.find_one({"id": mid}, {"_id": 0})
     if not m:
         raise HTTPException(404, "match not found")
-    pet = await db.pets.find_one({"id": m["pet_id"]}, PUBLIC)
-    mine = await db.pets.find_one({"id": m["my_pet_id"]}, PUBLIC) if m.get("my_pet_id") else None
-    is_owner = m.pop("device_id") == device_id
-    return {"match": m, "pet": pet, "my_pet": mine or MYSTERY, "is_owner": is_owner}
+    return await chat.match_view(m, device_id)
 
 
 @api.get("/matches")
 async def matches(device_id: str):
-    ms = await db.matches.find({"device_id": device_id}, {"_id": 0, "device_id": 0}).sort("created_at", -1).to_list(100)
-    ids = list({m["pet_id"] for m in ms} | {m["my_pet_id"] for m in ms if m.get("my_pet_id")})
-    pets = {p["id"]: p for p in await db.pets.find({"id": {"$in": ids}}, PUBLIC).to_list(200)}
-    return [{"match": m, "pet": pets.get(m["pet_id"]), "my_pet": pets.get(m.get("my_pet_id")) or MYSTERY} for m in ms]
+    ms = await db.matches.find({"$or": [{"a_owner": device_id}, {"b_owner": device_id}]}, {"_id": 0}).sort("created_at", -1).to_list(100)
+    return [await chat.match_view(m, device_id) for m in ms]
 
 
 @api.get("/matches/{mid}")
@@ -310,20 +373,13 @@ def clamp(v, lo=0, hi=100):
         return 50
 
 
-def desi_hint(a, b, desi):
-    if desi or a.get("pack") == "desi" or b.get("pack") == "desi":
-        return ("set it in an indian neighbourhood: chai tapri at 6am, society park, kirana store, terrace, gully cricket, "
-                "marine drive, local train platform etc. light hinglish words are welcome (yaar, tapri, gully) but keep it readable.\n")
-    return ""
-
-
 @api.post("/matches/{mid}/report")
-async def report(mid: str, device_id: str = "", desi: bool = False):
+async def report(mid: str, device_id: str = "", pack: Optional[str] = None):
     data = await load_match(mid, device_id)
     if data["match"].get("report"):
         return data
     if not data["is_owner"]:
-        raise HTTPException(403, "only the matcher can generate this report")
+        raise HTTPException(403, "only the matched humans can generate this report")
     lock = await db.matches.update_one({"id": mid, "report": None, "generating": {"$ne": True}}, {"$set": {"generating": True}})
     if lock.modified_count == 0:
         for _ in range(45):
@@ -337,7 +393,7 @@ async def report(mid: str, device_id: str = "", desi: bool = False):
         raise HTTPException(503, "report still cooking. try again in a sec.")
     a, b = data["my_pet"], data["pet"]
     prompt = (f"write a funny compatibility report for two pets who just matched.\npet A (the swiper): {services.pet_desc(a)}\n"
-              f"pet B: {services.pet_desc(b)}\nreference the species, traits and quirks specifically.\n{desi_hint(a, b, desi)}"
+              f"pet B: {services.pet_desc(b)}\nreference the species, traits and quirks specifically.\n{date_hint(pack, data['match'].get('pack'), a.get('pack'), b.get('pack'))}"
               'return JSON: {"overall": integer 55-99, "bars": {"zoomies_sync": 0-100, "nap_compatibility": 0-100, '
               '"snack_sharing": 0-100, "chaos_level": 0-100}, "green_flags": ["max 60 chars", "max 60 chars"], '
               '"red_flag": "max 55 chars, e.g. will eat your homework. literally.", '
@@ -360,56 +416,13 @@ async def report(mid: str, device_id: str = "", desi: bool = False):
     return data
 
 
-VIBES = {"smooth": "suave, confident, a little cheesy", "chaotic": "unhinged energy, zero chill, very wholesome",
-         "shy": "nervous, awkward, adorable over-explaining", "dramatic": "soap-opera intensity over tiny things"}
-
-
-class ChatIn(BaseModel):
-    device_id: str = Field(min_length=8, max_length=64)
-    vibe: Literal["smooth", "chaotic", "shy", "dramatic"] = "smooth"
-    desi: bool = False
-
-
-@api.post("/matches/{mid}/chat")
-async def chat(mid: str, body: ChatIn):
-    data = await load_match(mid, body.device_id)
-    if not data["is_owner"]:
-        raise HTTPException(403, "only the matcher can start this chat")
-    lines = data["match"].get("chat") or []
-    if len(lines) >= 24:
-        raise HTTPException(400, "they've said everything. time for the first date.")
-    lock = await db.matches.update_one({"id": mid, "chatting": {"$ne": True}}, {"$set": {"chatting": True}})
-    if lock.modified_count == 0:
-        raise HTTPException(409, "they're still typing…")
-    a, b = data["my_pet"], data["pet"]
-    so_far = "\n".join(f"{a['name'] if x['from'] == 'me' else b['name']}: {x['text']}" for x in lines[-8:]) or "(nothing yet, this is the opener)"
-    prompt = (f"two pets just matched on sniffr and are swapping pickup lines before their first date.\n"
-              f"pet A: {services.pet_desc(a)}\npet B: {services.pet_desc(b)}\nconversation so far:\n{so_far}\n"
-              f"write the next 4 messages, alternating, starting with pet A. vibe: {VIBES[body.vibe]}. each max 90 chars, "
-              f"in that pet's own voice, using their species and quirks. pickup-line flavoured, never crude.\n"
-              f"{desi_hint(a, b, body.desi)}"
-              'return JSON: {"lines": ["pet A line", "pet B line", "pet A line", "pet B line"]}')
-    try:
-        r = await services.llm_json(services.VOICE, prompt)
-        new = [{"from": "me" if i % 2 == 0 else "them", "text": str(t).strip().lower(), "vibe": body.vibe}
-               for i, t in enumerate((r.get("lines") or [])[:4]) if str(t).strip()]
-        if not new:
-            raise ValueError("empty")
-    except Exception as e:
-        logger.error("chat failed: %s", e)
-        await db.matches.update_one({"id": mid}, {"$set": {"chatting": False}})
-        raise HTTPException(502, "they both got distracted by a squirrel. try again.")
-    await db.matches.update_one({"id": mid}, {"$push": {"chat": {"$each": new}}, "$set": {"chatting": False}})
-    return {"chat": lines + new}
-
-
 @api.get("/leaderboard")
 async def leaderboard():
     since = now() - timedelta(days=7)
     agg = await db.swipes.aggregate([{"$match": {"created_at": {"$gte": since}, "action": {"$in": ["sniff", "treat"]}}},
                                      {"$group": {"_id": "$target_pet_id", "n": {"$sum": 1}}}]).to_list(500)
     weekly = {a["_id"]: a["n"] for a in agg}
-    pets = await db.pets.find({"$or": [{"is_seed": True}, {"id": {"$in": list(weekly)}}]}, PUBLIC).to_list(600)
+    pets = await db.pets.find({"$or": [{"is_seed": True}, {"id": {"$in": list(weekly)}}], "hidden": {"$ne": True}}, PUBLIC).to_list(600)
     for p in pets:
         p["weekly_sniffs"] = p.get("seed_weekly", 0) + weekly.get(p["id"], 0)
     pets.sort(key=lambda p: -p["weekly_sniffs"])
@@ -417,6 +430,9 @@ async def leaderboard():
 
 
 app.include_router(api)
+app.include_router(clerk_router)
+app.include_router(chat.router)
+app.include_router(admin.router)
 app.add_middleware(CORSMiddleware, allow_credentials=True, allow_origins=os.environ.get('CORS_ORIGINS', '*').split(','),
                    allow_methods=["*"], allow_headers=["*"])
 
@@ -430,7 +446,17 @@ async def ensure_indexes():
                 logger.error("index %s.%s: %s", coll, m.document["name"], exc)
 
 
+async def migrate():
+    await db.matches.update_many({"a_owner": {"$exists": False}}, {"$rename": {"device_id": "a_owner", "my_pet_id": "a_pet", "pet_id": "b_pet"}})
+    await db.matches.update_many({"demo": {"$exists": False}}, {"$set": {"demo": True, "b_owner": None, "status": "active", "unread": {"a": 0, "b": 0}}})
+    await db.pets.update_many({"pack": "desi"}, {"$set": {"pack": "india"}})
+    await db.matches.update_many({"generating": True}, {"$set": {"generating": False}})
+    await db.matches.update_many({"replying": True}, {"$set": {"replying": False}})
+    await db.uploads.update_many({"status": "processing"}, {"$set": {"status": "failed"}})
+
+
 async def seed():
+    await migrate()
     for p in seed_pets():
         stat = {k: p.pop(k) for k in ["sniffs", "super_treats", "matches"]}
         await db.pets.update_one({"id": p["id"]}, {"$set": p, "$setOnInsert": {**stat, "created_at": now().isoformat()}}, upsert=True)

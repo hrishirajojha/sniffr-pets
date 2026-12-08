@@ -8,7 +8,7 @@ export const Confetti = ({ count = 26 }) => {
   const bits = useMemo(() => Array.from({ length: count }, (_, i) => ({
     left: Math.random() * 100, delay: Math.random() * 1.2, dur: 2.4 + Math.random() * 2, dx: (Math.random() - 0.5) * 120,
     spin: (Math.random() > 0.5 ? 1 : -1) * (200 + Math.random() * 500), bone: i % 3 === 0, size: 18 + Math.random() * 16,
-    color: ["#fff", "#D7F55B", "#1B1A17", "#fff"][i % 4],
+    color: ["#fff", "#D7F55B", "#1A1714", "#fff"][i % 4],
   })), [count]);
   return (
     <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
@@ -21,7 +21,7 @@ export const Confetti = ({ count = 26 }) => {
   );
 };
 
-export const MatchScreen = ({ me, pet, onReport, onClose }) => (
+export const MatchScreen = ({ me, pet, onReport, onClose, onChat }) => (
   <motion.div data-testid="match-screen-overlay" className="fixed inset-0 z-50 bg-[var(--tomato)] text-white flex flex-col"
     initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
     <Confetti />
@@ -47,8 +47,11 @@ export const MatchScreen = ({ me, pet, onReport, onClose }) => (
       <p className="mt-4 text-sm font-bold text-white/90 text-center">{me.name} × {pet.name}</p>
     </div>
     <div className="relative px-6 pb-4 flex flex-col gap-3">
-      <button data-testid="btn-view-compatibility" onClick={onReport} className="btn btn-lime w-full text-lg">see compatibility report</button>
-      <button data-testid="btn-keep-sniffing" onClick={onClose} className="btn w-full bg-transparent text-white border-white shadow-[3px_3px_0_#1B1A17]">keep swiping</button>
+      <button data-testid="btn-say-hi" onClick={onChat} className="btn btn-lime w-full text-lg">say hi to {pet.name}'s human →</button>
+      <div className="grid grid-cols-2 gap-3">
+        <button data-testid="btn-view-compatibility" onClick={onReport} className="btn btn-paper text-sm">compatibility report</button>
+        <button data-testid="btn-keep-sniffing" onClick={onClose} className="btn text-sm bg-transparent text-white border-white shadow-[3px_3px_0_#1A1714]">keep swiping</button>
+      </div>
     </div>
     <Footer />
   </motion.div>

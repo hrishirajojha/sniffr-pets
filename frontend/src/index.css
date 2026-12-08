@@ -1,16 +1,16 @@
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,500;1,9..144,700;1,9..144,900&family=JetBrains+Mono:wght@400;600;700&family=Permanent+Marker&display=swap');
-@import url('https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@500,700,800,900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Serif:ital@0;1&family=DM+Mono:wght@400;500&family=Caveat:wght@600;700&family=Permanent+Marker&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  --paper: #FAF7F0;
-  --desk: #F4EFE6;
-  --ink: #1B1A17;
-  --muted: #75726B;
-  --tomato: #E63B2E;
+  --paper: #F4EEE2;
+  --card: #FFFDF6;
+  --desk: #EAE2D2;
+  --ink: #1A1714;
+  --muted: #5F5A52;
+  --tomato: #D4321F;
   --lime: #D7F55B;
   --cobalt: #1F3FD6;
   --line: #DCD5C5;
@@ -27,7 +27,7 @@
 
 body {
   margin: 0;
-  font-family: 'Cabinet Grotesk', ui-sans-serif, sans-serif;
+  font-family: 'Bricolage Grotesque', ui-sans-serif, sans-serif;
   font-weight: 500;
   background: var(--desk);
   color: var(--ink);
@@ -35,10 +35,11 @@ body {
 }
 ::selection { background: var(--lime); color: var(--ink); }
 
-.f-display { font-family: 'Cabinet Grotesk', sans-serif; font-weight: 900; letter-spacing: -0.035em; line-height: .92; }
-.f-serif { font-family: 'Fraunces', serif; font-style: italic; font-weight: 700; letter-spacing: -0.02em; }
-.f-mono { font-family: 'JetBrains Mono', monospace; text-transform: lowercase; letter-spacing: .02em; }
-.f-marker { font-family: 'Permanent Marker', cursive; }
+.f-display { font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; letter-spacing: -0.04em; line-height: .92; }
+.f-serif { font-family: 'Instrument Serif', serif; font-style: italic; font-weight: 400; letter-spacing: -0.01em; }
+.f-mono { font-family: 'DM Mono', monospace; text-transform: lowercase; letter-spacing: .01em; }
+.f-marker { font-family: 'Caveat', cursive; font-weight: 700; font-size-adjust: 0.5; }
+.f-stamp { font-family: 'Permanent Marker', cursive; }
 
 .grain { position: relative; }
 .grain::before {
@@ -62,8 +63,8 @@ body {
 .btn:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 var(--ink); }
 .btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
 .btn-red { background: var(--tomato); color: #fff; }
-.btn-red:hover { background: #CF2D20; }
-.btn-paper { background: #fff; color: var(--ink); }
+.btn-red:hover { background: #BC2A19; }
+.btn-paper { background: var(--card); color: var(--ink); }
 .btn-paper:hover { background: var(--desk); }
 .btn-lime { background: var(--lime); color: var(--ink); }
 .btn-cobalt { background: var(--cobalt); color: #fff; }
@@ -79,13 +80,14 @@ body {
 .pill:hover { transform: rotate(-2deg) scale(1.04); }
 .pill-on { background: var(--cobalt); color: #fff; box-shadow: 2px 2px 0 var(--ink); }
 
-.card-paper { background: #fff; border: 2px solid var(--ink); border-radius: 20px; box-shadow: 4px 5px 0 var(--ink); }
+.card-paper { background: var(--card); border: 2px solid var(--ink); border-radius: 20px; box-shadow: 4px 5px 0 var(--ink); }
+.min-tap { min-width: 44px; min-height: 44px; }
 
 .torn { position: relative; }
 .torn::after {
   content: ""; position: absolute; left: 6px; right: 6px; bottom: -11px; height: 12px;
   background-repeat: repeat-x; background-size: 22px 12px;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='22' height='12'><path d='M0 0 L22 0 L22 3 L17 9 L13 4 L8 11 L4 5 L0 8 Z' fill='white' stroke='%231B1A17' stroke-width='1.5'/></svg>");
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='22' height='12'><path d='M0 0 L22 0 L22 3 L17 9 L13 4 L8 11 L4 5 L0 8 Z' fill='%23FFFDF6' stroke='%231A1714' stroke-width='1.5'/></svg>");
 }
 
 .notebook {
@@ -131,3 +133,6 @@ body {
 .wiggle { animation: wiggle 1.6s ease-in-out infinite; }
 @keyframes pawhop { 0%,100% { transform: translateY(0) rotate(-8deg); } 50% { transform: translateY(-10px) rotate(8deg); } }
 .pawhop { animation: pawhop .9s ease-in-out infinite; }
+
+@keyframes peel { 0% { transform: rotate(var(--r,0deg)); } 100% { transform: rotate(14deg) translate(10px,-22px) scale(1.06); opacity: 0; } }
+.scrap { background: var(--card); border: 1.5px dashed var(--ink); clip-path: polygon(0 6%, 4% 0, 30% 5%, 55% 0, 80% 6%, 100% 1%, 98% 50%, 100% 96%, 70% 100%, 45% 94%, 20% 100%, 0 95%, 2% 50%); }

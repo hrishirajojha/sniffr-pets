@@ -30,12 +30,44 @@ export const TRAITS = ["zoomies at 3am", "steals socks", "professional napper", 
   "hates baths", "cuddle monster"];
 export const LOOKING = ["playdate", "nap buddy", "partner in crime", "treat-sharing", "situationship"];
 
-export const isBhalu = () => localStorage.getItem("sniffr_bhalu") === "1";
-export const setBhalu = (on) => localStorage.setItem("sniffr_bhalu", on ? "1" : "0");
+// url flags: ?demo=1 creator mode, ?pack=india regional pack
+(() => {
+  const q = new URLSearchParams(window.location.search);
+  if (q.get("demo") === "1") localStorage.setItem("sniffr_demo", "1");
+  if (q.get("demo") === "0") localStorage.removeItem("sniffr_demo");
+  if (q.get("pack")) localStorage.setItem("sniffr_pack", q.get("pack"));
+  if (!localStorage.getItem("sniffr_pack")) {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+    localStorage.setItem("sniffr_pack", ["Asia/Kolkata", "Asia/Calcutta"].includes(tz) ? "india" : "none");
+  }
+})();
+export const isDemo = () => localStorage.getItem("sniffr_demo") === "1";
+export const getPack = () => { const p = localStorage.getItem("sniffr_pack"); return p && p !== "none" ? p : ""; };
+export const setPack = (k) => localStorage.setItem("sniffr_pack", k || "none");
+export const packParam = () => (getPack() ? { pack: getPack() } : {});
+
+let tokenGetter = null;
+let linkReady = Promise.resolve();
+export const setAuth = (getter, ready) => { tokenGetter = getter; linkReady = ready || Promise.resolve(); };
+export const getTokenNow = async () => (tokenGetter ? tokenGetter().catch(() => null) : null);
+export const authHeaders = async () => {
+  const t = await getTokenNow();
+  if (t) { await linkReady; return { Authorization: `Bearer ${await getTokenNow()}` }; }
+  if (isDemo()) return { "X-Demo-Device": deviceId() };
+  return {};
+};
+export const api = {
+  get: async (u, cfg = {}) => http.get(u, { ...cfg, headers: { ...(cfg.headers || {}), ...(await authHeaders()) } }),
+  post: async (u, d, cfg = {}) => http.post(u, d, { ...cfg, headers: { ...(cfg.headers || {}), ...(await authHeaders()) } }),
+  patch: async (u, d) => http.patch(u, d, { headers: await authHeaders() }),
+};
+export const ev = (name, channel = "") => http.post("/events", { name, channel }).catch(() => {});
+export const shareLink = (kind, id) => `${BACKEND}/api/share/${kind}/${id}`;
+export const wsUrl = () => BACKEND.replace(/^http/, "ws") + "/api/ws";
 
 let deckCache = null;
 export const prefetchDeck = () => {
-  if (!deckCache) deckCache = http.get("/deck", { params: { device_id: deviceId(), ...(isBhalu() ? { pack: "desi" } : {}) } }).then((r) => r.data).catch(() => { deckCache = null; return []; });
+  if (!deckCache) deckCache = http.get("/deck", { params: { device_id: deviceId(), ...packParam() } }).then((r) => r.data).catch(() => { deckCache = null; return []; });
   return deckCache;
 };
 export const takeDeck = () => { const p = prefetchDeck(); deckCache = null; return p; };

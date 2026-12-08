@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import Frame from "../components/Frame";
 import { Sticker } from "../components/Sticker";
 import { Arrow, Burst, Heart, Paw, Squiggle } from "../components/Doodles";
-import { prefetchDeck, getActivePet } from "../lib/api";
+import { prefetchDeck, getActivePet, ev } from "../lib/api";
 
 const U = (id) => `https://images.unsplash.com/photo-${id}?w=500&q=80&auto=format&fit=crop`;
 const COLLAGE = [
@@ -15,7 +15,7 @@ const COLLAGE = [
 export default function Landing() {
   const nav = useNavigate();
   const me = getActivePet();
-  useEffect(() => { prefetchDeck(); }, []);
+  useEffect(() => { prefetchDeck(); ev("landing_visit"); }, []);
   return (
     <Frame nav={false}>
       <div data-testid="landing-screen-container" className="relative min-h-full px-6 pt-6 pb-6 flex flex-col">
@@ -40,10 +40,10 @@ export default function Landing() {
         <Squiggle size={110} className="text-[var(--cobalt)] mt-3" />
         <p className="f-mono text-[11px] text-[var(--muted)] mt-2">dating profiles, written by your pet. matches judged by ai.</p>
         <div className="mt-auto pt-4 flex flex-col gap-3 rise" style={{ animationDelay: "240ms" }}>
-          <button data-testid="landing-cta-quick-swipe" onClick={() => nav("/swipe")} className="btn btn-red w-full text-lg">just let me swipe</button>
-          <button data-testid="landing-cta-create-profile" onClick={() => nav(me ? `/pet/${me.id}` : "/create")} className="btn btn-paper w-full text-lg">
+          <button data-testid="landing-cta-create-profile" onClick={() => nav(me ? `/pet/${me.id}` : "/create")} className="btn btn-red w-full text-lg">
             {me ? `${me.name}'s profile` : "make my pet's profile"}
           </button>
+          <button data-testid="landing-cta-quick-swipe" onClick={() => nav("/swipe")} className="btn btn-paper w-full text-lg">just let me swipe</button>
         </div>
       </div>
     </Frame>
