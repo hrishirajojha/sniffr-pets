@@ -1,4 +1,6 @@
+import asyncio
 import hashlib
+import re
 import math
 from datetime import datetime, timedelta, timezone
 from typing import Optional
@@ -76,6 +78,21 @@ async def _store(key, val):
     await db.geo_cache.update_one({"key": key}, {"$set": {"key": key, "val": val, "at": datetime.now(timezone.utc).isoformat()}}, upsert=True)
 
 
+AREA_KEYS = ("neighbourhood", "suburb", "city_district", "city", "town", "village", "state")
+
+
+def pick_area(a: dict):
+    return next((a[k] for k in AREA_KEYS if a.get(k)), None)
+
+
+def clean_area(*names):
+    for n in names:
+        n = (n or "").strip()
+        if n and n.lower() not in ("your area", "unknown", "near you") and not re.fullmatch(r"[-\d.,\s°]+", n):
+            return n[:80]
+    return "near you"
+
+
 async def reverse(lat, lon):
     key = f"rev:{lat:.2f},{lon:.2f}"
     hit = await _cache(key)
@@ -83,13 +100,13 @@ async def reverse(lat, lon):
         return hit
     q = (f'[out:json][timeout:15];is_in({lat},{lon})->.a;'
          f'(area.a["boundary"="administrative"]["admin_level"~"^(2|4|5|6|7|8)$"];);out tags;')
-    val = {"area": None, "country": None}
+    val = {"area": None, "city": None, "country": None}
     async with httpx.AsyncClient(timeout=httpx.Timeout(20, connect=5), headers={"User-Agent": UA}) as c:
         try:
             r = await c.get("https://nominatim.openstreetmap.org/reverse", params={"lat": lat, "lon": lon, "format": "json", "zoom": 14})
             r.raise_for_status()
             a = r.json().get("address", {})
-            val = {"area": a.get("suburb") or a.get("city") or a.get("town") or a.get("village") or a.get("county"), "country": (a.get("country_code") or "").upper() or None}
+            val = {"area": pick_area(a), "city": a.get("city") or a.get("town") or a.get("village"), "country": (a.get("country_code") or "").upper() or None}
         except Exception as e:
             logger.info("nominatim reverse unavailable: %s", e)
         for url in ([] if val["area"] else OVERPASS[1:] * 2):
@@ -103,7 +120,11 @@ async def reverse(lat, lon):
                     lv.setdefault(t.get("admin_level"), t)
                 for k in ("8", "7", "6", "5", "4"):
                     if k in lv:
-                        val["area"] = (lv[k].get("name:en") or lv[k].get("name"))
+                        val["area"] = val["area"] or (lv[k].get("name:en") or lv[k].get("name"))
+                        break
+                for k in ("6", "5", "4"):
+                    if k in lv:
+                        val["city"] = val["city"] or (lv[k].get("name:en") or lv[k].get("name"))
                         break
                 if "2" in lv:
                     val["country"] = lv["2"].get("ISO3166-1") or lv["2"].get("ISO3166-1:alpha2")
@@ -128,7 +149,7 @@ async def forward(q: str):
             if j:
                 a = j[0].get("address", {})
                 val = {"lat": float(j[0]["lat"]), "lon": float(j[0]["lon"]), "country": (a.get("country_code") or "").upper() or None,
-                       "area": a.get("suburb") or a.get("city") or a.get("town") or a.get("village") or a.get("state")}
+                       "area": pick_area(a), "city": a.get("city") or a.get("town")}
                 await _store(key, val)
                 return val
         except Exception as e:
@@ -177,18 +198,22 @@ class LocateIn(BaseModel):
 async def locate(body: LocateIn, request: Request):
     if body.lat is not None and body.lon is not None:
         lat, lon, src = r2(body.lat), r2(body.lon), "gps"
-        info = {"area": body.area_hint, "country": body.country_hint} if body.area_hint else await reverse(lat, lon)
+        try:
+            info = await asyncio.wait_for(reverse(lat, lon), 12)
+        except asyncio.TimeoutError:
+            info = {}
+        info = {"area": clean_area(info.get("area"), info.get("city"), body.area_hint), "country": info.get("country") or body.country_hint}
     elif body.query and body.query.strip():
         f = await forward(body.query.strip())
         if not f:
             raise HTTPException(404, "couldn't find that place. try a city name or pincode.")
         lat, lon, src = r2(f["lat"]), r2(f["lon"]), "typed"
-        info = {"area": f.get("area") or body.query.strip(), "country": f.get("country")}
+        info = {"area": clean_area(f.get("area"), f.get("city"), body.query.strip() if not body.query.strip().isdigit() else None), "country": f.get("country")}
     else:
         ip = (request.headers.get("x-forwarded-for") or "").split(",")[0].strip() or (request.client.host if request.client else None)
         f = await by_ip(ip)
         if not f:
             raise HTTPException(404, "couldn't guess your area")
         lat, lon, src = r2(f["lat"]), r2(f["lon"]), "ip"
-        info = {"area": f.get("area"), "country": f.get("country")}
-    return {"lat": lat, "lon": lon, "area": info.get("area") or "your area", "country": (info.get("country") or "").upper() or None, "source": src}
+        info = {"area": clean_area(f.get("area")), "country": f.get("country")}
+    return {"lat": lat, "lon": lon, "area": info.get("area") or "near you", "country": (info.get("country") or "").upper() or None, "source": src}

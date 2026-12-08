@@ -43,15 +43,19 @@ const Cloud = ({ top, dur, delay, scale }) => (
   </svg>
 );
 
-const rnd = (i, m) => ((i * 9301 + 49297) % 233280) / 233280 * m;
+const seeded = (seed) => () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const R = seeded(20261208);
+const STARS = Array.from({ length: 56 }, () => ({ x: R() * 100, y: R() * 64, s: 2 + R() * 2.2, d: -R() * 4, dur: 2.6 + R() * 2.4 }));
+const FLIES = Array.from({ length: 12 }, () => ({ x: R() * 96, b: 4 + R() * 22, d: -R() * 9, dur: 7 + R() * 6 }));
+const rnd = (i, m) => (Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1) * m;
 const Night = () => (
   <>
-    {Array.from({ length: 46 }).map((_, i) => (
-      <i key={i} className="tw-star" style={{ left: `${rnd(i + 1, 100)}%`, top: `${rnd(i + 7, 62)}%`, animationDelay: `${-rnd(i + 3, 4)}s`, transform: `scale(${0.6 + rnd(i + 5, 1)})` }} />
-    ))}
+    <div data-testid="star-field" className="star-field" aria-hidden="true">
+      {STARS.map((st, i) => <i key={i} className="tw-star" style={{ left: `${st.x}%`, top: `${st.y}%`, width: st.s, height: st.s, animationDelay: `${st.d}s`, animationDuration: `${st.dur}s` }} />)}
+    </div>
     <div data-testid="scene-moon" className="scene-moon" />
-    {Array.from({ length: 12 }).map((_, i) => (
-      <i key={i} className="firefly" style={{ left: `${rnd(i + 11, 96)}%`, bottom: `${4 + rnd(i + 13, 22)}%`, animationDelay: `${-rnd(i + 17, 9)}s`, animationDuration: `${7 + rnd(i + 19, 6)}s` }} />
+    {FLIES.map((f, i) => (
+      <i key={i} className="firefly" style={{ left: `${f.x}%`, bottom: `${f.b}%`, animationDelay: `${f.d}s`, animationDuration: `${f.dur}s` }} />
     ))}
   </>
 );

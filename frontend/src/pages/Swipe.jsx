@@ -10,6 +10,7 @@ import { maybeEmergentToast } from "../components/EmergentToast";
 import { Paw } from "../components/Doodles";
 import { SlidersHorizontal, MessageCircle, MapPin, Map as MapIcon, Layers } from "lucide-react";
 import { LocationCard } from "../components/Location";
+import { useDialogFocus } from "../components/Modal";
 import { useArea, getFilters, setFilters as saveFilters, RADII, deckGeoParams } from "../lib/theme";
 import { Sheet } from "../components/Sheet";
 import { useBadge, useSignedIn } from "../lib/session";
@@ -188,6 +189,8 @@ export default function Swipe() {
   const mode = w >= 1024 ? "desk" : w >= 768 ? "tab" : "phone";
   const [chat, setChat] = useState(null);
   const [drawer, setDrawer] = useState(false);
+  const drawerRef = useRef(null);
+  useDialogFocus(drawer, drawerRef, () => setDrawer(false));
   const openChat = (id) => { if (!allowed) return setGate(id); if (mode === "phone") return nav(`/chat/${id}`); setChat(id); if (mode === "tab") setDrawer(true); };
   const openInbox = () => (!allowed ? setGate(true) : mode === "phone" ? nav("/inbox") : mode === "tab" ? setDrawer(true) : null);
   useEffect(() => {
@@ -195,7 +198,7 @@ export default function Swipe() {
     const on = (e) => {
       if (["INPUT", "TEXTAREA"].includes(e.target.tagName) || e.target.isContentEditable) return;
       if (match && e.key === "Enter") { e.preventDefault(); const id = match.id; setMatch(null); openChat(id); return; }
-      if (match || filters || more || gate || askLoc || view === "map") return;
+      if (match || filters || more || gate || askLoc || drawer || view === "map") return;
       const k = { ArrowLeft: "pass", ArrowRight: "sniff", ArrowUp: "treat" }[e.key];
       if (k) { e.preventDefault(); top.current?.fly(k); }
       if (e.key === " ") { e.preventDefault(); top.current?.flip(); }
@@ -223,7 +226,7 @@ export default function Swipe() {
         <div data-testid="near-you-header" className="flex items-center justify-between px-4 mt-2.5 gap-2">
           <div className="min-w-0 flex items-center gap-1.5">
             <MapPin size={16} className="shrink-0 text-[var(--coral-ink)]" />
-            <span data-testid="near-you-area" className="text-[14px] font-black truncate">near you{area ? ` · ${area.area}` : ""}</span>
+            <span data-testid="near-you-area" className="text-[14px] font-black truncate">near you{area && !["your area", "near you", "unknown"].includes(area.area) ? ` · ${area.area}` : ""}</span>
             <button data-testid="btn-change-location" onClick={() => setAskLoc(true)} className="min-h-[44px] px-1.5 text-[12px] font-extrabold text-[var(--coral-ink)] underline underline-offset-4 shrink-0">{area ? "change" : "set location"}</button>
           </div>
           <button data-testid="btn-toggle-map" aria-pressed={view === "map"} onClick={() => setView(view === "map" ? "deck" : "map")} disabled={!area} className="pill min-h-[44px] inline-flex items-center gap-1.5 text-[13px] shrink-0 disabled:opacity-40">
@@ -279,8 +282,8 @@ export default function Swipe() {
       <AnimatePresence>
         {drawer && (
           <motion.div className="fixed inset-0 z-40" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <button aria-label="close chats" className="absolute inset-0 bg-[var(--ink)]/30" onClick={() => setDrawer(false)} />
-            <motion.aside data-testid="chat-drawer" className="absolute right-3 top-3 bottom-3 w-[420px] bg-[var(--paper)] rounded-[30px] shadow-soft overflow-hidden flex flex-col"
+            <button aria-label="close chats" tabIndex={-1} className="modal-backdrop absolute inset-0" onClick={() => setDrawer(false)} />
+            <motion.aside ref={drawerRef} role="dialog" aria-modal="true" aria-label="chats" tabIndex={-1} data-testid="chat-drawer" className="absolute right-3 top-3 bottom-3 w-[420px] bg-[var(--paper)] rounded-[30px] shadow-soft overflow-hidden flex flex-col"
               initial={{ x: 460 }} animate={{ x: 0 }} exit={{ x: 460 }} transition={{ type: "spring", stiffness: 320, damping: 30 }}>
               <S>{chat ? <div className="flex-1 min-h-0">{chatPane}</div> : <div className="flex-1 overflow-y-auto hide-scroll pt-2"><Inbox embedded onOpen={openChat} /></div>}</S>
               {chat && <button data-testid="drawer-back-to-list" onClick={() => setChat(null)} className="pill m-3">all chats</button>}

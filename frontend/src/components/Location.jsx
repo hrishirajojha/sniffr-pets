@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { useEffect, useRef, useState } from "react";
+import { Modal } from "./Modal";
 import { MapPin, Search } from "lucide-react";
 import { toast } from "sonner";
 import { askArea, locateBy } from "../lib/theme";
@@ -27,40 +27,46 @@ const DogPin = () => (
 
 export const LocationCard = ({ open, onDone, onClose }) => {
   const [typing, setTyping] = useState(false);
+  const [blocked, setBlocked] = useState(false);
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
+  const input = useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    setTyping(false); setBlocked(false); setQ(""); setBusy(false);
+    navigator.permissions?.query({ name: "geolocation" }).then((st) => { if (st.state === "denied") { setBlocked(true); setTyping(true); } }).catch(() => {});
+  }, [open]);
+  useEffect(() => { if (typing && open) setTimeout(() => input.current?.focus(), 60); }, [typing, open]);
   const run = async (fn, okMsg) => {
     setBusy(true);
     try { const a = await fn(); if (okMsg) toast(okMsg(a)); onDone?.(a); }
-    catch (e) { toast.error(e?.code === 1 ? "no worries. type your city or pincode instead." : errMsg(e, "couldn't find you. try typing your city.")); if (e?.code === 1) setTyping(true); }
+    catch (e) {
+      if (e?.code === 1) { setBlocked(true); setTyping(true); }
+      else toast.error(errMsg(e, "couldn't find you. try typing your area."));
+      if (e?.code) setTyping(true);
+    }
     setBusy(false);
   };
   const skip = () => run(() => locateBy({}), (a) => `showing pets around ${a.area}`).finally(() => onClose?.());
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div className="fixed inset-0 z-50 flex items-center justify-center p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-          <div className="absolute inset-0 bg-[rgba(27,20,18,.45)]" />
-          <motion.div data-testid="location-permission-card" role="dialog" aria-label="find pets near you" className="relative card-paper w-full max-w-[420px] px-6 pt-6 pb-5 text-center"
-            initial={{ scale: 0.85, y: 30 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.9, y: 20 }} transition={{ type: "spring", stiffness: 340, damping: 22 }}>
-            <DogPin />
-            <h2 className="f-display text-[30px] mt-2">find pets near you for playdates?</h2>
-            <p className="text-[13px] font-bold text-[var(--muted)] mt-2">we only keep a rough ~1 km area. nobody ever sees your exact spot or address.</p>
-            {busy ? <div className="py-6 flex justify-center"><PawSpinner label="finding your area" /></div> : !typing ? (
-              <div className="flex flex-col gap-2.5 mt-5">
-                <button data-testid="btn-location-use-gps" onClick={() => run(askArea)} className="btn btn-red w-full"><MapPin size={18} />use my location</button>
-                <button data-testid="btn-location-type-city" onClick={() => setTyping(true)} className="btn btn-paper w-full">type my city / pincode instead</button>
-              </div>
-            ) : (
-              <form className="mt-5 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (q.trim()) run(() => locateBy({ query: q.trim() })); }}>
-                <input data-testid="location-city-input" autoFocus value={q} onChange={(e) => setQ(e.target.value)} maxLength={80} placeholder="city or pincode" aria-label="city or pincode" className="field flex-1" />
-                <button data-testid="btn-location-city-submit" type="submit" aria-label="search" className="btn btn-red !px-4"><Search size={18} /></button>
-              </form>
-            )}
-            {!busy && <button data-testid="btn-location-skip" onClick={skip} className="min-h-[44px] mt-2 text-[13px] font-extrabold text-[var(--muted)] underline underline-offset-4">not now</button>}
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+    <Modal open={open} onClose={onClose} title="find pets near you" testId="location-permission-card" variant="center" className="px-6 pt-6 pb-5 text-center">
+      <DogPin />
+      <h2 className="f-display text-[28px] mt-2">find pets near you for playdates?</h2>
+      <p className="text-[13px] font-bold text-[var(--muted)] mt-2">we only keep a rough ~1 km area. nobody ever sees your exact spot or address.</p>
+      <div className="flex flex-col gap-2.5 mt-5">
+        <button data-testid="btn-location-use-gps" onClick={() => run(askArea)} disabled={busy} className="btn btn-red w-full"><MapPin size={18} />use my location</button>
+        {blocked && <p data-testid="location-blocked-note" role="status" className="text-[13px] font-extrabold text-[var(--coral-ink)]">location is blocked in your browser settings. type your area instead</p>}
+        {!typing ? (
+          <button data-testid="btn-location-type-city" onClick={() => setTyping(true)} disabled={busy} className="btn btn-paper w-full">type my city / pincode instead</button>
+        ) : (
+          <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (q.trim()) run(() => locateBy({ query: q.trim() })); }}>
+            <input ref={input} data-testid="location-city-input" value={q} onChange={(e) => setQ(e.target.value)} maxLength={80} placeholder="city, area or pincode" aria-label="city, area or pincode" className="field flex-1" />
+            <button data-testid="btn-location-city-submit" type="submit" disabled={busy} aria-label="search" className="btn btn-red !px-4"><Search size={18} /></button>
+          </form>
+        )}
+      </div>
+      {busy && <div className="pt-4 flex justify-center"><PawSpinner label="finding your area" /></div>}
+      <button data-testid="btn-location-skip" onClick={skip} disabled={busy} className="min-h-[44px] mt-2 text-[13px] font-extrabold text-[var(--muted)] underline underline-offset-4">not now</button>
+    </Modal>
   );
 };

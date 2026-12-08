@@ -18,6 +18,7 @@ const petIcon = (p, i) => L.divIcon({
 const SVG = {
   park: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#2A1F1C" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 6 12h3l-4 6h14l-4-6h3z"/><path d="M12 18v3"/></svg>',
   dog_park: '<svg viewBox="0 0 40 40" width="16" height="16" fill="#2A1F1C"><ellipse cx="20" cy="26" rx="8" ry="6.5"/><circle cx="10" cy="16" r="3.4"/><circle cx="16.5" cy="10" r="3.4"/><circle cx="23.5" cy="10" r="3.4"/><circle cx="30" cy="16" r="3.4"/></svg>',
+  pet_spot: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#2A1F1C" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/></svg>',
   cafe: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#2A1F1C" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 10h2a2.5 2.5 0 0 1 0 5h-2M8 3v3M12 3v3"/></svg>',
 };
 const placeIcon = (kind) => L.divIcon({
@@ -58,9 +59,9 @@ export const MapView = ({ area }) => {
             </Popup>
           </Marker>
         ))}
-        {places.map((pl) => (
+        {places.filter((pl) => !["cafe", "pet_spot"].includes(pl.kind) || places.filter((x) => ["cafe", "pet_spot"].includes(x.kind)).length >= 2).map((pl) => (
           <Marker key={`p-${pl.name}`} position={[pl.lat, pl.lon]} icon={placeIcon(pl.kind)}>
-            <Popup><div className="text-[13px] font-black">{pl.name}</div><div className="text-[11px] font-bold">{pl.kind === "cafe" ? "pet-friendly café" : pl.kind === "dog_park" ? "dog park" : "park"} · {pl.distance}</div></Popup>
+            <Popup><div className="text-[13px] font-black">{pl.name}</div><div className="text-[11px] font-bold">{pl.kind === "cafe" ? "pet-friendly café" : pl.kind === "pet_spot" ? "pet spot" : pl.kind === "dog_park" ? "dog park" : "park"} · {pl.distance}</div></Popup>
           </Marker>
         ))}
       </MapContainer>

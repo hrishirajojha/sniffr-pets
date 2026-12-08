@@ -1,4 +1,5 @@
 import { forwardRef, useRef, useState } from "react";
+import { useDialogFocus } from "./Modal";
 import { toPng } from "html-to-image";
 import { toast } from "sonner";
 import { X, Download, Link2 } from "lucide-react";
@@ -62,6 +63,8 @@ const Card = forwardRef(({ ratio, ...p }, ref) => (
 ));
 
 export const ShareCard = ({ mid, me, pet, rep, onClose }) => {
+  const dlg = useRef(null);
+  useDialogFocus(true, dlg, onClose);
   const [ratio, setRatio] = useState("916");
   const [busy, setBusy] = useState(false);
   const node = useRef(null);
@@ -86,7 +89,7 @@ export const ShareCard = ({ mid, me, pet, rep, onClose }) => {
   const copy = async () => { ev("share_clicked", "copy"); try { await navigator.clipboard.writeText(link); toast.success("link copied"); } catch { toast(link); } };
 
   return (
-    <div data-testid="share-modal-container" className="fixed inset-0 z-[60] bg-[var(--paper)] flex flex-col">
+    <div ref={dlg} role="dialog" aria-modal="true" aria-label="share card" tabIndex={-1} data-testid="share-modal-container" className="fixed inset-0 z-[60] bg-[var(--paper)] flex flex-col">
       <div className="flex items-center justify-between px-5 pt-5">
         <div className="f-display text-2xl">share card</div>
         <button data-testid="btn-close-share" onClick={onClose} className="w-9 h-9 rounded-full border-2 border-[var(--edge)] bg-white flex items-center justify-center" aria-label="close"><X size={18} /></button>

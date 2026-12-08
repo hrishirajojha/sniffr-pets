@@ -10,6 +10,7 @@ from core import db, logger
 
 router = APIRouter(prefix="/api")
 OVERPASS = ["https://overpass-api.de/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]
+PENDING_S = 35
 UA = "sniffr/1.0 (pet playdate finder; contact via app.emergent.sh)"
 VIBES = ["high squirrel activity", "zoomies approved", "good sniffing grass", "stick density: excellent",
          "certified nap spot", "ball-chasing friendly", "excellent puddles", "pigeons to judge"]
@@ -26,8 +27,10 @@ def bucket(km: float) -> str:
 
 
 async def _overpass(lat, lon, radius, cafes=False):
-    sel = 'nwr["amenity"="cafe"]["dog"~"^(yes|leashed|outside)$"]["name"]' if cafes else 'nwr["leisure"~"^(park|dog_park)$"]["name"]'
-    q = f'[out:json][timeout:20];{sel}(around:{radius},{lat},{lon});out center 120;'
+    a = f"(around:{radius},{lat},{lon})"
+    sel = (f'(nwr["amenity"="cafe"]["dog"~"^(yes|leashed|outside)$"]["name"]{a};nwr["amenity"~"^(pet_shop|veterinary)$"]["name"]{a};nwr["shop"="pet"]["name"]{a};);'
+           if cafes else f'nwr["leisure"~"^(park|dog_park)$"]["name"]{a};')
+    q = f'[out:json][timeout:20];{sel}out center 120;'
     async with httpx.AsyncClient(timeout=httpx.Timeout(20, connect=3), headers={"User-Agent": UA}) as c:
         err, r = None, None
         for attempt in range(2):
@@ -49,7 +52,8 @@ async def _overpass(lat, lon, radius, cafes=False):
             la, lo = (e.get("lat"), e.get("lon")) if "lat" in e else (e.get("center", {}).get("lat"), e.get("center", {}).get("lon"))
             if la is None:
                 continue
-            kind = "cafe" if e["tags"].get("amenity") == "cafe" else "dog_park" if e["tags"].get("leisure") == "dog_park" else "park"
+            t = e["tags"]
+            kind = "cafe" if t.get("amenity") == "cafe" else "pet_spot" if t.get("amenity") in ("pet_shop", "veterinary") or t.get("shop") == "pet" else "dog_park" if t.get("leisure") == "dog_park" else "park"
             out.append({"name": e["tags"]["name"], "dog_park": kind == "dog_park", "kind": kind, "lat": la, "lon": lo,
                         "km": round(_dist(lat, lon, la, lo), 2)})
         return out
@@ -91,17 +95,23 @@ async def nearby_places(lat: float, lon: float):
     except Exception as e:
         logger.warning("overpass places failed: %s", e)
         return hit["parks"] if hit else []
-    try:
-        found += await _overpass(lat, lon, 4000, cafes=True)
-    except Exception as e:
-        logger.info("overpass cafes failed: %s", e)
+    for rad in (3000, 5000, 10000):
+        try:
+            spots = await _overpass(lat, lon, rad, cafes=True)
+        except Exception as e:
+            logger.info("overpass cafes failed: %s", e)
+            break
+        if len(spots) >= 2 or rad == 10000:
+            found += spots
+            break
     seen, out = set(), []
     for p in sorted(found, key=lambda x: x["km"]):
         if p["name"].lower() in seen:
             continue
         seen.add(p["name"].lower())
         out.append({**p, "distance": bucket(p["km"]), "vibe": random.Random(p["name"]).choice(VIBES)})
-    out = [p for p in out if p["kind"] != "park"][:12] + [p for p in out if p["kind"] == "park"][:18]
+    pet = [p for p in out if p["kind"] in ("cafe", "pet_spot")]
+    out = [p for p in out if p["kind"] == "dog_park"][:8] + (pet[:10] if len(pet) >= 2 else []) + [p for p in out if p["kind"] == "park"][:18]
     await db.park_cache.update_one({"key": key}, {"$set": {"key": key, "parks": out, "at": datetime.now(timezone.utc).isoformat()}}, upsert=True)
     return out
 
@@ -110,7 +120,7 @@ async def nearby_places(lat: float, lon: float):
 async def places(lat: float = Query(..., ge=-90, le=90), lon: float = Query(..., ge=-180, le=180)):
     task = asyncio.create_task(nearby_places(lat, lon))
     try:
-        found = await asyncio.wait_for(asyncio.shield(task), 35)
+        found = await asyncio.wait_for(asyncio.shield(task), PENDING_S)
     except asyncio.TimeoutError:
         return {"places": [], "pending": True}
     return {"places": [{k: v for k, v in p.items() if k in ("name", "kind", "lat", "lon", "distance")} for p in found]}

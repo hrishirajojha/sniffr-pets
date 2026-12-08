@@ -11,6 +11,7 @@ from clerk_auth import require_user, verify_session_token
 from core import PUBLIC, chat_actor, ai_quota, clean_text, current_member, db, logger, message_quota, now, track
 from packs import date_hint
 from parks import nearby_parks, nearby_places
+import parks as parks_mod
 import geo
 
 router = APIRouter(prefix="/api")
@@ -396,7 +397,7 @@ async def playdate_spots(mid: str, lat: float, lon: float, who=Depends(chat_acto
     mlat, mlon = (lat + tlat) / 2, (lon + tlon) / 2
     task = asyncio.create_task(nearby_places(mlat, mlon))
     try:
-        places = await asyncio.wait_for(asyncio.shield(task), 35)
+        places = await asyncio.wait_for(asyncio.shield(task), parks_mod.PENDING_S)
     except asyncio.TimeoutError:
         return {"spots": [], "them": theirs.get("name"), "pending": True}
     near = sorted(places, key=lambda p: geo.km_between(mlat, mlon, p["lat"], p["lon"]))[:3]

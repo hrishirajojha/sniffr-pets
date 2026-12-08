@@ -1,3 +1,5 @@
+import { useRef } from "react";
+import { useDialogFocus } from "./Modal";
 import { useMemo } from "react";
 import { motion } from "framer-motion";
 import { Sticker } from "./Sticker";
@@ -24,8 +26,11 @@ export const Confetti = ({ count = 28 }) => {
 
 const spring = { type: "spring", stiffness: 320, damping: 14 };
 
-export const MatchScreen = ({ me, pet, onReport, onClose, onChat }) => (
-  <motion.div data-testid="match-screen-overlay" className="fixed inset-0 z-50 bg-[var(--tomato)] text-[var(--ink)] flex flex-col overflow-hidden"
+export const MatchScreen = ({ me, pet, onReport, onClose, onChat }) => {
+  const ref = useRef(null);
+  useDialogFocus(true, ref, onClose);
+  return (
+  <motion.div ref={ref} role="dialog" aria-modal="true" aria-label="it's a match" tabIndex={-1} data-testid="match-screen-overlay" className="fixed inset-0 z-50 bg-[var(--tomato)] text-[var(--ink)] flex flex-col overflow-hidden"
     initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
     <div className="absolute -left-24 -top-20 w-80 h-80 rounded-full bg-[var(--peach)] opacity-80 blur-2xl" aria-hidden="true" />
     <div className="absolute -right-24 bottom-24 w-96 h-96 rounded-full bg-[var(--peach)] opacity-70 blur-2xl" aria-hidden="true" />
@@ -60,3 +65,4 @@ export const MatchScreen = ({ me, pet, onReport, onClose, onChat }) => (
     <Footer />
   </motion.div>
 );
+};

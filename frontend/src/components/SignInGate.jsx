@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { AnimatePresence, motion } from "framer-motion";
+import { Modal } from "./Modal";
 import { Lock } from "lucide-react";
 import { Sticker } from "./Sticker";
 import { Paw } from "./Doodles";
@@ -19,15 +19,7 @@ export const SignInGate = ({ next, pet, onClose }) => {
 };
 
 export const SignInModal = ({ open, next, onClose }) => (
-  <AnimatePresence>
-    {open && (
-      <motion.div className="fixed inset-0 z-50 flex items-center justify-center p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-        <button aria-label="close sign-in" data-testid="sign-in-modal-backdrop" className="absolute inset-0 bg-[rgba(27,20,18,.45)]" onClick={onClose} />
-        <motion.div data-testid="sign-in-modal" role="dialog" aria-label="sign in to chat" className="relative card-paper w-full max-w-[440px] max-h-[92vh] overflow-y-auto"
-          initial={{ scale: 0.85, y: 30 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.9, y: 20 }} transition={{ type: "spring", stiffness: 340, damping: 22 }}>
-          <SignInGate next={next} onClose={onClose} />
-        </motion.div>
-      </motion.div>
-    )}
-  </AnimatePresence>
+  <Modal open={open} onClose={onClose} title="sign in to chat" testId="sign-in-modal" variant="center">
+    <SignInGate next={next} onClose={onClose} />
+  </Modal>
 );
