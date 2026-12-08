@@ -42,7 +42,7 @@ const Print = ({ p, side, leaving, still }) => {
       animate={leaving ? { ...scatter, scale: 0, opacity: 0, transition: { duration: 0.6, ease: [0.3, 0, 0.6, 1] } }
         : { scale: [0, 1.15, 0.94, 1], opacity: 0.13 + 0.11 * (p.i / (STEPS - 1)), rotate: p.rot, transition: { delay, duration: 0.42 } }}>
       <motion.div animate={leaving || still ? {} : { scale: [1, 1.05, 1] }} transition={{ delay: 3.4 + p.i * 0.05, duration: 2.4, repeat: Infinity }}>
-        <Icon size={side === "dog" ? 46 : 32} className="text-[var(--ink)]" />
+        <Icon size={(side === "dog" ? 46 : 32) * (window.innerWidth >= 1024 ? 1.9 : window.innerWidth >= 768 ? 1.4 : 1)} className="text-[var(--ink)]" />
       </motion.div>
     </motion.div>
   );
@@ -95,7 +95,7 @@ export const Intro = ({ onDone }) => {
       <div className="absolute left-1/2 top-[27%] -translate-x-1/2 -translate-y-1/2">
         <motion.div initial={reduce ? false : { scale: 0, y: 20 }} animate={leaving ? { scale: 1.8, opacity: 0 } : { scale: [0, 1.25, 0.9, 1], y: 0 }}
           transition={{ delay: leaving ? 0 : d(end + 0.15), duration: leaving ? 0.3 : 0.55 }}>
-          <Heart size={66} filled className="text-[var(--tomato)]" />
+          <Heart size={window.innerWidth >= 1024 ? 120 : 66} filled className="text-[var(--tomato)]" />
         </motion.div>
         {[-1, 0, 1].map((k) => (
           <motion.div key={k} className="absolute left-1/2 top-0" initial={{ opacity: 0, x: 0, y: 0 }}
@@ -112,14 +112,14 @@ export const Intro = ({ onDone }) => {
       </div>
       <div className="absolute left-0 right-0 top-[40%] flex flex-col items-center">
         {!leaving && (
-          <motion.div layoutId="sniffr-wordmark" className="f-display text-[64px] lowercase text-[var(--ink)] flex" transition={{ type: "spring", stiffness: 320, damping: 26 }}>
+          <motion.div layoutId="sniffr-wordmark" className="f-display text-[64px] md:text-[110px] lg:text-[140px] lowercase text-[var(--ink)] flex" transition={{ type: "spring", stiffness: 320, damping: 26 }}>
             {"sniffr".split("").map((ch, i) => (
               <motion.span key={i} initial={reduce ? false : { y: 40, opacity: 0, scale: 0.6 }} animate={{ y: 0, opacity: 1, scale: 1 }}
                 transition={{ delay: d(end + 0.45 + i * 0.07), type: "spring", stiffness: 420, damping: 13 }}>{ch}</motion.span>
             ))}
           </motion.div>
         )}
-        <motion.p initial={{ opacity: 0 }} animate={{ opacity: leaving ? 0 : 1 }} transition={{ delay: leaving ? 0 : d(end + 1.0) }} className="f-marker text-[26px] text-[var(--muted)] -mt-1">tinder, but for pets</motion.p>
+        <motion.p initial={{ opacity: 0 }} animate={{ opacity: leaving ? 0 : 1 }} transition={{ delay: leaving ? 0 : d(end + 1.0) }} className="f-marker text-[26px] md:text-[36px] text-[var(--muted)] -mt-1">tinder, but for pets</motion.p>
       </div>
       <motion.p data-testid="intro-tap-hint" className="absolute bottom-16 left-0 right-0 text-center font-extrabold text-[15px] text-[var(--ink)]"
         initial={{ opacity: 0 }} animate={leaving ? { opacity: 0 } : { opacity: [0.35, 1, 0.35] }} transition={{ delay: d(end + 1.4), duration: 1.8, repeat: Infinity }}>

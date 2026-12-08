@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { ArrowLeft, MoreVertical, Send, ImagePlus } from "lucide-react";
@@ -28,12 +28,12 @@ const ReportSheet = ({ open, onClose, onSubmit }) => {
   );
 };
 
-const Header = ({ data, onMenu }) => {
+const Header = ({ data, onMenu, onBack }) => {
   const nav = useNavigate();
   const rep = data.match.report;
   return (
     <div className="flex items-center gap-2 px-3 py-2.5 bg-white/80 rounded-b-[28px] shadow-soft">
-      <button data-testid="btn-chat-back" aria-label="back to chats" onClick={() => nav("/inbox")} className="min-tap rounded-full flex items-center justify-center hover:bg-[var(--card)]"><ArrowLeft size={20} /></button>
+      <button data-testid="btn-chat-back" aria-label="back to chats" onClick={onBack} className="min-tap rounded-full flex items-center justify-center hover:bg-[var(--card)]"><ArrowLeft size={20} /></button>
       <Sticker pet={data.pet} size={42} bounce={false} rotate={-4} />
       <div className="flex-1 min-w-0">
         <div data-testid="chat-pet-name" className="font-extrabold text-[16px] leading-tight truncate">{data.pet.name}</div>
@@ -79,8 +79,9 @@ const Composer = ({ pet, pre, onSend, chips, onChip, text, setText, asPet, setAs
   );
 };
 
-export default function Thread() {
-  const { id } = useParams();
+export default function Thread({ embedId, onClose }) {
+  const params = useParams();
+  const id = embedId || params.id;
   const nav = useNavigate();
   const { loaded, signedIn } = useSignedIn();
   const allowed = signedIn || isDemo();
@@ -97,6 +98,8 @@ export default function Thread() {
   const [reportOpen, setReportOpen] = useState(false);
   const [blockOpen, setBlockOpen] = useState(false);
   const end = useRef(null);
+  const Wrap = useMemo(() => (embedId ? ({ children }) => <div className="relative h-full flex flex-col">{children}</div> : ({ children }) => <Frame nav={false} topnav={false}>{children}</Frame>), [embedId]);
+  const back = useCallback(() => (onClose ? onClose() : nav("/inbox")), [onClose, nav]);
   const lastTyping = useRef(0);
 
   const merge = (list) => setMsgs((cur) => {
@@ -122,11 +125,11 @@ export default function Thread() {
       if (e.type === "typing") setTypingUntil(Date.now() + 3500);
       if (e.type === "seen" || e.type === "date_update") load();
       if (e.type === "reaction") setMsgs((cur) => cur.map((m) => (m.id === e.message_id ? { ...m, reactions: e.reactions } : m)));
-      if (e.type === "closed") { toast("this chat was closed."); nav("/inbox"); }
+      if (e.type === "closed") { toast("this chat was closed."); back(); }
     });
     const poll = setInterval(() => { if (!rtOpen()) load(); }, 5000);
     return () => { off(); clearInterval(poll); };
-  }, [loaded, allowed, id, load, nav]);
+  }, [loaded, allowed, id, load, back]);
 
   useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [msgs.length, typingUntil]);
   useEffect(() => { if (!typingUntil) return undefined; const t = setTimeout(() => setTypingUntil(0), 3600); return () => clearTimeout(t); }, [typingUntil]);
@@ -159,19 +162,19 @@ export default function Thread() {
   const onReact = async (m, k) => { try { const { data: r } = await api.post(`/conversations/${id}/messages/${m.id}/react`, { type: k }); setMsgs((cur) => cur.map((x) => (x.id === m.id ? { ...x, reactions: r.reactions } : x))); } catch (e) { toast.error(errMsg(e)); } };
   const onDate = async (m, answer) => { setBusy(true); try { const { data: r } = await api.post(`/conversations/${id}/messages/${m.id}/date`, { answer }); merge([r]); load(); } catch (e) { toast.error(errMsg(e)); } setBusy(false); };
   const onTyping = () => { if (Date.now() - lastTyping.current > 2000) { lastTyping.current = Date.now(); rtSend({ type: "typing", match_id: id }); } };
-  const act = async (path, msg) => { try { await api.post(`/conversations/${id}/${path}`); toast(msg); nav("/inbox"); } catch (e) { toast.error(errMsg(e)); } };
+  const act = async (path, msg) => { try { await api.post(`/conversations/${id}/${path}`); toast(msg); back(); } catch (e) { toast.error(errMsg(e)); } };
   const report = async (reason, note) => { try { await api.post(`/conversations/${id}/report`, { reason, note }); setReportOpen(false); toast.success("thanks. we'll take a look."); } catch (e) { toast.error(errMsg(e)); } };
 
-  if (loaded && (!allowed || err === "gate")) return <Frame nav={false}><SignInGate next={`/chat/${id}`} /></Frame>;
-  if (err) return <Frame><p className="f-marker text-xl text-center mt-24 px-8">{err}</p></Frame>;
-  if (!data) return <Frame nav={false}><div className="h-full flex items-center justify-center"><Paw size={44} className="pawhop text-[var(--coral-ink)]" /></div></Frame>;
+  if (loaded && (!allowed || err === "gate")) return <Wrap><SignInGate next={`/chat/${id}`} /></Wrap>;
+  if (err) return <Wrap><p className="f-marker text-xl text-center mt-24 px-8">{err}</p></Wrap>;
+  if (!data) return <Wrap><div className="h-full flex items-center justify-center"><Paw size={44} className="pawhop text-[var(--coral-ink)]" /></div></Wrap>;
   const mine = msgs.filter((m) => m.side === data.my_side);
   const lastMineId = mine[mine.length - 1]?.id;
   const rep = data.match.report;
   return (
-    <Frame nav={false}>
+    <Wrap>
       <div data-testid="chat-thread-page" className="h-full flex flex-col">
-        <Header data={data} onMenu={() => setMenu(true)} />
+        <Header data={data} onMenu={() => setMenu(true)} onBack={back} />
         <div className="flex-1 overflow-y-auto hide-scroll px-3.5 py-4 flex flex-col gap-3">
           <div data-testid="chat-match-banner" className="scrap self-center px-5 py-2 text-center">
             <span className="f-marker text-[19px]">you matched on {new Date(data.match.created_at).toLocaleDateString([], { day: "numeric", month: "short" })}{rep ? ` · ${rep.overall}% compatible` : ""}</span>
@@ -198,6 +201,6 @@ export default function Thread() {
         <p className="text-sm font-medium">they'll disappear from your deck, matches and chats, and can never message you again.</p>
         <button data-testid="btn-confirm-block" onClick={() => act("block", "blocked.")} className="btn btn-red w-full mt-4">block</button>
       </Sheet>
-    </Frame>
+    </Wrap>
   );
 }

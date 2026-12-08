@@ -16,23 +16,27 @@ export const ago = (iso) => {
   return `${Math.floor(s / 86400)}d`;
 };
 
-const NewRow = ({ items }) => (
+const Go = ({ id, onOpen, className, testId, children }) => onOpen
+  ? <button data-testid={testId} onClick={() => onOpen(id)} className={`text-left ${className.includes("mx-4") ? "w-[calc(100%-2rem)]" : ""} ${className}`}>{children}</button>
+  : <Link to={`/chat/${id}`} data-testid={testId} className={className}>{children}</Link>;
+
+const NewRow = ({ items, onOpen }) => (
   <div data-testid="inbox-new-matches" className="mt-5">
     <div className="f-mono text-[11px] text-[var(--muted)] px-5">new matches</div>
     <div className="flex gap-4 overflow-x-auto hide-scroll px-5 pt-2 pb-3">
       {items.map((m, i) => (
-        <Link key={m.id} to={`/chat/${m.id}`} data-testid={`new-match-${m.id}`} className="relative shrink-0 flex flex-col items-center gap-1 min-tap">
+        <Go key={m.id} id={m.id} onOpen={onOpen} testId={`new-match-${m.id}`} className="relative shrink-0 flex flex-col items-center gap-1 min-tap">
           <span className="rounded-full p-1" style={{ background: ["var(--peach)", "var(--butter)", "var(--mint)", "var(--sky)"][i % 4] }}><Sticker pet={m.pet} size={62} bounce={false} blob={false} /></span>
           <span className="absolute inset-[-4px] rounded-full border-[3px] border-[var(--tomato)] ring-pulse" aria-label="not messaged yet" />
           <span className="text-xs font-bold max-w-[72px] truncate">{m.pet.name}</span>
-        </Link>
+        </Go>
       ))}
     </div>
   </div>
 );
 
-const Row = ({ m }) => (
-  <Link to={`/chat/${m.id}`} data-testid={`conversation-row-${m.id}`} className="mx-4 mb-2.5 flex items-center gap-3 px-3.5 py-3 bg-white rounded-[24px] shadow-soft hover:-translate-y-0.5 transition-transform">
+const Row = ({ m, onOpen, active }) => (
+  <Go id={m.id} onOpen={onOpen} testId={`conversation-row-${m.id}`} className={`${active ? "!bg-[var(--butter)]" : ""} mx-4 mb-2.5 flex items-center gap-3 px-3.5 py-3 bg-white rounded-[24px] shadow-soft hover:-translate-y-0.5 transition-transform`}>
     <Sticker pet={m.pet} size={54} bounce={false} rotate={-3} />
     <div className="flex-1 min-w-0">
       <div className="flex items-center gap-2">
@@ -46,10 +50,10 @@ const Row = ({ m }) => (
       <span className="f-mono text-[10px] text-[var(--muted)]">{ago(m.last_at)}</span>
       {m.unread > 0 && <span data-testid={`unread-dot-${m.id}`} className="w-3 h-3 rounded-full bg-[var(--tomato)]" aria-label={`${m.unread} unread`} />}
     </div>
-  </Link>
+  </Go>
 );
 
-export default function Inbox() {
+export default function Inbox({ embedded, onOpen, activeId }) {
   const nav = useNavigate();
   const { loaded, signedIn } = useSignedIn();
   const [items, setItems] = useState(null);
@@ -63,14 +67,15 @@ export default function Inbox() {
     return onRt((e) => ["message", "match", "closed"].includes(e.type) && load());
   }, [loaded, allowed]);
 
-  if (loaded && !allowed) return <Frame><SignInGate next="/inbox" /></Frame>;
+  const Wrap = embedded ? "div" : Frame;
+  if (loaded && !allowed) return <Wrap><SignInGate next="/inbox" /></Wrap>;
   const fresh = (items || []).filter((m) => m.new);
   const convos = (items || []).filter((m) => !m.new);
   return (
-    <Frame>
-      <div data-testid="inbox-page" className="pb-6">
+    <Wrap>
+      <div data-testid={embedded ? "sidebar-inbox" : "inbox-page"} className="pb-6">
         <div className="flex items-center justify-between px-5 pt-4 pb-3">
-          <Wordmark className="text-[28px]" />
+          {embedded ? <span className="f-display text-[22px]">matches</span> : <Wordmark className="text-[28px]" />}
           <span className="f-mono text-[11px] text-[var(--muted)]">{items ? `${items.length} ${items.length === 1 ? "match" : "matches"}` : ""}</span>
         </div>
         {!items && !err && <div className="h-60 flex items-center justify-center"><Paw size={40} className="pawhop text-[var(--coral-ink)]" /></div>}
@@ -82,14 +87,14 @@ export default function Inbox() {
             <button onClick={() => nav("/swipe")} className="btn btn-red mt-5">start swiping</button>
           </div>
         )}
-        {fresh.length > 0 && <NewRow items={fresh} />}
+        {fresh.length > 0 && <NewRow items={fresh} onOpen={onOpen} />}
         {convos.length > 0 && (
           <div className="mt-2">
             <div className="f-mono text-[11px] text-[var(--muted)] px-5 pb-1">conversations</div>
-            {convos.map((m) => <Row key={m.id} m={m} />)}
+            {convos.map((m) => <Row key={m.id} m={m} onOpen={onOpen} active={m.id === activeId} />)}
           </div>
         )}
       </div>
-    </Frame>
+    </Wrap>
   );
 }

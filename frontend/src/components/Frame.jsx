@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { NavLink, Link } from "react-router-dom";
 import { EMERGENT_URL, getActivePet, ev } from "../lib/api";
 import { Paw, Heart, Crown, Star } from "./Doodles";
@@ -35,7 +36,7 @@ export const WordmarkText = ({ className = "" }) => (
 );
 
 export const Wordmark = ({ className = "" }) => (
-  <Link to="/" data-testid="sniffr-wordmark-logo" aria-label="sniffr home" className="inline-flex"><WordmarkText className={className} /></Link>
+  <Link to="/" data-testid="sniffr-wordmark-logo" aria-label="sniffr home" className="inline-flex page-wm"><WordmarkText className={className} /></Link>
 );
 
 export const Blobs = () => (
@@ -47,16 +48,43 @@ export const Blobs = () => (
   </div>
 );
 
-export default function Frame({ children, nav = true }) {
+export const useWidth = () => {
+  const [w, setW] = useState(window.innerWidth);
+  useEffect(() => { const on = () => setW(window.innerWidth); window.addEventListener("resize", on); return () => window.removeEventListener("resize", on); }, []);
+  return w;
+};
+
+const TopLink = ({ to, label, testId }) => (
+  <NavLink to={to} data-testid={testId} className={({ isActive }) => `min-h-[44px] px-4 rounded-full inline-flex items-center font-extrabold text-[15px] transition-colors ${isActive ? "bg-[var(--peach)]" : "hover:bg-white"}`}>{label}</NavLink>
+);
+
+export const DesktopNav = () => {
+  const me = getActivePet();
   return (
-    <div className="relative min-h-[100dvh] w-full flex items-center justify-center sm:p-6 bg-[var(--desk)] overflow-hidden">
-      <div className="hidden sm:block"><Blobs /></div>
-      <div data-testid="phone-frame" className="relative z-[2] w-full sm:w-[400px] h-[100dvh] sm:h-[844px] sm:rounded-[44px] overflow-hidden bg-[var(--paper)] flex flex-col sm:shadow-[0_30px_80px_rgba(59,42,37,.18)]" style={{ transform: "translateZ(0)" }}>
-        <Blobs />
-        <div id="frame-scroll" className="relative z-[3] flex-1 overflow-y-auto overflow-x-hidden hide-scroll">{children}</div>
-        {nav && <BottomNav />}
-        <Footer />
+    <header data-testid="desktop-top-nav" className="hidden md:block relative z-[4]">
+      <div className="max-w-[1280px] mx-auto px-8 lg:px-12 py-4 flex items-center justify-between">
+        <Link to="/" data-testid="topnav-wordmark" aria-label="sniffr home" className="inline-flex"><WordmarkText className="text-[36px]" /></Link>
+        <nav className="flex items-center gap-1">
+          <TopLink to="/swipe" label="swipe" testId="topnav-swipe" />
+          <TopLink to={me ? `/pet/${me.id}` : "/create"} label={me ? "my pet" : "create"} testId="topnav-pet" />
+          <TopLink to="/inbox" label="chats" testId="topnav-chats" />
+          <TopLink to="/top" label="most sniffed" testId="topnav-top" />
+        </nav>
       </div>
+    </header>
+  );
+};
+
+export default function Frame({ children, nav = true, wide = false, topnav = true }) {
+  return (
+    <div data-testid="page-shell" className={`relative h-[100dvh] w-full overflow-hidden bg-[var(--paper)] flex flex-col ${topnav && !wide ? "has-topnav" : ""}`}>
+      <Blobs />
+      <div id="frame-scroll" className="relative z-[3] flex-1 overflow-y-auto overflow-x-hidden hide-scroll flex flex-col">
+        {topnav && !wide && <DesktopNav />}
+        <div className={wide ? "w-full flex-1 min-h-0" : "w-full max-w-[720px] mx-auto flex-1"}>{children}</div>
+      </div>
+      {nav && <div className="md:hidden"><BottomNav /></div>}
+      <Footer />
     </div>
   );
 }

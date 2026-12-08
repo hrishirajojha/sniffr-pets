@@ -67,7 +67,7 @@ export const ShareCard = ({ mid, me, pet, rep, onClose }) => {
   const node = useRef(null);
   const link = shareLink("match", mid);
   const text = `${me.name} × ${pet.name}: ${rep.overall}% compatible. "${rep.verdict}" — find your pet's match on sniffr`;
-  const scale = ratio === "916" ? 0.64 : 0.7;
+  const scale = window.innerWidth >= 1024 ? (ratio === "916" ? 1 : 1.2) : ratio === "916" ? 0.64 : 0.7;
   const w = ratio === "916" ? 360 : 400, h = ratio === "916" ? 640 : 400;
 
   const download = async () => {
@@ -102,7 +102,7 @@ export const ShareCard = ({ mid, me, pet, rep, onClose }) => {
           </div>
         </div>
       </div>
-      <div className="px-5 pb-4 grid grid-cols-2 gap-2.5">
+      <div className="px-5 pb-4 grid grid-cols-2 gap-2.5 w-full max-w-[560px] mx-auto">
         <button data-testid="btn-download-story" onClick={download} disabled={busy} className="btn btn-red col-span-2"><Download size={18} />{busy ? "rendering…" : "download image"}</button>
         <button data-testid="btn-copy-share-link" onClick={copy} className="btn btn-paper text-sm"><Link2 size={16} />copy link</button>
         <a data-testid="btn-share-whatsapp" href={`https://wa.me/?text=${encodeURIComponent(`${text} ${link}`)}`} target="_blank" rel="noopener noreferrer" onClick={() => ev("share_clicked", "whatsapp")} className="btn btn-lime text-sm">whatsapp</a>

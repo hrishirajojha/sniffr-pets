@@ -43,7 +43,7 @@ export const TopCard = forwardRef(({ pet, onDone, onMore }, ref) => {
     await Promise.all([animate(x, to[0], { duration: 0.38, ease: [0.4, 0, 1, 1] }), animate(y, to[1], { duration: 0.38, ease: [0.4, 0, 1, 1] })]);
     onDone(action);
   };
-  useImperativeHandle(ref, () => ({ fly }));
+  useImperativeHandle(ref, () => ({ fly, flip: () => !gone && setFlipped((f) => !f) }));
 
   const onDragEnd = (_, { offset, velocity }) => {
     if (offset.y < -110 && Math.abs(offset.x) < 110) return fly("treat");

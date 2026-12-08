@@ -30,10 +30,10 @@ export default function Landing() {
   const how = () => document.getElementById("how-it-works")?.scrollIntoView({ behavior: "smooth" });
   return (
     <LayoutGroup>
-      <Frame nav={false}>
-        <div data-testid="landing-screen-container" className="relative min-h-full px-5 pt-4 pb-6 flex flex-col">
+      <Frame nav={false} wide>
+        <div data-testid="landing-screen-container" className="relative min-h-full w-full max-w-[1280px] mx-auto px-5 md:px-12 pt-4 lg:pt-6 pb-6 flex flex-col">
           <header className="flex items-center justify-between">
-            {!intro ? <motion.div layoutId="sniffr-wordmark" transition={{ type: "spring", stiffness: 320, damping: 26 }}><WordmarkText className="text-[38px]" /></motion.div> : <span className="h-[42px]" />}
+            {!intro ? <motion.div layoutId="sniffr-wordmark" transition={{ type: "spring", stiffness: 320, damping: 26 }}><WordmarkText className="text-[38px] lg:text-[46px]" /></motion.div> : <span className="h-[42px]" />}
             <div className="flex items-center gap-1.5">
               <button data-testid="landing-how-link" onClick={how} className="min-h-[44px] px-2 text-[13px] font-extrabold text-[var(--muted)]">how it works</button>
               <button data-testid="landing-start-swiping" onClick={() => nav("/swipe")} className="pill min-h-[44px] text-[13px] bg-[var(--peach)]">start swiping</button>
@@ -41,7 +41,8 @@ export default function Landing() {
           </header>
           {!intro && (
             <>
-              <motion.div {...pop(0)} className="relative h-[250px] mt-3">
+              <div className="lg:grid lg:grid-cols-2 lg:items-center lg:gap-16 lg:min-h-[640px]">
+              <motion.div {...pop(0)} className="relative h-[250px] mt-3 lg:order-2 lg:h-[480px] lg:scale-[1.55] lg:origin-center xl:scale-[1.7]">
                 {CLUSTER.map((p, i) => (
                   <div key={p.id} className={`absolute ${p.cls} bob`} style={{ animationDuration: p.dur, animationDelay: `${i * -0.7}s` }}>
                     <Sticker pet={p} size={p.s} rotate={p.r} />
@@ -56,22 +57,25 @@ export default function Landing() {
                 <Star size={22} filled className="absolute left-[8%] bottom-2 text-[#F4C64E] bob" />
                 <Paw size={20} className="absolute right-[40%] bottom-0 text-[var(--tomato)] opacity-70 -rotate-12" />
               </motion.div>
-              <motion.h1 {...pop(1)} data-testid="landing-hero-tagline" className="f-display text-[44px] mt-2">
+              <div className="lg:order-1">
+              <motion.h1 {...pop(1)} data-testid="landing-hero-tagline" className="f-display text-[44px] md:text-[64px] lg:text-[86px] mt-2">
                 swipe right on <span className="hl">good boys</span>
               </motion.h1>
-              <motion.p {...pop(2)} className="f-marker text-[24px] text-[var(--muted)] mt-1 leading-tight">(and girls, and that one weird lizard)</motion.p>
-              <motion.div {...pop(3)} className="mt-6 flex flex-col gap-3.5">
+              <motion.p {...pop(2)} className="f-marker text-[24px] lg:text-[34px] text-[var(--muted)] mt-1 lg:mt-3 leading-tight">(and girls, and that one weird lizard)</motion.p>
+              <motion.div {...pop(3)} className="mt-6 lg:mt-10 flex flex-col md:flex-row gap-3.5 md:max-w-[560px]">
                 <button data-testid="landing-cta-create-profile" onClick={() => nav(me ? `/pet/${me.id}` : "/create")} className="btn btn-red w-full text-lg">
                   {me ? `${me.name}'s profile` : "make my pet's profile"}
                 </button>
                 <button data-testid="landing-cta-quick-swipe" onClick={() => nav("/swipe")} className="btn btn-paper w-full text-lg">just let me swipe</button>
               </motion.div>
-              <section id="how-it-works" data-testid="landing-how-it-works" className="mt-10">
-                <h2 className="f-display text-[28px]">how it works</h2>
-                <div className="grid grid-cols-2 gap-3 mt-3">
+              </div>
+              </div>
+              <section id="how-it-works" data-testid="landing-how-it-works" className="mt-10 lg:mt-16 pb-6">
+                <h2 className="f-display text-[28px] lg:text-[44px]">how it works</h2>
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-6 mt-3 lg:mt-6">
                   {HOW.map(([t, d, c], i) => (
                     <motion.div key={t} initial={{ opacity: 0, scale: 0.85 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }}
-                      transition={{ type: "spring", stiffness: 320, damping: 18, delay: i * 0.06 }} className="card-paper p-4">
+                      transition={{ type: "spring", stiffness: 320, damping: 18, delay: i * 0.06 }} className="card-paper p-4 lg:p-7 lg:hover:-rotate-1 transition-transform">
                       <span className="w-9 h-9 rounded-full flex items-center justify-center f-display text-lg" style={{ background: c }}>{i + 1}</span>
                       <div className="f-display text-[17px] mt-2 leading-tight">{t}</div>
                       <p className="text-[12.5px] text-[var(--muted)] mt-1 leading-snug">{d}</p>
