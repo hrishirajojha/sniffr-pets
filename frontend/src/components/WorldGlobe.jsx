@@ -48,8 +48,9 @@ const near = (p, q, thr) => Math.hypot((((p.lng - q.lng + 540) % 360) - 180) * M
 const cluster = (pins, thr) => {
   const groups = [];
   pins.forEach((p) => { const g = groups.find((gr) => gr.some((q) => near(p, q, thr))); if (g) g.push(p); else groups.push([p]); });
-  for (let a = 0; a < groups.length; a++) for (let b = groups.length - 1; b > a; b--) {
-    if (groups[b].some((p) => groups[a].some((q) => near(p, q, thr)))) { groups[a].push(...groups[b]); groups.splice(b, 1); }
+  for (let pass = 0; pass < 2; pass++) for (let a = 0; a < groups.length; a++) for (let b = groups.length - 1; b > a; b--) {
+    const t = groups[a].length > 1 || groups[b].length > 1 ? thr * 1.7 : thr; // cluster bubbles are wider than pins
+    if (groups[b].some((p) => groups[a].some((q) => near(p, q, t)))) { groups[a].push(...groups[b]); groups.splice(b, 1); }
   }
   return groups.map((g) => (g.length === 1 ? g[0] : { lat: g.reduce((t, p) => t + p.lat, 0) / g.length, lng: g.reduce((t, p) => t + p.lng, 0) / g.length, group: g }));
 };
@@ -73,7 +74,7 @@ const useRenderBudget = (globeRef, box, ready) => {
       if (document.hidden) { g.pauseAnimation(); return; }
       if (down || now < activity.until) { g.resumeAnimation(); return; }
       g.pauseAnimation();
-      if (c.autoRotate && now - last >= 33) { last = now; g.resumeAnimation(); g.pauseAnimation(); }
+      if (now - last >= (c.autoRotate ? 33 : 500)) { last = now; g.resumeAnimation(); g.pauseAnimation(); }
     };
     raf = requestAnimationFrame(loop);
     return () => { cancelAnimationFrame(raf); el.removeEventListener("pointerdown", on); window.removeEventListener("pointerup", off); el.removeEventListener("pointermove", poke); g.resumeAnimation(); };
@@ -127,6 +128,7 @@ export const WorldGlobe = ({ stats, onPick, selected, globeRef, width, height })
   }, [geo.length]); // eslint-disable-line react-hooks/exhaustive-deps
   useRenderBudget(globeRef, box, ready);
   useEffect(() => { bump(600); });
+  useEffect(() => { bump(1500); }, [pins]);
   const pickRef = useRef(onPick);
   pickRef.current = onPick;
   const htmlEl = useCallback((d) => pinEl(d, g, (f) => pickRef.current(f)), []); // eslint-disable-line react-hooks/exhaustive-deps

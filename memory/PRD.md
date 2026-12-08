@@ -63,3 +63,12 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 - BackButton/useBack (history or '/'); URLs: /world?country=XX, /world?share=XX, /match/:id?share=1
 - Globe country-pin clustering by zoom; cutouts validated (empty ones rejected); /api/files retries 5xx, small cache, 502 on failure
 - Open minor: theme toggle missing on some mobile pages, map narrow on wide desktop, area name truncation at 390, globe cluster can touch subtitle, flaky cafes/upload tests under xdist
+
+## Phase 2 review fixes (Dec 2026)
+- Rated pets locked ("you gave N paws"), end state with try-another-country / see-leaderboard
+- Share card globe from off-screen SnapGlobe centred + coral; pet-of-week spins then opens on that pet (?pet=)
+- flyTo cancellable camera (last click wins); stale panel loads ignored
+- Focus outline hugs elements; /world fits viewport (ResizeObserver)
+- Light ocean shader #BFDDF5→#A9CFEE; mobile: no AA, curvature 12, DPR≤1.5, render budget (full while moving, 30fps autorotate, 2fps static)
+- Tests: café test fully mocked, exact world asserts, TEST* rating cleanup at session end, ai_usage reset; 94/94
+- Open: pet_of_week tie-break, float drift on revert, SnapGlobe mount delays share modal, wheel listener cleanup, rate timeout not cleared

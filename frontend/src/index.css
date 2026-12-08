@@ -260,3 +260,5 @@ body {
 .globe-cluster img:first-child { margin-left: 0; }
 .globe-cluster img.cut { object-fit: contain; }
 .globe-cluster b { font: 900 13px Nunito, sans-serif; color: var(--ink); }
+
+.globe-box:focus-visible { outline-offset: -3px; border-radius: 30px; }
