@@ -394,7 +394,11 @@ async def playdate_spots(mid: str, lat: float, lon: float, who=Depends(chat_acto
     pos = geo.pet_pos(raw, lat, lon) if raw else None
     tlat, tlon = pos or geo.offset(lat, lon, 2.0, 1.0)
     mlat, mlon = (lat + tlat) / 2, (lon + tlon) / 2
-    places = await nearby_places(mlat, mlon)
+    task = asyncio.create_task(nearby_places(mlat, mlon))
+    try:
+        places = await asyncio.wait_for(asyncio.shield(task), 35)
+    except asyncio.TimeoutError:
+        return {"spots": [], "them": theirs.get("name"), "pending": True}
     near = sorted(places, key=lambda p: geo.km_between(mlat, mlon, p["lat"], p["lon"]))[:3]
     spots = [{"name": p["name"], "kind": p["kind"], "lat": round(p["lat"], 5), "lon": round(p["lon"], 5),
               "me": geo.bucket(geo.km_between(lat, lon, p["lat"], p["lon"])), "them": geo.bucket(geo.km_between(tlat, tlon, p["lat"], p["lon"]))} for p in near]

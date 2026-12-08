@@ -303,6 +303,9 @@ def near_list(pets, lat, lon, radius):
         pos = geo.pet_pos(p, lat, lon)
         p.pop("loc", None)
         if not pos:
+            if radius >= geo.CITY_KM and not p.get("country_pet"):
+                p["near"] = None
+                out.append((9999.0, p, None))
             continue
         km = geo.km_between(lat, lon, pos[0], pos[1])
         if km > radius:
@@ -363,7 +366,7 @@ async def pet_map(device_id: str, lat: float = Query(..., ge=-90, le=90), lon: f
         q["species"] = species
     pets = await db.pets.find(q, DECK_PROJ).to_list(400)
     bubbles = []
-    for km, p, pos in near_list(pets, lat, lon, radius)[:60]:
+    for km, p, pos in [x for x in near_list(pets, lat, lon, radius) if x[2]][:60]:
         blat, blon = geo.fuzz(p["id"], *pos)
         bubbles.append({"id": p["id"], "name": p["name"], "species": p["species"], "photo_url": p["photo_url"], "cutout": p.get("cutout", False),
                         "is_seed": p.get("is_seed", False), "near": p["near"], "lat": round(blat, 4), "lon": round(blon, 4), "radius_m": 500})

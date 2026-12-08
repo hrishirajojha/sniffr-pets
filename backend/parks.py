@@ -108,7 +108,12 @@ async def nearby_places(lat: float, lon: float):
 
 @router.get("/places")
 async def places(lat: float = Query(..., ge=-90, le=90), lon: float = Query(..., ge=-180, le=180)):
-    return {"places": [{k: v for k, v in p.items() if k in ("name", "kind", "lat", "lon", "distance")} for p in await nearby_places(lat, lon)]}
+    task = asyncio.create_task(nearby_places(lat, lon))
+    try:
+        found = await asyncio.wait_for(asyncio.shield(task), 35)
+    except asyncio.TimeoutError:
+        return {"places": [], "pending": True}
+    return {"places": [{k: v for k, v in p.items() if k in ("name", "kind", "lat", "lon", "distance")} for p in found]}
 
 
 @router.get("/parks")

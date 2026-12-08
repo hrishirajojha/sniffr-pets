@@ -21,13 +21,15 @@ export const PlaydateSheet = ({ open, onClose, mid, onPosted }) => {
   const [day, setDay] = useState("saturday");
   const [time, setTime] = useState("morning");
   const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [tries, setTries] = useState(0);
   useEffect(() => {
     if (!open || !area) return;
-    setSpots(null); setPick(null);
+    setSpots(null); setPick(null); setPending(false);
     api.get(`/conversations/${mid}/playdate-spots`, { params: { lat: area.lat, lon: area.lon } })
-      .then((r) => { setSpots(r.data.spots); setThem(r.data.them || "them"); setPick(r.data.spots[0]?.name || null); })
-      .catch((e) => { toast.error(errMsg(e, "couldn't find spots right now")); setSpots([]); });
-  }, [open, area, mid]);
+      .then((r) => { setSpots(r.data.spots); setPending(!!r.data.pending); setThem(r.data.them || "them"); setPick(r.data.spots[0]?.name || null); })
+      .catch((e) => { toast.error(errMsg(e, "couldn't find spots right now")); setSpots([]); setPending(true); });
+  }, [open, area, mid, tries]);
   const post = async () => {
     setBusy(true);
     try { const { data } = await api.post(`/conversations/${mid}/playdate`, { name: pick, day, time }); onPosted(data); onClose(); }
@@ -43,7 +45,12 @@ export const PlaydateSheet = ({ open, onClose, mid, onPosted }) => {
           <button data-testid="playdate-use-location" onClick={() => askArea().then(setArea).catch(() => toast("set your area from the near you screen"))} className="btn btn-red mt-3"><MapPin size={17} />use my location</button>
         </div>
       ) : spots === null ? <div className="py-8 flex justify-center"><PawSpinner label="finding spots between you" /></div>
-        : !spots.length ? <p data-testid="playdate-no-spots" className="mt-4 text-[14px] font-bold text-[var(--muted)]">no public parks found between you yet. try again in a bit.</p> : (
+        : !spots.length ? (
+          <div className="mt-4 text-center">
+            <p data-testid="playdate-no-spots" className="text-[14px] font-bold text-[var(--muted)]">{pending ? "still sniffing out parks between you two. give it a few seconds." : "no public parks found between you yet. try again in a bit."}</p>
+            <button data-testid="playdate-retry" onClick={() => setTries((t) => t + 1)} className="btn btn-paper mt-3">try again</button>
+          </div>
+        ) : (
         <>
           <div className="f-mono text-[11px] text-[var(--muted)] mt-3">roughly between you and {them.toLowerCase()}'s human</div>
           <ul className="flex flex-col gap-2 mt-2">

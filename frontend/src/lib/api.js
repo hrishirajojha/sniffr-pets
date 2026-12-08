@@ -39,11 +39,12 @@ export const LOOKING = ["playdate", "nap buddy", "partner in crime", "treat-shar
   if (!localStorage.getItem("sniffr_pack")) {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
     localStorage.setItem("sniffr_pack", ["Asia/Kolkata", "Asia/Calcutta"].includes(tz) ? "india" : "none");
+    localStorage.setItem("sniffr_pack_auto", "1");
   }
 })();
 export const isDemo = () => localStorage.getItem("sniffr_demo") === "1";
 export const getPack = () => { const p = localStorage.getItem("sniffr_pack"); return p && p !== "none" ? p : ""; };
-export const setPack = (k) => localStorage.setItem("sniffr_pack", k || "none");
+export const setPack = (k) => { localStorage.setItem("sniffr_pack", k || "none"); localStorage.removeItem("sniffr_pack_auto"); };
 export const packParam = () => (getPack() ? { pack: getPack() } : {});
 
 let tokenGetter = null;

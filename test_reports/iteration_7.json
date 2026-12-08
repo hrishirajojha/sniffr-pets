@@ -1,0 +1,54 @@
+{
+  "summary": "Phase 1 (location discovery, map, playdates) tested backend + frontend. Backend: new suite test_sniffr_iter7_geo.py 21/21 pass (playdate-spots needed 1 retry: first uncached call 502 at ingress ~60s). Frontend: location permission card (GPS granted, GPS denied->typing fallback, typed city Milan/Bengaluru/pincode 560001, skip->IP toast 'showing pets around Council Bluffs'), near-you header + change, distance buckets on cards w/ fun subtitle, filter pills/sheet (radius 1 -> 4 pets, radius1+cat -> empty state with 'show my whole city' which works, species cat -> only cats, persisted), map toggle (OSM tiles, 41 bubbles, privacy note, place pins, dark tiles inverted via filter), demo chat playdate (3 spots w/ you/them buckets + OSM links, day/time chips, card w/ tip, 'suggest another' swaps to next spot, 'i'm in' -> it's a playdate), no-area playdate shows playdate-use-location, pet page toggle-show-distance persists after reload, mobile nav 'near you | my pet | matches | top 10', desktop three-pane, guest sign-in gate, dark contrast scan clean (only known bone-tag false positive). FAILED: India pack auto-on (never triggers).",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "GET /api/conversations/{mid}/playdate-spots (and /api/places)", "issue": "Uncached lookups (every new midpoint = new 2-decimal cache key) take 60-110s because _overpass tries 2 attempts x 3 mirrors x 20s + separate cafe query; ingress cuts at ~60s -> 502 Bad Gateway to the client. Reproduced 2/2 times on fresh demo matches. UI would show 'couldn't find spots right now'. Server keeps running and caches, so retry works. Fix: cap total Overpass budget (~25-30s, asyncio.wait_for), run parks+cafes queries concurrently, return partial/fallback (e.g. reuse places cache of user's own area or round midpoint to 1 decimal), skip mirrors that return non-JSON (kumi returns 200 HTML -> 'Expecting value').", "priority": "HIGH"},
+      {"endpoint": "GET /api/deck (geo path) / near_list / geo.pet_pos", "issue": "Real (non-seed) pets without a stored 'loc' are silently excluded from every geo deck and map (pet_pos returns None). Now that the frontend always sets an area (GPS/typed/IP fallback) nearly every viewer uses the geo path, so existing real pets (Waffle, Noodle – 0 of 2 real pets have loc) and any pet created before a location was set become invisible to everyone. Fix: backfill loc (or treat no-loc as 'in your city' / fallback using pet's area/IP), or include no-loc real pets at the end with near=null.", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "parks.py _overpass", "issue": "overpass.kumi.systems often responds 200 with non-JSON body; cafe query frequently fails -> map rarely shows any cafes (only park/dog_park pins seen in London & Bengaluru)."},
+      {"endpoint": "POST /api/locate {}", "issue": "IP fallback uses ipapi.co/ip-api.com of x-forwarded-for; works (returned Council Bluffs for pod IP). OK, just noting ip-api is http (non-TLS)."},
+      {"endpoint": "legacy tests", "issue": "tests/test_sniffr_api.py & test_sniffr_iter2.py are stale (need /tmp/dog.jpg, old 'desi' pack, seed id prefix 'seed', old chat API) – 11 failures unrelated to Phase 1; should be updated or deleted."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "lib/api.js pack init + lib/theme.js locateBy", "issue": "India pack never auto-enables: api.js (lines 39-41) seeds localStorage sniffr_pack='none' on module load for any non-IST timezone, so locateBy's `localStorage.getItem('sniffr_pack') === null` check is always false. Verified with Bengaluru and pincode 560001 (country IN) -> sniffr_pack stays 'none', india pill not active. Also even when set, Swipe's `pack` state (from getPack at mount) isn't updated so the deck/pill wouldn't refresh. Fix: track explicit user choice separately (e.g. sniffr_pack_set flag) and dispatch an event/update pack state + reload deck.", "selector": "[data-testid='deck-pill-india']", "priority": "HIGH"},
+      {"component": "LocationCard (Location.jsx)", "issue": "`typing` (and q) state is not reset when the card closes; reopening via btn-change-location shows the city input with the previous query and the 'use my location' / 'type my city' buttons are no longer reachable.", "selector": "[data-testid='btn-change-location']", "priority": "MEDIUM"},
+      {"component": "Sheet (deck-filter-sheet, playdate-sheet)", "issue": "Escape key does not close the sheet; backdrop class bg-[var(--ink)]/40 computes to rgba(0,0,0,0) (Tailwind opacity modifier doesn't work on a CSS var) so there is no dim overlay.", "selector": "[data-testid='deck-filter-sheet']", "priority": "LOW"}
+    ],
+    "integration_issues": [
+      {"flow": "Chat 'plan a playdate' on fresh matches", "issue": "First spots fetch frequently 502s (backend Overpass >60s) -> toast 'couldn't find spots right now' and playdate-no-spots; worked only because cache for London was warm in UI run.", "affected_selectors": ["[data-testid='playdate-sheet']", "[data-testid='playdate-no-spots']"]}
+    ],
+    "design_issues": [
+      {"screen": "Desktop three-pane chat -> plan a playdate", "issues": ["Playdate sheet opens centered over the swipe deck (middle column) instead of in/over the chat pane, with no dim backdrop – looks detached from the conversation."]},
+      {"screen": "Map view", "issues": ["At default zoom 11 the 500 m fuzzy circles are ~14px and fully hidden under 52px sticker bubbles, so the 'blurred circle' effect isn't visible.", "Place pins (tree/paw) render underneath/among dense pet bubbles; in London/Bengaluru only ~2 of 19 pins visible. Consider lower z-index for pets or clustering.", "Clicking a pet bubble in the dense center opened a park popup instead (pins overlap bubbles).", "A few bubbles render as plain colored discs (sticker hard to see)."]},
+      {"screen": "Desktop right sidebar", "issues": ["Right panel title is 'near you' but content is 'tonight's most-sniffed pets' – duplicates the main 'near you' label and is misleading."]},
+      {"screen": "Deck (non-India location)", "issues": ["India-pack seed pets are scattered around every visitor with India fun lines (e.g. London deck shows 'Chotu · ≈ outside the kirana store'); consider locale-appropriate fun lines or only scattering India pets for IN viewers."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_sniffr_iter7_geo.py", "/app/test_reports/pytest/iter7_geo.xml"],
+  "action_items": [
+    "Bound Overpass time in parks._overpass/nearby_places (<30s total, concurrent parks+cafes, skip non-JSON mirrors) and/or coarser cache key so playdate-spots & /api/places never exceed the ~60s ingress timeout (currently 502).",
+    "Make real pets without 'loc' discoverable in geo deck/map (backfill or fallback) – currently Waffle/Noodle and any pet without location are invisible.",
+    "Fix India pack auto-on: api.js pre-sets sniffr_pack='none' so locateBy's null-check never fires; also refresh Swipe pack state/deck after it flips.",
+    "Reset LocationCard typing/q state on open so 'change' shows GPS + type options again.",
+    "Sheet: support Escape to close and fix transparent backdrop (bg-[var(--ink)]/40).",
+    "Desktop: render playdate sheet anchored to the chat pane; map: z-order/size so places and fuzzy circles are visible.",
+    "Update/remove stale legacy tests (test_sniffr_api.py, test_sniffr_iter2.py)."
+  ],
+  "critical_code_review_comments": [
+    "geo.pet_pos returns None for non-seed pets without loc -> silent exclusion (see backend critical).",
+    "parks._overpass worst case = 2 attempts x 3 mirrors x 20s per query, then a second cafes query sequentially – no global deadline.",
+    "Swipe.jsx triggers 4 identical /api/deck requests on initial load when area exists (takeDeck + area effect + re-renders) – wasteful.",
+    "geo.reverse loops OVERPASS[1:]*2 with 20s timeouts – also can exceed ingress timeout for GPS without client hint (bigdatacloud hint usually present so mitigated).",
+    "MapView reads getFilters() on every render but filters come from localStorage, so map doesn't react to in-session filter state changes unless re-mounted (works today because toggle remounts).",
+    "server.py is 588 lines and chat.py 571 – near the 700-line split guideline."
+  ],
+  "updated_files": ["/app/backend/tests/test_sniffr_iter7_geo.py"],
+  "success_rate": {"backend": "95% (21/21 new tests pass; playdate-spots needs retry due to 502 timeout)", "frontend": "88% (India pack auto-on failed; all other Phase-1 flows passed)"},
+  "seed_data_creation": "None persisted. Test pets (TEST_geo), demo pets/matches/messages/swipes created by tests were deleted by id/device in finally blocks. UI demo runs created demo pets/matches on random browser devices (normal demo behaviour).",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Run: cd /app/backend && REACT_APP_BACKEND_URL=... pytest tests/test_sniffr_iter7_geo.py (pytest.ini adds -n xdist; prints are swallowed). playdate-spots test has a one-time 502 retry with 40s sleep – remove the retry once Overpass time is bounded and assert first call is 200. For UI: set localStorage sniffr_area JSON {lat,lon,area,country,source} to skip location card; sessionStorage sniffr_intro_seen=1. Filter sheet close: '[data-testid=deck-filter-sheet] button[aria-label=close]' (Escape doesn't work). Demo match on mobile: click btn-swipe-sniff twice, btn-say-hi -> /chat/<id>. Geolocation via context.grant_permissions + set_geolocation; clear_permissions for denied flow (shows toast + city input). India pack check: localStorage sniffr_pack must become 'india' after typing Bengaluru."
+}

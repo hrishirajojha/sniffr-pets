@@ -29,3 +29,11 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 - Thread/Inbox embeddable (embedId/onClose, embedded/onOpen)
 - Landing desktop: 1280 container, 2-col hero, 4-col how-it-works
 - Backlog: dim backdrops (css-var opacity), share modal fit at 900px height, desktop public pet page/admin table layouts
+
+## 2026-12-08 Pet theme, dark mode, Phase 1 location
+- Desktop sidebar/right pane deduped; guest sign-in only as modal; NearYou panel (top pets, real OSM parks, sleeping-pet empty state)
+- Light "Sunny Dog Park" / dark "Night Walk" themes (lib/theme.js, ThemeToggle), species scenes + doodle wallpaper (Scene.jsx), cat peek, tail wag, click paws, bone ID tag, trait icons, paw spinner/dividers
+- Seed pets get AI cutouts via startup backfill (server.py seed_cutouts)
+- Phase 1 location: /api/locate (gps/typed/ip, rounded 2dp), geo deck sort + buckets + radius/species/looking filters, /api/map fuzzy bubbles, /api/places, show_distance setting, playdate planner (playdate-spots, playdate cards)
+- Overpass public mirrors are slow from preview; endpoints return pending after 35s and keep caching in background
+- NEXT: Phase 2 world globe + ratings + country seed pets + send-a-paw (in-app + email); Phase 3 Gluten font + "Sniffr Display" paw e + /font-test

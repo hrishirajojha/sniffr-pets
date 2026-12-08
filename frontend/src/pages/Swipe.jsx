@@ -155,7 +155,7 @@ export default function Swipe() {
     try { const { data } = await http.get("/deck", { params: params() }); setDeck(data.filter((p) => !seen.current.has(p.id))); } catch { setDeck([]); }
   };
   const onFilters = (f) => { saveFilters(f); setFilt(f); };
-  useEffect(() => { if (deck !== null || area) reload(); }, [area?.lat, area?.lon, filt.radius, filt.species, filt.looking]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setPackState(getPack()); if (deck !== null || area) reload(); }, [area?.lat, area?.lon, filt.radius, filt.species, filt.looking]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     takeDeck().then(setDeck);

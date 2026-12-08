@@ -28,7 +28,7 @@ export const getArea = () => { try { return JSON.parse(localStorage.getItem(AREA
 export const locateBy = async (body) => {
   const { data } = await http.post("/locate", body);
   localStorage.setItem(AREA, JSON.stringify(data));
-  if (data.country === "IN" && localStorage.getItem("sniffr_pack") === null) localStorage.setItem("sniffr_pack", "india");
+  if (data.country === "IN" && (localStorage.getItem("sniffr_pack") === null || localStorage.getItem("sniffr_pack_auto") === "1")) localStorage.setItem("sniffr_pack", "india");
   const me = getActivePet();
   if (me?.id) http.post(`/pets/${me.id}/settings`, { device_id: deviceId(), lat: data.lat, lon: data.lon, area: data.area, country: data.country }).catch(() => {});
   window.dispatchEvent(new CustomEvent("sniffr-area", { detail: data }));
