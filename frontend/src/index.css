@@ -145,4 +145,4 @@ body {
 @keyframes peel { 0% { transform: rotate(var(--r,0deg)); } 100% { transform: rotate(14deg) translate(10px,-22px) scale(1.06); opacity: 0; } }
 .scrap { background: var(--mint); border-radius: 999px; }
 
-@media (min-width:1024px){.has-topnav .page-wm{display:none}}
+@media (min-width:768px){.has-topnav .page-wm{display:none}}

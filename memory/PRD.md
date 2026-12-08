@@ -21,3 +21,11 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 - P1: retry cutout does not refresh the pet page; demo setup can create two demo pets at once; a second fast message can get two demo replies; react/seen still allowed in closed chats; message text is shown lowercased by CSS
 - P1 (redesign leftovers): reduced-motion still pulses the intro hint/hearts; intro wordmark lacks the paw i-dot until the glide; some tap targets <44px (report/share close, icebreaker chips, guest badge, footer link)
 - P2: Escape closes sheets; "1 matches" grammar; possessive "waffles's"; shadcn Select in admin; badge endpoint without auth
+
+
+## 2026-12-08 Full-width desktop/tablet
+- Phone frame removed; Frame full-width with DesktopNav (md+), content column 720px
+- /swipe: <768 mobile, 768-1023 deck + right chat drawer, >=1024 three panes (250/1fr/320, xl 300/1fr/400), keyboard shortcuts
+- Thread/Inbox embeddable (embedId/onClose, embedded/onOpen)
+- Landing desktop: 1280 container, 2-col hero, 4-col how-it-works
+- Backlog: dim backdrops (css-var opacity), share modal fit at 900px height, desktop public pet page/admin table layouts

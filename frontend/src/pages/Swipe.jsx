@@ -31,6 +31,7 @@ export const useSwipe = () => {
   return { me, match, setMatch, send };
 };
 
+const S = ({ children }) => <Suspense fallback={<div className="h-full" />}>{children}</Suspense>;
 const IconBtn = ({ label, testId, onClick, children }) => (
   <button data-testid={testId} aria-label={label} onClick={onClick} className="relative min-tap rounded-full border-2 border-[var(--edge)] bg-[var(--card)] flex items-center justify-center shadow-soft hover:-rotate-6 transition-transform">{children}</button>
 );
@@ -188,10 +189,9 @@ export default function Swipe() {
     </div>
   );
   if (mode === "phone") return <Frame>{deckUI}{overlays}</Frame>;
-  const S = ({ children }) => <Suspense fallback={<div className="h-full" />}>{children}</Suspense>;
   if (mode === "tab") return (
     <Frame wide nav={false}>
-      <div className="h-full flex flex-col"><div className="px-6 pt-3"><Wordmark className="text-[32px]" /></div><div className="flex-1 min-h-0">{deckUI}</div></div>
+      <div className="h-full flex flex-col"><div className="flex-1 min-h-0">{deckUI}</div></div>
       <AnimatePresence>
         {drawer && (
           <motion.div className="fixed inset-0 z-40" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
@@ -209,7 +209,7 @@ export default function Swipe() {
   );
   return (
     <Frame wide nav={false}>
-      <div data-testid="desktop-three-pane" className="h-full grid grid-cols-[300px_minmax(0,1fr)_400px] gap-4 p-4">
+      <div data-testid="desktop-three-pane" className="h-full grid grid-cols-[250px_minmax(0,1fr)_320px] xl:grid-cols-[300px_minmax(0,1fr)_400px] gap-3 xl:gap-4 p-3 xl:p-4">
         <aside data-testid="desktop-sidebar" className="card-paper flex flex-col overflow-hidden">
           <div className="px-5 pt-4 pb-2"><Wordmark className="text-[34px]" /></div>
           <div className="px-4"><SwipingAs me={me} /></div>
