@@ -4,33 +4,29 @@ import { motion } from "framer-motion";
 import Frame from "../components/Frame";
 import { Sticker } from "../components/Sticker";
 import { ShareCard } from "../components/ShareCard";
+import { HeartScore } from "../components/HeartScore";
 import { Paw, Heart } from "../components/Doodles";
 import { toast } from "sonner";
 import { http, api, deviceId, errMsg, packParam, ev } from "../lib/api";
 import { ArrowLeft } from "lucide-react";
 
-const BARS = [["zoomies_sync", "zoomies sync", "#D4321F"], ["nap_compatibility", "nap compatibility", "#1F3FD6"],
-  ["snack_sharing", "snack-sharing willingness", "#D7F55B"], ["chaos_level", "chaos level", "#1A1714"]];
+const BARS = [["zoomies_sync", "zoomies sync", "var(--peach)"], ["nap_compatibility", "nap compatibility", "var(--sky)"],
+  ["snack_sharing", "snack-sharing willingness", "var(--butter)"], ["chaos_level", "chaos level", "var(--mint)"]];
 
 const HandBar = ({ label, value, color, i }) => (
   <div data-testid={`report-bar-${label.split(" ")[0]}`}>
-    <div className="flex justify-between items-baseline"><span className="font-extrabold text-sm">{label}</span><span className="f-mono text-xs font-bold">{value}</span></div>
-    <svg viewBox="0 0 300 26" className="w-full h-[26px] mt-1" preserveAspectRatio="none">
-      <defs>
-        <pattern id={`hatch-${i}`} width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="4" height="7" fill={color} /></pattern>
-        <clipPath id={`clip-${i}`}><path d="M3 5 Q80 2 150 4 T297 5 L296 21 Q200 24 150 22 T4 21 Z" /></clipPath>
-      </defs>
-      <motion.rect clipPath={`url(#clip-${i})`} x="0" y="0" height="26" fill={`url(#hatch-${i})`} initial={{ width: 0 }}
-        animate={{ width: (value / 100) * 300 }} transition={{ duration: 0.9, delay: 0.2 + i * 0.12, ease: [0.2, 1, 0.3, 1] }} />
-      <path d="M3 5 Q80 2 150 4 T297 5 L296 21 Q200 24 150 22 T4 21 Z" fill="none" stroke="#1A1714" strokeWidth="2.2" strokeLinejoin="round" />
-    </svg>
+    <div className="flex justify-between items-baseline"><span className="font-extrabold text-sm">{label}</span><span className="f-display text-base">{value}</span></div>
+    <div className="h-5 mt-1.5 rounded-full bg-[var(--paper)] overflow-hidden">
+      <motion.div className="h-full rounded-full" style={{ background: color, boxShadow: "inset 0 -4px 0 rgba(59,42,37,.08)" }} initial={{ width: "0%" }}
+        animate={{ width: `${Math.max(value, 6)}%` }} transition={{ type: "spring", stiffness: 120, damping: 11, delay: 0.4 + i * 0.12 }} />
+    </div>
   </div>
 );
 
 const Loading = ({ me, pet }) => (
   <div data-testid="report-loading" className="h-full flex flex-col items-center justify-center px-6 text-center">
     <div className="flex -space-x-8"><Sticker pet={me} size={120} rotate={-8} /><Sticker pet={pet} size={120} rotate={8} /></div>
-    <Paw size={40} className="pawhop text-[var(--tomato)] mt-6" />
+    <Paw size={40} className="pawhop text-[var(--coral-ink)] mt-6" />
     <p className="f-marker text-xl mt-3">sniffing both profiles…</p>
     <p className="f-mono text-[11px] text-[var(--muted)] mt-1">the ai is doing very serious science</p>
   </div>
@@ -68,7 +64,7 @@ export default function Report() {
   const rep = data?.match?.report;
   return (
     <Frame>
-      {!data && !err && <div className="h-full flex items-center justify-center"><Paw size={44} className="pawhop text-[var(--tomato)]" /></div>}
+      {!data && !err && <div className="h-full flex items-center justify-center"><Paw size={44} className="pawhop text-[var(--coral-ink)]" /></div>}
       {err && (
         <div className="h-full flex flex-col items-center justify-center px-8 text-center">
           <p className="f-marker text-xl">{err}</p>
@@ -79,46 +75,46 @@ export default function Report() {
       {data && rep && (
         <div data-testid="compatibility-report-container" className="px-5 pt-4 pb-8">
           <div className="flex items-center justify-between">
-            <button data-testid="btn-close-report" onClick={() => nav(-1)} className="w-9 h-9 rounded-full border-2 border-[var(--ink)] bg-white flex items-center justify-center" aria-label="back"><ArrowLeft size={18} /></button>
+            <button data-testid="btn-close-report" onClick={() => nav(-1)} className="w-9 h-9 rounded-full border-2 border-[var(--edge)] bg-white flex items-center justify-center" aria-label="back"><ArrowLeft size={18} /></button>
             <span className="f-mono text-[10px] text-[var(--muted)]">compatibility report · no. {id.slice(0, 6)}</span>
           </div>
-          <div className="flex items-center justify-center -space-x-6 mt-4">
-            <Sticker pet={data.my_pet} size={110} rotate={-7} /><Heart size={30} filled className="text-[var(--tomato)] z-10 wiggle" /><Sticker pet={data.pet} size={110} rotate={7} />
+          <div className="flex items-center justify-center -space-x-4 mt-4">
+            <Sticker pet={data.my_pet} size={110} rotate={-7} /><Heart size={30} filled className="text-[var(--coral-ink)] z-10 wiggle" /><Sticker pet={data.pet} size={110} rotate={7} />
           </div>
           <div className="text-center font-extrabold mt-2">{data.my_pet.name} × {data.pet.name}</div>
           <div className="relative flex flex-col items-center mt-3">
-            <div data-testid="report-score-percentage" className="relative f-display text-[118px] leading-none"><span className="hl">{rep.overall}<span className="text-[58px]">%</span></span></div>
-            <p data-testid="report-verdict-handwritten" className="f-marker text-[26px] leading-tight text-[var(--tomato)] -rotate-2 mt-2 text-center px-4">{rep.verdict.split(".")[0]}.</p>
+            <HeartScore testId="report-score-percentage" value={rep.overall} size={230} />
+            <p data-testid="report-verdict-handwritten" className="f-marker text-[28px] leading-tight -rotate-2 mt-2 text-center px-4">{rep.verdict.split(".")[0]}.</p>
           </div>
-          <div className="f-mono text-[11px] text-center text-[var(--muted)] mt-2">overall compatibility</div>
+          <div className="text-[12px] font-extrabold text-center text-[var(--muted)] mt-1">overall compatibility</div>
 
-          <div className="card-paper p-4 mt-6 space-y-3">{BARS.map(([k, l, c], i) => <HandBar key={k} label={l} value={rep.bars[k]} color={c} i={i} />)}</div>
+          <div className="card-paper p-5 mt-6 space-y-4">{BARS.map(([k, l, c], i) => <HandBar key={k} label={l} value={rep.bars[k]} color={c} i={i} />)}</div>
 
           <div className="mt-6 grid gap-3">
             {rep.green_flags.map((f, i) => (
-              <div key={i} data-testid={`report-green-flag-${i}`} className="flex gap-3 items-start bg-white border-2 border-[var(--ink)] rounded-xl p-3" style={{ transform: `rotate(${i ? 0.8 : -0.8}deg)` }}>
-                <span className="f-mono text-[10px] font-bold bg-[#16A34A] text-white rounded-full px-2 py-0.5 shrink-0">green flag</span><span className="font-bold text-sm">{f}</span>
+              <div key={i} data-testid={`report-green-flag-${i}`} className="flex gap-3 items-center bg-[var(--mint)] rounded-[22px] p-3.5" style={{ transform: `rotate(${i ? 0.6 : -0.6}deg)` }}>
+                <span className="text-[11px] font-black bg-white rounded-full px-2.5 py-1 shrink-0">green flag</span><span className="font-bold text-sm">{f}</span>
               </div>
             ))}
-            <div data-testid="report-red-flag" className="bg-[var(--tomato)] text-white border-2 border-[var(--ink)] rounded-xl p-3 -rotate-1 shadow-[3px_3px_0_#1A1714]">
-              <span className="f-mono text-[10px] font-bold">red flag</span><div className="f-marker text-lg leading-snug">{rep.red_flag}</div>
+            <div data-testid="report-red-flag" className="bg-[var(--peach)] rounded-[22px] p-3.5 -rotate-1 flex gap-3 items-center">
+              <span className="text-[11px] font-black bg-white rounded-full px-2.5 py-1 shrink-0 inline-flex items-center gap-1"><Paw size={13} className="text-[var(--coral-ink)]" />red flag</span><div className="f-marker text-[20px] leading-snug">{rep.red_flag}</div>
             </div>
           </div>
 
-          <div className="mt-6 card-paper torn p-4">
-            <div className="f-mono text-[10px] text-[var(--muted)]">suggested first date</div>
+          <div className="mt-6 rounded-[28px] bg-[var(--butter)] p-5">
+            <div className="text-[12px] font-extrabold text-[var(--muted)]">suggested first date</div>
             <p data-testid="report-first-date-text" className="font-extrabold text-[15px] mt-1 leading-snug">{rep.first_date}</p>
-            {data.is_owner && <button data-testid="btn-send-date-to-chat" onClick={sendToChat} disabled={sending} className="btn btn-lime text-sm mt-3 py-2">{sending ? "sending…" : "send to chat →"}</button>}
+            {data.is_owner && <button data-testid="btn-send-date-to-chat" onClick={sendToChat} disabled={sending} className="btn btn-paper text-sm mt-3 py-2">{sending ? "sending…" : "send to chat"}</button>}
           </div>
 
           <div className="mt-8 text-center">
             <div className="f-mono text-[10px] text-[var(--muted)]">the verdict</div>
-            <p data-testid="report-verdict" className="f-serif text-[26px] leading-tight mt-1"><span className="hl">{rep.verdict}</span></p>
+            <p data-testid="report-verdict" className="f-display text-[26px] leading-tight mt-1">{rep.verdict}</p>
           </div>
 
           <div className="mt-8 flex flex-col gap-3">
-            {data.is_owner && <button data-testid="btn-open-chat" onClick={() => nav(`/chat/${id}`)} className="btn btn-lime w-full text-lg">say hi to {data.pet.name}'s human →</button>}
-            {data.is_owner && <button data-testid="btn-open-share-card" onClick={() => setShare(true)} className="btn btn-red w-full text-lg">make a story card</button>}
+            {data.is_owner && <button data-testid="btn-open-chat" onClick={() => nav(`/chat/${id}`)} className="btn btn-paper w-full text-lg">say hi to {data.pet.name}'s human</button>}
+            {data.is_owner && <button data-testid="btn-open-share-card" onClick={() => setShare(true)} className="btn btn-red w-full text-lg">make the share card</button>}
             <button data-testid="btn-report-keep-swiping" onClick={() => nav("/swipe")} className="btn btn-paper w-full">keep swiping</button>
           </div>
         </div>

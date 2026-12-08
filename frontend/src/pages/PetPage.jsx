@@ -14,7 +14,7 @@ import { useSwipe, ME_FALLBACK } from "./Swipe";
 
 const Stat = ({ label, value, icon, testId, r }) => (
   <div className="card-paper p-2 text-center" style={{ transform: `rotate(${r}deg)` }}>
-    <div className="flex justify-center text-[var(--tomato)]">{icon}</div>
+    <div className="flex justify-center text-[var(--coral-ink)]">{icon}</div>
     <div data-testid={testId} className="f-display text-[34px] mt-1">{value}</div>
     <div className="f-mono text-[10px] text-[var(--muted)]">{label}</div>
   </div>
@@ -35,7 +35,7 @@ const OwnerView = ({ pet }) => {
   const copy = async () => { ev("share_clicked", "copy"); try { await navigator.clipboard.writeText(link); toast.success("link copied. go get fans."); } catch { toast(link); } };
   return (
     <div data-testid="owner-pet-view">
-      <h1 className="f-display text-[36px] mt-4">{pet.name}'s <span className="f-serif font-normal text-[var(--tomato)]">fan club</span></h1>
+      <h1 className="f-display text-[36px] mt-4">{pet.name}'s <span className="f-serif font-normal text-[var(--coral-ink)]">fan club</span></h1>
       <div className="h-4" />
       <div className="grid grid-cols-4 gap-2">
         <Stat label="sniffs" value={pet.sniffs} icon={<Heart size={22} filled />} testId="pet-sniff-counter-stat" r={-1.5} />
@@ -43,9 +43,9 @@ const OwnerView = ({ pet }) => {
         <Stat label="matches" value={pet.matches} icon={<Paw size={22} />} testId="pet-match-counter-stat" r={-0.5} />
         <Stat label="chats" value={pet.chats || 0} icon={<Heart size={22} />} testId="pet-chat-counter-stat" r={1.2} />
       </div>
-      <div className="mt-5 bg-[var(--lime)] border-2 border-[var(--ink)] rounded-2xl p-4 shadow-[3px_3px_0_#1A1714] -rotate-1">
+      <div className="mt-5 bg-[var(--lime)] border-2 border-[var(--edge)] rounded-2xl p-4 shadow-soft -rotate-1">
         <div className="f-marker text-lg">send this to friends so they can swipe on {pet.name}</div>
-        <div data-testid="pet-share-link" style={{ textTransform: "none" }} className="f-mono text-[11px] mt-2 bg-white border-[1.5px] border-[var(--ink)] rounded-lg px-2 py-1.5 truncate">{link}</div>
+        <div data-testid="pet-share-link" style={{ textTransform: "none" }} className="f-mono text-[11px] mt-2 bg-white border-[1.5px] border-[var(--edge)] rounded-lg px-2 py-1.5 truncate">{link}</div>
         <div className="flex gap-2 mt-3">
           <button data-testid="btn-copy-pet-link" onClick={copy} className="btn btn-paper text-sm flex-1 py-2"><Link2 size={15} />copy</button>
           <a data-testid="btn-share-pet-whatsapp" href={`https://wa.me/?text=${encodeURIComponent(`swipe on ${pet.name} on sniffr → ${link}`)}`} target="_blank" rel="noopener noreferrer" onClick={() => ev("share_clicked", "whatsapp")} className="btn btn-paper text-sm flex-1 py-2">whatsapp</a>
@@ -78,14 +78,14 @@ const VisitorView = ({ pet }) => {
   const onDone = async (action) => { setResult({ action }); const d = await send(pet, action); if (d?.already) setResult({ action, already: true }); };
   return (
     <div data-testid="public-pet-container">
-      <h1 className="f-display text-[28px] mt-3">{pet.name} wants to be <span className="f-serif font-normal text-[var(--tomato)]">sniffed</span></h1>
+      <h1 className="f-display text-[28px] mt-3">{pet.name} wants to be <span className="f-serif font-normal text-[var(--coral-ink)]">sniffed</span></h1>
       <p className="f-mono text-[11px] text-[var(--muted)] mt-1">swipe right if they're a good {pet.species}. (they are.)</p>
       <div className="relative h-[440px] mt-3">
         {!result && <TopCard ref={top} pet={pet} onDone={onDone} />}
         {result && (
           <div data-testid="public-swipe-result" className="absolute inset-0 card-paper flex flex-col items-center justify-center text-center p-6">
             <div className="f-display text-3xl">{result.already ? "you already voted" : result.action === "pass" ? "noted. ouch." : result.action === "treat" ? "super treat sent!" : "sniff sent!"}</div>
-            <p className="f-marker text-lg mt-2 text-[var(--cobalt)]">{pet.name} will hear about this.</p>
+            <p className="f-marker text-lg mt-2 text-[var(--sky-ink)]">{pet.name} will hear about this.</p>
             <button data-testid="btn-sniff-public-pet" onClick={() => nav("/swipe")} className="btn btn-red mt-5">keep swiping</button>
             {!me && <Link to="/create" className="btn btn-paper mt-3">make my pet's profile</Link>}
           </div>
@@ -124,7 +124,7 @@ export default function PetPage() {
       <div className="px-5 pt-4 pb-10">
         <Wordmark className="text-[28px]" />
         {missing && <div className="card-paper p-6 mt-6 text-center"><p className="f-marker text-xl">this pet ran off. no profile here.</p><Link to="/swipe" className="btn btn-red mt-4">swipe on others</Link></div>}
-        {!pet && !missing && <div className="py-24 flex justify-center"><Paw size={44} className="pawhop text-[var(--tomato)]" /></div>}
+        {!pet && !missing && <div className="py-24 flex justify-center"><Paw size={44} className="pawhop text-[var(--coral-ink)]" /></div>}
         {pet && (pet.is_owner ? <OwnerView pet={pet} /> : <VisitorView pet={pet} />)}
         <div className="mt-12"><Leaderboard /></div>
       </div>

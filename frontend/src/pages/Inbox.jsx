@@ -22,8 +22,8 @@ const NewRow = ({ items }) => (
     <div className="flex gap-4 overflow-x-auto hide-scroll px-5 pt-2 pb-3">
       {items.map((m, i) => (
         <Link key={m.id} to={`/chat/${m.id}`} data-testid={`new-match-${m.id}`} className="relative shrink-0 flex flex-col items-center gap-1 min-tap">
-          <Sticker pet={m.pet} size={68} rotate={i % 2 ? 5 : -5} bounce={false} />
-          <span className="absolute top-0 right-0 w-3.5 h-3.5 rounded-full bg-[var(--lime)] border-2 border-[var(--ink)]" aria-label="not messaged yet" />
+          <span className="rounded-full p-1" style={{ background: ["var(--peach)", "var(--butter)", "var(--mint)", "var(--sky)"][i % 4] }}><Sticker pet={m.pet} size={62} bounce={false} blob={false} /></span>
+          <span className="absolute inset-[-4px] rounded-full border-[3px] border-[var(--tomato)] ring-pulse" aria-label="not messaged yet" />
           <span className="text-xs font-bold max-w-[72px] truncate">{m.pet.name}</span>
         </Link>
       ))}
@@ -32,12 +32,12 @@ const NewRow = ({ items }) => (
 );
 
 const Row = ({ m }) => (
-  <Link to={`/chat/${m.id}`} data-testid={`conversation-row-${m.id}`} className="flex items-center gap-3 px-5 py-3 border-b border-dashed border-[var(--line)] hover:bg-[var(--card)] transition-colors">
+  <Link to={`/chat/${m.id}`} data-testid={`conversation-row-${m.id}`} className="mx-4 mb-2.5 flex items-center gap-3 px-3.5 py-3 bg-white rounded-[24px] shadow-soft hover:-translate-y-0.5 transition-transform">
     <Sticker pet={m.pet} size={54} bounce={false} rotate={-3} />
     <div className="flex-1 min-w-0">
       <div className="flex items-center gap-2">
         <span className="font-extrabold text-[16px] truncate">{m.pet.name}</span>
-        {m.overall != null && <span className="f-mono text-[10px] bg-[var(--lime)] border-[1.5px] border-[var(--ink)] rounded-full px-1.5">{m.overall}%</span>}
+        {m.overall != null && <span className="text-[11px] font-black bg-[var(--peach)] rounded-full px-2 py-0.5">{m.overall}%</span>}
         {m.demo && <span className="f-mono text-[9px] text-[var(--muted)]">demo pet</span>}
       </div>
       <p className={`text-[13.5px] truncate ${m.unread ? "font-extrabold" : "text-[var(--muted)] font-medium"}`}>{m.last_message}</p>
@@ -69,15 +69,15 @@ export default function Inbox() {
   return (
     <Frame>
       <div data-testid="inbox-page" className="pb-6">
-        <div className="flex items-center justify-between px-5 pt-4 pb-3 border-b-[1.5px] border-[var(--ink)]">
+        <div className="flex items-center justify-between px-5 pt-4 pb-3">
           <Wordmark className="text-[28px]" />
-          <span className="f-mono text-[11px] text-[var(--muted)]">{items ? `${items.length} matches` : ""}</span>
+          <span className="f-mono text-[11px] text-[var(--muted)]">{items ? `${items.length} ${items.length === 1 ? "match" : "matches"}` : ""}</span>
         </div>
-        {!items && !err && <div className="h-60 flex items-center justify-center"><Paw size={40} className="pawhop text-[var(--tomato)]" /></div>}
+        {!items && !err && <div className="h-60 flex items-center justify-center"><Paw size={40} className="pawhop text-[var(--coral-ink)]" /></div>}
         {err && <p className="f-marker text-xl px-6 mt-10 text-center">{err}</p>}
         {items && items.length === 0 && (
           <div data-testid="inbox-empty" className="px-6 mt-14 text-center">
-            <h2 className="f-display text-3xl">no matches <span className="f-serif text-[var(--tomato)]">yet</span></h2>
+            <h2 className="f-display text-3xl">no matches <span className="f-serif text-[var(--coral-ink)]">yet</span></h2>
             <p className="f-marker text-xl mt-2">go sniff some profiles. they're waiting.</p>
             <button onClick={() => nav("/swipe")} className="btn btn-red mt-5">start swiping</button>
           </div>

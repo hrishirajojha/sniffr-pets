@@ -4,27 +4,29 @@ import { PetCard } from "./PetCard";
 import { Cross, Heart, Star } from "./Doodles";
 
 const STAMPS = {
-  sniff: { text: "SNIFF", r: "-14deg", cls: "left-5 text-[var(--tomato)] border-[var(--tomato)]", id: "marker-stamp-sniff" },
-  pass: { text: "NOPE", r: "14deg", cls: "right-5 text-[var(--ink)] border-[var(--ink)]", id: "marker-stamp-nope" },
-  treat: { text: "TREAT!", r: "-6deg", cls: "left-1/2 -ml-[70px] bottom-28 top-auto text-[var(--cobalt)] border-[var(--cobalt)] bg-[var(--lime)]", id: "marker-stamp-treat" },
+  sniff: { text: "SNIFF!", r: "-12deg", cls: "left-4 bg-[var(--tomato)]", id: "marker-stamp-sniff" },
+  pass: { text: "nope", r: "12deg", cls: "right-4 bg-[var(--sky)]", id: "marker-stamp-nope" },
+  treat: { text: "TREAT!", r: "-5deg", cls: "left-1/2 -ml-[66px] bottom-32 top-auto bg-[var(--butter)]", id: "marker-stamp-treat" },
 };
 
 const Stamp = ({ kind, opacity, forced }) => {
   const s = STAMPS[kind];
   return (
     <motion.div data-testid={s.id} style={{ opacity: forced ? 1 : opacity, "--r": s.r, rotate: s.r }}
-      className={`absolute top-8 z-20 pointer-events-none f-stamp text-[44px] leading-none px-3 py-1 border-[5px] rounded-xl ${s.cls} ${forced ? "stamp-slam" : ""}`}>
+      className={`absolute top-7 z-20 pointer-events-none f-stamp text-[40px] leading-none px-5 py-2 rounded-[999px] text-[var(--ink)] border-[5px] border-white shadow-soft ${s.cls} ${forced ? "stamp-slam" : ""}`}>
       {s.text}
     </motion.div>
   );
 };
 
-const SPRING = { type: "spring", stiffness: 420, damping: 20 };
+const SPRING = { type: "spring", stiffness: 320, damping: 12 };
 
 export const TopCard = forwardRef(({ pet, onDone, onMore }, ref) => {
   const x = useMotionValue(0);
   const y = useMotionValue(0);
-  const rotate = useTransform(x, [-240, 240], [-18, 18]);
+  const rotate = useTransform(x, [-240, 240], [-16, 16]);
+  const skew = useTransform(x, [-240, 0, 240], [4, 0, -4]);
+  const squash = useTransform(y, [-200, 0, 200], [0.96, 1, 1.02]);
   const sniffO = useTransform(x, [25, 110], [0, 1]);
   const nopeO = useTransform(x, [-110, -25], [1, 0]);
   const treatO = useTransform(y, [-130, -35], [1, 0]);
@@ -53,7 +55,7 @@ export const TopCard = forwardRef(({ pet, onDone, onMore }, ref) => {
 
   return (
     <motion.div data-testid="active-swipe-card" className="absolute inset-0 z-10 cursor-grab active:cursor-grabbing touch-none"
-      style={{ x, y, rotate }} drag={!gone} dragMomentum={false} dragElastic={1} onDragEnd={onDragEnd}
+      style={{ x, y, rotate, skewY: skew, scaleY: squash }} drag={!gone} dragMomentum={false} dragElastic={1} onDragEnd={onDragEnd}
       onTap={() => !gone && setFlipped((f) => !f)} initial={{ scale: 0.94, y: 16 }} animate={{ scale: 1, y: 0 }} transition={SPRING}>
       <button data-testid="card-flip-toggle-button" className="sr-only" onClick={() => setFlipped((f) => !f)}>flip card</button>
       <Stamp kind="sniff" opacity={sniffO} forced={forced === "sniff"} />
@@ -70,18 +72,18 @@ export const UnderCard = ({ pet }) => (
 
 const ActBtn = ({ onClick, testId, label, className, children, disabled }) => (
   <button data-testid={testId} onClick={onClick} disabled={disabled} aria-label={label}
-    className={`group flex flex-col items-center gap-1 disabled:opacity-40 min-tap`}>
-    <span className={`flex items-center justify-center rounded-full border-2 border-[var(--ink)] shadow-[3px_3px_0_#1A1714] transition-transform duration-150 group-hover:-translate-y-0.5 group-hover:rotate-[-6deg] group-active:translate-y-0.5 group-active:scale-90 ${className}`}>
+    className={`group flex flex-col items-center gap-1.5 disabled:opacity-40 min-tap`}>
+    <span className={`btn !p-0 !min-h-0 text-[var(--ink)] ${className}`}>
       {children}
     </span>
-    <span className="f-mono text-[10px] font-medium">{label}</span>
+    <span className="text-[11px] font-extrabold text-[var(--muted)]">{label}</span>
   </button>
 );
 
 export const SwipeButtons = ({ onAction, disabled }) => (
   <div className="flex items-end justify-center gap-6">
-    <ActBtn testId="btn-swipe-nope" label="pass" disabled={disabled} onClick={() => onAction("pass")} className="w-[60px] h-[60px] bg-[var(--tomato)] text-[var(--card)]"><Cross size={26} /></ActBtn>
-    <ActBtn testId="btn-swipe-treat" label="super treat" disabled={disabled} onClick={() => onAction("treat")} className="w-[52px] h-[52px] bg-[var(--cobalt)] text-[var(--card)]"><Star size={24} filled /></ActBtn>
-    <ActBtn testId="btn-swipe-sniff" label="sniff" disabled={disabled} onClick={() => onAction("sniff")} className="w-[60px] h-[60px] bg-[var(--lime)] text-[var(--ink)]"><Heart size={28} filled /></ActBtn>
+    <ActBtn testId="btn-swipe-nope" label="pass" disabled={disabled} onClick={() => onAction("pass")} className="btn-cobalt w-[64px] h-[64px]"><Cross size={26} /></ActBtn>
+    <ActBtn testId="btn-swipe-treat" label="super treat" disabled={disabled} onClick={() => onAction("treat")} className="btn-lime w-[56px] h-[56px]"><Star size={25} filled /></ActBtn>
+    <ActBtn testId="btn-swipe-sniff" label="sniff" disabled={disabled} onClick={() => onAction("sniff")} className="btn-red w-[72px] h-[72px]"><Heart size={32} filled /></ActBtn>
   </div>
 );

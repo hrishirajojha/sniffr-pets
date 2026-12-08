@@ -1,8 +1,8 @@
 const S = ({ children, className = "", size = 28, vb = "0 0 32 32", style }) => {
   const [, , w, h] = vb.split(" ").map(Number);
   return (
-  <svg viewBox={vb} width={size} height={(size * h) / w} className={className} style={style} fill="none" stroke="currentColor"
-    strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
+  <svg viewBox={vb} width={size} height={typeof size === "string" ? size : (size * h) / w} className={className} style={style} fill="none" stroke="currentColor"
+    strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
   );
 };
 
@@ -45,3 +45,13 @@ export const Circle = (p) => (
 );
 
 export const Crown = (p) => (<S {...p}><path d="M4 23l2-13 6 6 4-9 4 9 6-6 2 13z" fill="currentColor" /><path d="M5 27h22" /></S>);
+
+export const CatPaw = (p) => (
+  <S {...p}>
+    <path d="M16 17.5c-4.2 0-7 3.4-7 6.2 0 2.3 2 3.5 4.2 3 1.2-.3 1.8-.7 2.8-.7s1.6.4 2.8.7c2.2.5 4.2-.7 4.2-3 0-2.8-2.8-6.2-7-6.2z" fill="currentColor" stroke="none" />
+    <circle cx="9.2" cy="13.4" r="2.5" fill="currentColor" stroke="none" />
+    <circle cx="13.6" cy="9.6" r="2.5" fill="currentColor" stroke="none" />
+    <circle cx="18.4" cy="9.6" r="2.5" fill="currentColor" stroke="none" />
+    <circle cx="22.8" cy="13.4" r="2.5" fill="currentColor" stroke="none" />
+  </S>
+);

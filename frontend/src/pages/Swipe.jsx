@@ -30,7 +30,7 @@ export const useSwipe = () => {
 };
 
 const IconBtn = ({ label, testId, onClick, children }) => (
-  <button data-testid={testId} aria-label={label} onClick={onClick} className="relative min-tap rounded-full border-2 border-[var(--ink)] bg-[var(--card)] flex items-center justify-center shadow-[2px_2px_0_#1A1714] hover:-rotate-6 transition-transform">{children}</button>
+  <button data-testid={testId} aria-label={label} onClick={onClick} className="relative min-tap rounded-full border-2 border-[var(--edge)] bg-[var(--card)] flex items-center justify-center shadow-soft hover:-rotate-6 transition-transform">{children}</button>
 );
 
 const FilterSheet = ({ open, onClose, pack, onPack }) => {
@@ -43,7 +43,7 @@ const FilterSheet = ({ open, onClose, pack, onPack }) => {
         <button data-testid="deck-mode-everyone" onClick={() => onPack("")} className={`pill min-h-[44px] ${!pack ? "pill-on" : ""}`}>everyone</button>
         {packs.map((p) => <button key={p.key} data-testid={`deck-mode-${p.key}`} onClick={() => onPack(p.key)} className={`pill min-h-[44px] ${pack === p.key ? "pill-on" : ""}`}>{p.label}</button>)}
       </div>
-      {packs.filter((p) => p.key === pack).map((p) => <p key={p.key} data-testid="pack-note" className="f-marker text-xl text-[var(--tomato)] mt-3 -rotate-1">{p.note}. first dates go local too.</p>)}
+      {packs.filter((p) => p.key === pack).map((p) => <p key={p.key} data-testid="pack-note" className="f-marker text-xl text-[var(--coral-ink)] mt-3 -rotate-1">{p.note}. first dates go local too.</p>)}
     </Sheet>
   );
 };
@@ -65,11 +65,11 @@ const MoreSheet = ({ pet, onClose }) => {
 };
 
 const SwipingAs = ({ me }) => me ? (
-  <Link to={`/pet/${me.id}`} data-testid="active-pet-badge-trigger" className="flex items-center gap-1.5 bg-white border-2 border-[var(--ink)] rounded-full pl-1 pr-3 py-0.5 shadow-[2px_2px_0_#1A1714]">
+  <Link to={`/pet/${me.id}`} data-testid="active-pet-badge-trigger" className="flex items-center gap-1.5 bg-white border-2 border-[var(--edge)] rounded-full pl-1 pr-3 py-0.5 shadow-soft">
     <Sticker pet={me} size={30} bounce={false} /><span className="f-mono text-[10px]">as <b>{me.name}</b></span>
   </Link>
 ) : (
-  <Link to="/create" data-testid="active-pet-badge-trigger" className="f-mono text-[10px] bg-[var(--lime)] border-2 border-[var(--ink)] rounded-full px-3 py-1.5 -rotate-2">swiping as a guest · add your pet →</Link>
+  <Link to="/create" data-testid="active-pet-badge-trigger" className="f-mono text-[10px] bg-[var(--lime)] border-2 border-[var(--edge)] rounded-full px-3 py-1.5 -rotate-2">swiping as a guest · add your pet →</Link>
 );
 
 export default function Swipe() {
@@ -115,24 +115,24 @@ export default function Swipe() {
   return (
     <Frame>
       <div data-testid="swipe-deck-container" className="h-full flex flex-col pb-2">
-        <header className="flex items-center justify-between px-4 pt-3 pb-2.5 border-b-[1.5px] border-[var(--ink)]">
+        <header className="flex items-center justify-between px-4 pt-3 pb-2.5 border-b-[1.5px] border-[var(--edge)]">
           <IconBtn label="deck filters and settings" testId="btn-open-filters" onClick={() => setFilters(true)}><SlidersHorizontal size={19} /></IconBtn>
           <Wordmark className="text-[30px]" />
           <IconBtn label={`chats${badge ? `, ${badge} new` : ""}`} testId="btn-open-inbox" onClick={() => nav("/inbox")}>
             <MessageCircle size={20} />
-            {badge > 0 && <span data-testid="inbox-unread-badge" className="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-[var(--tomato)] text-[var(--card)] text-[11px] font-extrabold flex items-center justify-center border-2 border-[var(--ink)]">{badge > 9 ? "9+" : badge}</span>}
+            {badge > 0 && <span data-testid="inbox-unread-badge" className="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-[var(--tomato)] text-[var(--ink)] text-[11px] font-extrabold flex items-center justify-center border-2 border-[var(--edge)]">{badge > 9 ? "9+" : badge}</span>}
           </IconBtn>
         </header>
         <div className="flex items-center justify-between px-4 mt-2.5 gap-2">
           <SwipingAs me={me} />
           {pack && <button data-testid="active-pack-pill" onClick={() => setFilters(true)} className="pill py-1 text-xs pill-on">{pack} pack</button>}
-          {isDemo() && <span data-testid="demo-mode-pill" className="f-mono text-[10px] bg-[var(--lime)] border-[1.5px] border-[var(--ink)] rounded-full px-2 py-0.5">demo mode</span>}
+          {isDemo() && <span data-testid="demo-mode-pill" className="f-mono text-[10px] bg-[var(--lime)] border-[1.5px] border-[var(--edge)] rounded-full px-2 py-0.5">demo mode</span>}
         </div>
         <div className="relative flex-1 min-h-[440px] mt-3 mb-3 mx-4">
-          {deck === null && <div className="absolute inset-0 flex items-center justify-center"><Paw size={48} className="pawhop text-[var(--tomato)]" /></div>}
+          {deck === null && <div className="absolute inset-0 flex items-center justify-center"><Paw size={48} className="pawhop text-[var(--coral-ink)]" /></div>}
           {deck && deck.length === 0 && (
             <div data-testid="deck-empty" className="absolute inset-0 card-paper flex flex-col items-center justify-center text-center p-6">
-              <div className="f-display text-3xl">you sniffed <span className="f-serif font-normal text-[var(--tomato)]">everyone</span></div>
+              <div className="f-display text-3xl">you sniffed <span className="f-serif font-normal text-[var(--coral-ink)]">everyone</span></div>
               <p className="f-marker mt-3 text-lg">go touch some grass. come back later.</p>
               <button onClick={() => nav("/top")} className="btn btn-paper mt-5">see the top 10</button>
             </div>

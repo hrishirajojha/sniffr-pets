@@ -66,7 +66,7 @@ function App() {
           </Routes>
         </Suspense>
       </ClerkAuthProvider>
-      <Toaster position="top-center" offset={{ top: 34 }} mobileOffset={{ top: 34 }} toastOptions={{ style: { fontFamily: "Bricolage Grotesque, sans-serif", fontWeight: 700, border: "2px solid #1A1714", borderRadius: 14, boxShadow: "3px 3px 0 #1A1714", background: "#FFFDF6" } }} />
+      <Toaster position="top-center" offset={{ top: 34 }} mobileOffset={{ top: 34 }} toastOptions={{ style: { fontFamily: "Nunito, sans-serif", fontWeight: 800, color: "#3B2A25", border: "none", borderRadius: 24, boxShadow: "0 10px 30px rgba(59,42,37,.12)", background: "#FFFFFF" } }} />
     </BrowserRouter>
   );
 }

@@ -2,49 +2,59 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { RefreshCw, Upload } from "lucide-react";
+import { Upload, Check } from "lucide-react";
 import Frame, { Wordmark } from "../components/Frame";
 import { Sticker } from "../components/Sticker";
 import { Paw, Burst } from "../components/Doodles";
 import { http, deviceId, setActivePet, errMsg, SPECIES, TRAITS, LOOKING } from "../lib/api";
 
 const Step = ({ n, title, hint, children }) => (
-  <section className="mt-7 rise">
+  <motion.section key={n} data-testid={`create-step-${n}`} className="card-paper p-5 mt-5" initial={{ opacity: 0, scale: 0.85, y: 30 }} animate={{ opacity: 1, scale: 1, y: 0 }}
+    exit={{ opacity: 0, scale: 0.9, x: -40 }} transition={{ type: "spring", stiffness: 320, damping: 18 }}>
     <div className="flex items-baseline gap-2">
-      <span className="f-mono text-[11px] font-bold text-[var(--tomato)]">{n}</span>
-      <h2 className="f-display text-[22px]">{title}</h2>
-      {hint && <span className="f-mono text-[10px] text-[var(--muted)] ml-auto">{hint}</span>}
+      <h2 className="f-display text-[26px]">{title}</h2>
+      {hint && <span className="text-[12px] font-black text-[var(--muted)] ml-auto">{hint}</span>}
     </div>
-    <div className="mt-3">{children}</div>
-  </section>
+    <div className="mt-4">{children}</div>
+  </motion.section>
+);
+
+const PawTrail = ({ step }) => (
+  <div data-testid="create-paw-trail" className="flex items-center justify-between mt-4 px-1" aria-label={`step ${step + 1} of 5`}>
+    {[0, 1, 2, 3, 4].map((i) => (
+      <motion.span key={i} animate={{ scale: i === step ? [1, 1.25, 1] : 1, rotate: i % 2 ? 12 : -12, y: i % 2 ? 4 : -4 }} transition={{ duration: 0.4 }}
+        className={i <= step ? "text-[var(--tomato)]" : "text-[var(--line)]"}><Paw size={30} /></motion.span>
+    ))}
+  </div>
 );
 
 const PhotoPicker = ({ photo, onFile, name }) => {
   const ref = useRef(null);
   return (
-    <div className="flex items-center gap-4">
+    <div className="flex flex-col items-center gap-3">
       <button type="button" data-testid="creator-photo-upload" onClick={() => ref.current.click()}
-        className="relative w-[150px] h-[150px] shrink-0 rounded-[28px] border-[2.5px] border-dashed border-[var(--ink)] bg-white flex items-center justify-center transition-transform hover:-rotate-2">
+        onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); const fl = e.dataTransfer.files?.[0]; if (fl) onFile(fl); }}
+        className="relative w-full h-[230px] rounded-[30px] border-[3px] border-dashed border-[var(--peach)] bg-[var(--paper)] flex items-center justify-center transition-transform hover:scale-[1.01] active:scale-[.98]">
         {photo ? (
-          <div data-testid="creator-sticker-preview" className={`relative ${photo.uploading ? "opacity-60" : ""}`}>
+          <div data-testid="creator-sticker-preview" className={`relative ${photo.uploading ? "opacity-60" : ""} ${photo.processing ? "shimmer rounded-[46%]" : ""}`}>
             <AnimatePresence mode="popLayout">
               <motion.div key={photo.cutout ? "cut" : "crop"} style={{ transformOrigin: "100% 0%" }}
                 initial={photo.cutout ? { scale: 1.25, rotate: -14, y: -18, opacity: 0 } : false}
                 animate={{ scale: 1, rotate: 0, y: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 520, damping: 13 }}
                 exit={{ rotate: 18, rotateX: 50, y: -26, x: 14, opacity: 0, transition: { duration: 0.35 } }}>
-                <Sticker pet={{ name, photo_url: photo.url || photo.local, cutout: !!photo.cutout }} size={130} rotate={-4} bounce={!photo.cutout} />
+                <Sticker pet={{ name, photo_url: photo.url || photo.local, cutout: !!photo.cutout }} size={180} rotate={-4} bounce={!photo.cutout} />
               </motion.div>
             </AnimatePresence>
-            {photo.cutout && <span data-testid="fresh-cut-note" className="absolute -top-3 -left-4 f-marker text-[20px] text-[var(--tomato)] -rotate-12 rise">fresh cut ✂</span>}
+            {photo.cutout && <span data-testid="fresh-cut-note" className="absolute -top-3 -left-4 f-marker text-[20px] text-[var(--coral-ink)] -rotate-12 rise">fresh cut ✂</span>}
           </div>
         ) : (
-          <div className="flex flex-col items-center text-[var(--ink)]"><Upload size={26} /><span className="f-mono text-[10px] mt-1">add photo</span></div>
+          <div className="flex flex-col items-center text-[var(--ink)]"><span className="w-16 h-16 rounded-full bg-[var(--peach)] flex items-center justify-center bob"><Upload size={28} /></span><span className="f-display text-[20px] mt-3">drop your floof here</span><span className="text-[12px] font-bold text-[var(--muted)]">or tap to pick a photo</span></div>
         )}
-        {photo?.uploading && <Paw size={34} className="absolute pawhop text-[var(--tomato)]" />}
-        {photo?.processing && <span data-testid="creator-cutout-pending" className="absolute -bottom-2 -right-2 f-mono text-[9px] font-bold bg-[var(--lime)] border-[1.5px] border-[var(--ink)] rounded-full px-2 py-0.5 rotate-[-6deg]">cutting…</span>}
+        {photo?.uploading && <Paw size={34} className="absolute pawhop text-[var(--coral-ink)]" />}
+        {photo?.processing && <span data-testid="creator-cutout-pending" className="absolute bottom-3 right-3 text-[11px] font-black bg-[var(--butter)] rounded-full px-3 py-1 rotate-[-6deg] shadow-soft">sparkling…</span>}
       </button>
       <input ref={ref} data-testid="creator-photo-input" type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files[0] && onFile(e.target.files[0])} />
-      <p className="f-marker text-[15px] leading-snug text-[var(--cobalt)] -rotate-2">
+      <p className="f-marker text-[19px] leading-snug text-center text-[var(--muted)]">
         {!photo && "a clear photo works best. we'll turn it into a sticker."}
         {photo?.uploading && "uploading…"}
         {photo?.processing && "sticker ready. keep going, the ai cutout swaps in by itself."}
@@ -110,17 +120,19 @@ export default function Create() {
       nav(`/pet/${data.id}`);
     } catch (e) { toast.error(errMsg(e)); setSaving(false); }
   };
+  const [step, setStep] = useState(0);
+  const stepOk = [!!photo?.url && !photo.uploading, f.name.trim() && f.species && f.age !== "" && f.owner_name.trim(), f.traits.length === 3, !!f.looking_for];
   const canSave = basicsOk && f.owner_name.trim() && photo?.url && !photo.uploading && bio.trim() && prompts && !saving;
 
   return (
     <Frame>
       <div data-testid="profile-creator-container" className="px-5 pt-4 pb-10">
-        <Wordmark className="text-[28px]" />
-        <h1 className="f-display text-[38px] mt-4">your pet's <span className="f-serif font-normal text-[var(--tomato)]">dating</span> profile</h1>
-        <p className="f-mono text-[11px] text-[var(--muted)] mt-2">takes under a minute. they'll thank you (they won't).</p>
+        <div className="flex items-center justify-between"><Wordmark className="text-[30px]" /><span className="text-[12px] font-black text-[var(--muted)]">step {step + 1} of 5</span></div>
+        <PawTrail step={step} />
         <form data-testid="pet-creator-form" onSubmit={(e) => e.preventDefault()}>
-          <Step n="01" title="the photo"><PhotoPicker photo={photo} onFile={onFile} name={f.name} /></Step>
-          <Step n="02" title="the basics">
+          <AnimatePresence mode="wait">
+          {step === 0 && <Step n="01" title="first, the photo"><PhotoPicker photo={photo} onFile={onFile} name={f.name} /></Step>}
+          {step === 1 && <Step n="02" title="who's this cutie?">
             <input data-testid="creator-name-input" aria-label="pet name" className="field" placeholder="pet's name (e.g. biscuit)" maxLength={40} value={f.name} onChange={(e) => set("name", e.target.value)} />
             <div className="flex flex-wrap gap-2 mt-3">
               {SPECIES.map((s) => <button type="button" key={s} data-testid={`species-pill-${s}`} onClick={() => set("species", s)} className={`pill ${f.species === s ? "pill-on" : ""}`}>{s}</button>)}
@@ -130,50 +142,58 @@ export default function Create() {
               <input data-testid="creator-breed-input" aria-label="breed" className="field" placeholder="breed (optional)" maxLength={60} value={f.breed} onChange={(e) => set("breed", e.target.value)} />
             </div>
             <input data-testid="creator-owner-name-input" aria-label="your first name" className="field mt-3" placeholder="your first name (shown in chats)" maxLength={30} value={f.owner_name} onChange={(e) => set("owner_name", e.target.value)} />
-          </Step>
-          <Step n="03" title="pick 3 traits" hint={`${f.traits.length}/3`}>
+          </Step>}
+          {step === 2 && <Step n="03" title="pick 3 traits" hint={`${f.traits.length}/3`}>
             <div className="flex flex-wrap gap-2">
               {TRAITS.map((t) => (
                 <button type="button" key={t} data-testid={`trait-chip-${t.replace(/\s+/g, "-")}`} onClick={() => toggleTrait(t)}
-                  className={`chip text-[13px] py-1.5 px-3 hover:-rotate-2 ${f.traits.includes(t) ? "chip-on" : ""}`}>{t}</button>
+                  className={`chip text-[14px] py-2.5 px-4 min-h-[44px] ${f.traits.includes(t) ? "chip-on" : "!bg-[var(--paper)]"}`}>{f.traits.includes(t) && <Check size={15} strokeWidth={3} />}{t}</button>
               ))}
             </div>
-          </Step>
-          <Step n="04" title="looking for">
+          </Step>}
+          {step === 3 && <Step n="04" title="looking for…">
             <div className="flex flex-wrap gap-2">
-              {LOOKING.map((l) => <button type="button" key={l} data-testid={`looking-pill-${l.replace(/\s+/g, "-")}`} onClick={() => set("looking_for", l)} className={`pill ${f.looking_for === l ? "pill-on" : ""}`}>{l}</button>)}
+              {LOOKING.map((l) => <button type="button" key={l} data-testid={`looking-pill-${l.replace(/\s+/g, "-")}`} onClick={() => set("looking_for", l)} className={`pill min-h-[48px] text-[15px] inline-flex items-center gap-1 ${f.looking_for === l ? "pill-on scale-105" : ""}`}>{f.looking_for === l && <Check size={15} strokeWidth={3} />}{l}</button>)}
             </div>
-          </Step>
-          <Step n="05" title="bio + prompts" hint="written by ai, in their voice">
+          </Step>}
+          {step === 4 && <Step n="05" title="their bio" hint="written by ai, in their voice">
             {!prompts ? (
-              <button type="button" data-testid="btn-write-bio" disabled={!basicsOk || !!ai} onClick={() => write(false)} className="btn btn-cobalt w-full">
+              <button type="button" data-testid="btn-write-bio" disabled={!basicsOk || !!ai} onClick={() => write(false)} className="btn btn-lime w-full">
                 {ai ? <><Paw size={18} className="pawhop" />writing in {f.name || "their"}'s voice…</> : <><Burst size={18} />write my bio</>}
               </button>
             ) : (
               <div className="space-y-3">
                 <div className="relative">
-                  <textarea data-testid="pet-bio-text-area" rows={3} maxLength={300} className="field resize-none font-bold" value={bio} onChange={(e) => setBio(e.target.value)} />
+                  <textarea data-testid="pet-bio-text-area" rows={3} maxLength={300} className="field resize-none font-bold !bg-[var(--butter)] !border-0 !rounded-[26px] !rounded-bl-[6px] text-[15px]" value={bio} onChange={(e) => setBio(e.target.value)} />
                   <button type="button" data-testid="btn-regenerate-bio" onClick={() => write(true)} disabled={!!ai}
-                    className="absolute -bottom-3 right-3 chip bg-[var(--lime)] gap-1 shadow-[2px_2px_0_#1A1714]">
-                    <RefreshCw size={12} className={ai === "bio" ? "animate-spin" : ""} />regenerate
+                    className="absolute -bottom-4 right-3 btn btn-paper !min-h-[40px] !py-1.5 !px-3.5 text-[13px]">
+                    <Paw size={15} className={ai === "bio" ? "spin" : ""} />regenerate
                   </button>
                 </div>
-                <div className="notebook relative border-2 border-[var(--ink)] rounded-2xl p-4 pl-11 space-y-3 mt-5">
+                <div className="relative rounded-[24px] bg-[var(--paper)] p-4 space-y-3 mt-7">
                   {prompts.map((p, i) => (
                     <div key={p.q}>
-                      <div className="f-mono text-[11px] font-bold">{p.q}</div>
+                      <div className="inline-block text-[11.5px] font-black bg-[var(--peach)] rounded-full px-2.5 py-0.5">{p.q}</div>
                       <input data-testid={`prompt-answer-${i}`} maxLength={200} value={p.a} onChange={(e) => setPrompts(prompts.map((x, j) => j === i ? { ...x, a: e.target.value } : x))}
-                        className="w-full bg-transparent outline-none f-marker text-[17px] text-[var(--cobalt)] leading-[30px]" />
+                        className="w-full bg-transparent outline-none f-marker text-[20px] leading-[30px]" />
                     </div>
                   ))}
                 </div>
               </div>
             )}
-            {!basicsOk && <p className="f-mono text-[10px] text-[var(--muted)] mt-2">fill in name, species, age, 3 traits and looking for first</p>}
-          </Step>
-          <button type="button" data-testid="btn-save-pet-profile" disabled={!canSave} onClick={save} className="btn btn-red w-full text-lg mt-8">
-            {saving ? "publishing…" : photo?.uploading ? "uploading photo…" : `put ${f.name.trim() || "my pet"} on sniffr`}
-          </button>
+            {!basicsOk && <p className="text-[12px] font-bold text-[var(--muted)] mt-2">fill in name, species, age, 3 traits and looking for first</p>}
+          </Step>}
+          </AnimatePresence>
+          <div className="flex gap-3 mt-6">
+            {step > 0 && <button type="button" data-testid="btn-create-back" onClick={() => setStep(step - 1)} className="btn btn-paper">back</button>}
+            {step < 4 ? (
+              <button type="button" data-testid="btn-create-next" disabled={!stepOk[step]} onClick={() => setStep(step + 1)} className="btn btn-red flex-1 text-lg">next</button>
+            ) : (
+              <button type="button" data-testid="btn-save-pet-profile" disabled={!canSave} onClick={save} className="btn btn-red flex-1 text-lg">
+                {saving ? "publishing…" : photo?.uploading ? "uploading photo…" : `put ${f.name.trim() || "my pet"} on sniffr`}
+              </button>
+            )}
+          </div>
         </form>
       </div>
     </Frame>

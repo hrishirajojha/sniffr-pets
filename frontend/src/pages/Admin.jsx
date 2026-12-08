@@ -19,7 +19,7 @@ const ReportCard = ({ r, onAct }) => (
         <div className="font-extrabold">{r.pet?.name || "unknown pet"} <span className="f-mono text-[10px] text-[var(--muted)]">owner: {r.pet?.owner_name || "?"}</span></div>
         <div className="f-mono text-[10px] text-[var(--muted)]">reported by {r.reporter_name || r.reporter_pet || "someone"} · {new Date(r.created_at).toLocaleString()}</div>
       </div>
-      <span data-testid={`admin-report-status-${r.id}`} className={`f-mono text-[10px] px-2 py-0.5 rounded-full border-[1.5px] border-[var(--ink)] ${r.status === "auto-hidden" ? "bg-[var(--tomato)] text-white" : "bg-[var(--card)]"}`}>{r.status}</span>
+      <span data-testid={`admin-report-status-${r.id}`} className={`f-mono text-[10px] px-2 py-0.5 rounded-full border-[1.5px] border-[var(--edge)] ${r.status === "auto-hidden" ? "bg-[var(--tomato)] text-[var(--ink)]" : "bg-[var(--card)]"}`}>{r.status}</span>
     </div>
     <div className="mt-2 text-sm"><b>{r.reason}</b>{r.note ? ` — ${r.note}` : ""}</div>
     <details className="mt-2"><summary className="f-mono text-[11px] cursor-pointer">last {r.messages.length} messages</summary>
@@ -87,7 +87,7 @@ export default function Admin() {
     <Frame nav={false}>
       <div data-testid="admin-page" className="px-4 pt-4 pb-8">
         <div className="flex items-center justify-between"><Wordmark className="text-[26px]" /><UserButton /></div>
-        <h1 className="f-display text-[34px] mt-3">admin <span className="f-serif text-[var(--tomato)]">desk</span></h1>
+        <h1 className="f-display text-[34px] mt-3">admin <span className="f-serif text-[var(--coral-ink)]">desk</span></h1>
         <div className="flex gap-1.5 mt-3 overflow-x-auto hide-scroll">
           {TABS.map((t) => <button key={t} data-testid={`admin-tab-${t}`} onClick={() => { if (t !== tab) { setData(null); setTab(t); } }} className={`pill min-h-[44px] ${tab === t ? "pill-on" : ""}`}>{t}</button>)}
         </div>
