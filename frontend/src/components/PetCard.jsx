@@ -43,7 +43,7 @@ const Front = ({ pet, onMore }) => {
 };
 
 const Back = ({ pet }) => (
-  <div className="absolute inset-0 card-paper rounded-[32px] notebook p-6 flex flex-col overflow-hidden"
+  <div className="absolute inset-0 card-paper rounded-[32px] p-6 flex flex-col overflow-hidden"
     style={{ backfaceVisibility: "hidden", transform: "rotateY(180deg)" }}>
     <div className="f-mono text-[10px] text-[var(--muted)]">{pet.name}'s answers</div>
     <div className="flex-1 flex flex-col justify-center gap-5">

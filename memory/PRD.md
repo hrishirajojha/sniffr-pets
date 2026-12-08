@@ -14,7 +14,10 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 - 2026-12-08 v2: instant stickers, Bhalu mode, pickup lines, polish
 - 2026-12-08 v3: owner chat, Clerk auth, admin, India pack, demo mode, OG previews, analytics, pet photo check, limits, redesign tokens. Tested: backend 16/16, frontend flows pass.
 
+- 2026-12-08 v4 "cozy & bouncy" redesign: milk background with drifting pastel blobs, Fredoka/Nunito/Gaegu, squishy ledge buttons, soft white cards, stickers on pastel blobs, paw-trails intro (sounds on, toggle, once per session, ?intro=1), new landing, 5-step create flow, pill stamps, coral match screen, heart liquid score, pastel share cards, restyled chat/inbox. Frontend tests pass.
+
 ## Backlog
 - P0: desktop website version (homepage, 3-pane /app, tablet drawer, desktop pet page, admin table), requested 2026-12-08, not started
 - P1: retry cutout does not refresh the pet page; demo setup can create two demo pets at once; a second fast message can get two demo replies; react/seen still allowed in closed chats; message text is shown lowercased by CSS
+- P1 (redesign leftovers): reduced-motion still pulses the intro hint/hearts; intro wordmark lacks the paw i-dot until the glide; some tap targets <44px (report/share close, icebreaker chips, guest badge, footer link)
 - P2: Escape closes sheets; "1 matches" grammar; possessive "waffles's"; shadcn Select in admin; badge endpoint without auth

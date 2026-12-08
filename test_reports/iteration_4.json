@@ -1,0 +1,39 @@
+{
+  "summary": "Frontend-only test of the 'cozy & bouncy' redesign at 390x844 (plus a desktop check at 1920). Everything requested works and nothing regressed. Intro: plays with ?intro=1. A tap, a key press or the skip pill dismisses it. The sound toggle switches localStorage sniffr_sound between 0 and 1 and leaves the intro open. sessionStorage stops it replaying on reload, and the wordmark glides into the landing header. With reduced motion, the final frame shows at once. Landing: all CTAs navigate correctly, the how-it-works link scrolls, and the 87% bubble and footer link are present. Create (5 steps): next is disabled until the photo uploads, the shimmer and cutout-pending badge show, each step gates on its own fields, back keeps values, the 3-trait limit holds, AI bio + 3 prompts generate, regenerate changes the bio, and save goes to /pet/:id. Swipe: dragging shows the SNIFF/nope/TREAT stamps, a real drag swipe advances the deck, pass/treat/sniff buttons work, and super treat opens the match screen (say hi / see report / keep swiping all work). The filter sheet closes via X and via the backdrop, and the card flips. Demo chat: messages send, the typing indicator shows, the AI reply arrives, speak-as-pet (pet sticker on the knob) sends a butter 'sent as' bubble, icebreaker-chip-0 fills the input with a pre-written line, and right-click reactions work. Report: heart score, handwritten verdict, 4 bars, green/red flags and first date all render. As Alice, the share modal toggles between 9:16 and 1:1 and downloads valid PNGs (1080x1920 and 1200x1200). Regressions: pet page owner and visitor views, /top, the /inbox sign-in gate when signed out, and /admin (admin ticket, all 4 tabs) work. No JS page errors. No white text, mono font or hard black offset shadows found by a DOM scan.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Create step 5 bio", "issue": "pet-bio-text-area has rows=3, so longer AI bios are clipped (2-line bio cut mid-line). prompt-answer-0..2 are single-line inputs, so long answers are cut off sideways and can't be read without scrolling inside the field", "selector": "[data-testid='pet-bio-text-area'], [data-testid^='prompt-answer-']", "priority": "MEDIUM"},
+      {"component": "Intro reduced-motion", "issue": "With prefers-reduced-motion, intro-tap-hint keeps an infinite opacity pulse and the 3 small hearts still fade in and out (framer animations not gated by `reduce`)", "selector": "[data-testid='intro-tap-hint']", "priority": "LOW"},
+      {"component": "Intro wordmark", "issue": "The intro wordmark is plain 'sniffr' text with a normal i-dot. Only the header WordmarkText has the coral paw i-dot, so the paw pops in only after the glide", "selector": "[data-testid='intro-overlay'] .f-display", "priority": "LOW"},
+      {"component": "Sheet", "issue": "Sheets (filters, more, chat menu, report) don't close on the Escape key", "selector": "[data-testid='deck-filter-sheet']", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Tap targets", "issues": ["Buttons smaller than 44px: btn-close-report and btn-close-share are 36x36 (w-9 h-9)", "icebreaker chips are 36px tall", "active-pet-badge-trigger is 38px tall", "sniffr-wordmark-logo link is ~72x29", "footer-made-with-emergent is 111x14", "Clerk sign-in buttons are 32px tall"]},
+      {"screen": "Swipe card back (flipped)", "issues": ["Still uses the old .notebook ruled-paper lines; the lines don't line up with the Gaegu text"]},
+      {"screen": "Sign-in (Clerk)", "issues": ["The email input has no visible border or fill on the white card, so the field is hard to see"]},
+      {"screen": "Admin people tab", "issues": ["Uses the browser's native <select> for roles; long emails are truncated"]},
+      {"screen": "Match screen", "issues": ["Copy reads \"say hi to Bubbles's human\" (possessive after a trailing s), cosmetic"]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Create step 5: let the bio textarea auto-grow (or use rows=4-5) and make the prompt answers auto-growing textareas so long AI text is visible",
+    "Raise btn-close-report / btn-close-share to 44px (min-tap); give icebreaker chips and the active-pet badge min-h 44px",
+    "Gate the intro tap-hint pulse and the small heart animations on useReducedMotion (or wrap the app in MotionConfig reducedMotion='user')",
+    "Optional: use the paw i-dot in the intro wordmark too; add Escape-to-close on Sheet; restyle the Clerk input with appearance variables; swap the notebook lines on the card back for the new look"
+  ],
+  "critical_code_review_comments": [
+    "Intro.jsx: window pointerdown/keydown listeners are re-registered on every render (useEffect with no deps). It works, but should be a stable effect using a ref for `leaving`",
+    "Inbox new-match pulsing ring (.ring-pulse) only shows for matches with m.new. No such match existed (demo matches are prefilled, and Alice/Bob already have messages), so the ring was verified by code only",
+    "Chat header compat pill shows '?%' until the report is generated on /match/:id. This behaviour predates the redesign"
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "not tested (frontend only)", "frontend": "~95% (all flows pass; only minor UI and accessibility issues)"},
+  "seed_data_creation": "Created and then deleted by id via pymongo: pet TEST_Biscuit (Qa917rgq), 3 demo Waffles pets (demo0a4911, demod5bdbc, demo7a0590), 3 demo matches (7bdaa07d4ce4, 166bbda1590e, 168a2d1a1789) with their 13 messages, and 8 swipes by the demo pets. Side effects on seed data that could not be reverted: sniff/treat counters on the seed pets swiped in demo (Tiger, Ziggy, Bubbles, Kalia, etc.) and analytics events. Alice viewed and downloaded her share card for match a64d780956c4 (read only).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Set sessionStorage sniffr_intro_seen=1 before visiting / to skip the intro. In demo mode (/?demo=1 then /swipe) the match comes on the 2nd swipe action (a pass counted as the 1st in one run), and super treat also matches. btn-open-share-card only shows for match owners; use Alice (localStorage sniffr_device=devalice0001 plus a fresh ticket from clerk_token.py) on match a64d780956c4. The browser tool rewrites screenshot paths, so use plain file names without f-string expressions. About 7 AI calls were used (bio, regen, 2 chat replies, 2 reports, flirt).",
+  "test_credentials": "From /app/memory/test_credentials.md: alice+clerk_test@example.com and admin+clerk_test@example.com via a clerk_token.py ticket; both worked"
+}

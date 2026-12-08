@@ -3,9 +3,10 @@ import { useNavigate } from "react-router-dom";
 import { ClerkProvider } from "@clerk/react";
 
 const appearance = {
+  elements: { formFieldInput: { border: "2px solid #F1E3D7", borderRadius: "20px", minHeight: "44px" }, formButtonPrimary: { minHeight: "44px", borderRadius: "999px" }, socialButtonsBlockButton: { minHeight: "44px", borderRadius: "999px" } },
   variables: {
     colorPrimary: "#FF8A73", colorPrimaryForeground: "#3B2A25", colorBackground: "#FFFFFF", colorForeground: "#3B2A25",
-    colorInput: "#FFFFFF", colorInputForeground: "#3B2A25", colorBorder: "#F1E3D7", fontFamily: "'Nunito', sans-serif", borderRadius: "20px",
+    colorInput: "#FFF8F0", colorInputForeground: "#3B2A25", colorBorder: "#F1E3D7", fontFamily: "'Nunito', sans-serif", borderRadius: "20px",
   },
 };
 

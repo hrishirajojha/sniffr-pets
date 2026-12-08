@@ -164,7 +164,7 @@ export default function Create() {
             ) : (
               <div className="space-y-3">
                 <div className="relative">
-                  <textarea data-testid="pet-bio-text-area" rows={3} maxLength={300} className="field resize-none font-bold !bg-[var(--butter)] !border-0 !rounded-[26px] !rounded-bl-[6px] text-[15px]" value={bio} onChange={(e) => setBio(e.target.value)} />
+                  <textarea data-testid="pet-bio-text-area" rows={4} maxLength={300} className="field resize-none font-bold !bg-[var(--butter)] !border-0 !rounded-[26px] !rounded-bl-[6px] text-[15px]" value={bio} onChange={(e) => setBio(e.target.value)} />
                   <button type="button" data-testid="btn-regenerate-bio" onClick={() => write(true)} disabled={!!ai}
                     className="absolute -bottom-4 right-3 btn btn-paper !min-h-[40px] !py-1.5 !px-3.5 text-[13px]">
                     <Paw size={15} className={ai === "bio" ? "spin" : ""} />regenerate
@@ -174,8 +174,8 @@ export default function Create() {
                   {prompts.map((p, i) => (
                     <div key={p.q}>
                       <div className="inline-block text-[11.5px] font-black bg-[var(--peach)] rounded-full px-2.5 py-0.5">{p.q}</div>
-                      <input data-testid={`prompt-answer-${i}`} maxLength={200} value={p.a} onChange={(e) => setPrompts(prompts.map((x, j) => j === i ? { ...x, a: e.target.value } : x))}
-                        className="w-full bg-transparent outline-none f-marker text-[20px] leading-[30px]" />
+                      <textarea data-testid={`prompt-answer-${i}`} rows={2} maxLength={200} value={p.a} onChange={(e) => setPrompts(prompts.map((x, j) => j === i ? { ...x, a: e.target.value } : x))}
+                        className="w-full bg-transparent outline-none resize-none f-marker text-[20px] leading-[26px] mt-1" />
                     </div>
                   ))}
                 </div>
