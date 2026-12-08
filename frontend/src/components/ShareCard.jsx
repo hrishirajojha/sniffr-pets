@@ -9,20 +9,20 @@ import { petLink } from "../lib/api";
 const Mark = () => (
   <div className="flex items-center gap-1 f-display text-[26px] lowercase">sniffr<Paw size={20} className="text-[var(--tomato)] -rotate-12" /></div>
 );
-const Credit = () => <div className="f-mono text-[10px] text-[var(--muted)]">made with emergent</div>;
+const Credit = () => <div className="f-mono text-[10px] text-[var(--muted)] whitespace-nowrap">made with emergent</div>;
 
 const Story = ({ me, pet, rep }) => (
   <div className="relative w-[360px] h-[640px] bg-[#FAF7F0] overflow-hidden flex flex-col items-center px-7 pt-8 pb-6 text-[#1B1A17]">
-    <Burst size={70} className="absolute -top-3 -right-4 text-[#D7F55B]" />
+    <Burst size={64} className="absolute top-[118px] -right-5 text-[#D7F55B]" />
     <Heart size={34} filled className="absolute left-6 top-[300px] text-[#E63B2E] -rotate-12" />
     <Paw size={30} className="absolute right-7 top-[280px] text-[#1F3FD6] rotate-12" />
     <div className="w-full flex items-center justify-between"><Mark /><span className="f-mono text-[10px]">compatibility report</span></div>
     <div className="mt-5 f-display text-[34px]">it's a <span className="f-serif font-normal text-[#E63B2E]">match</span></div>
-    <div className="relative h-[180px] w-full mt-3">
-      <div className="absolute left-3 top-0"><Sticker pet={me} size={160} rotate={-8} bounce={false} /></div>
-      <div className="absolute right-3 top-4"><Sticker pet={pet} size={160} rotate={8} bounce={false} /></div>
+    <div className="relative h-[170px] w-full mt-3">
+      <div className="absolute left-5 top-0"><Sticker pet={me} size={145} rotate={-8} bounce={false} /></div>
+      <div className="absolute right-5 top-3"><Sticker pet={pet} size={145} rotate={8} bounce={false} /></div>
     </div>
-    <div className="mt-3 font-extrabold text-[15px]">{me.name} × {pet.name}</div>
+    <div className="relative z-10 mt-4 font-extrabold text-[15px] whitespace-nowrap">{me.name} × {pet.name}</div>
     <div className="relative mt-1 f-display text-[128px] leading-none"><span className="hl">{rep.overall}%</span></div>
     <div className="mt-3 f-serif text-[22px] leading-tight text-center">{rep.verdict}</div>
     <Squiggle size={120} className="text-[#E63B2E] mt-2" />
@@ -30,7 +30,7 @@ const Story = ({ me, pet, rep }) => (
       <div className="f-mono text-[10px] font-bold text-[#E63B2E]">red flag</div>
       <div className="f-marker text-[16px] leading-snug">{rep.red_flag}</div>
     </div>
-    <div className="mt-auto w-full flex items-end justify-between"><span className="f-mono text-[10px]">{window.location.host}</span><Credit /></div>
+    <div className="mt-auto w-full flex items-end justify-between"><span className="f-mono text-[10px] whitespace-nowrap truncate max-w-[60%]">{window.location.host}</span><Credit /></div>
   </div>
 );
 
@@ -44,15 +44,15 @@ const Square = ({ me, pet, rep }) => (
         <div className="absolute left-[60px] top-[50px]"><Sticker pet={pet} size={115} rotate={8} bounce={false} /></div>
       </div>
       <div className="pl-2">
-        <div className="f-display text-[86px] leading-none"><span className="hl">{rep.overall}%</span></div>
-        <div className="font-extrabold text-[13px] mt-1">{me.name} × {pet.name}</div>
+        <div className="f-display text-[70px] leading-none"><span className="hl">{rep.overall}%</span></div>
+        <div className="font-extrabold text-[13px] mt-1 whitespace-nowrap">{me.name}{"\u00a0×\u00a0"}{pet.name}</div>
       </div>
     </div>
     <div className="mt-3 f-serif text-[20px] leading-tight">{rep.verdict}</div>
     <div className="mt-3 border-2 border-[#E63B2E] bg-white rounded-lg px-3 py-1.5 -rotate-1">
       <span className="f-mono text-[10px] font-bold text-[#E63B2E]">red flag · </span><span className="f-marker text-[14px]">{rep.red_flag}</span>
     </div>
-    <div className="mt-auto flex items-end justify-between"><span className="f-mono text-[10px]">{window.location.host}</span><Credit /></div>
+    <div className="mt-auto flex items-end justify-between"><span className="f-mono text-[10px] whitespace-nowrap truncate max-w-[60%]">{window.location.host}</span><Credit /></div>
   </div>
 );
 

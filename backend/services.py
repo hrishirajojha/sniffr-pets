@@ -76,9 +76,9 @@ def _get_retry(url, deadline):
             delay *= 2
 
 
-def remove_background(data_url: str, timeout_s: int = 90) -> str:
+def remove_background(data_url: str, timeout_s: int = 35) -> str:
     r = requests.post(f"{FAL_BASE}/proxy", headers=_fal_headers({"X-Fal-Target-Url": f"https://queue.fal.run/{BG_ENDPOINT}"}),
-                      json={"image_url": data_url, "output_format": "png"}, timeout=60)
+                      json={"image_url": data_url, "output_format": "png"}, timeout=20)
     if r.status_code == 402:
         raise RuntimeError("insufficient credits")
     r.raise_for_status()
@@ -110,7 +110,7 @@ def process_upload(raw: bytes) -> dict:
     result = {"original_path": orig, "photo_path": orig, "photo_type": "image/jpeg", "cutout": False}
     try:
         out_url = remove_background("data:image/jpeg;base64," + base64.b64encode(jpg).decode())
-        png = requests.get(out_url, timeout=60)
+        png = requests.get(out_url, timeout=15)
         png.raise_for_status()
         cut = Image.open(io.BytesIO(png.content)).convert("RGBA")
         bbox = cut.getbbox()

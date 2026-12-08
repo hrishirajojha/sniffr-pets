@@ -274,6 +274,17 @@ async def report(mid: str, device_id: str = ""):
         return data
     if not data["is_owner"]:
         raise HTTPException(403, "only the matcher can generate this report")
+    lock = await db.matches.update_one({"id": mid, "report": None, "generating": {"$ne": True}}, {"$set": {"generating": True}})
+    if lock.modified_count == 0:
+        for _ in range(45):
+            await asyncio.sleep(1)
+            m = await db.matches.find_one({"id": mid}, {"_id": 0, "report": 1, "generating": 1})
+            if m.get("report"):
+                data["match"]["report"] = m["report"]
+                return data
+            if not m.get("generating"):
+                break
+        raise HTTPException(503, "report still cooking. try again in a sec.")
     a, b = data["my_pet"], data["pet"]
     prompt = (f"write a funny compatibility report for two pets who just matched.\npet A (the swiper): {services.pet_desc(a)}\n"
               f"pet B: {services.pet_desc(b)}\nreference the species, traits and quirks specifically.\n"
@@ -292,8 +303,9 @@ async def report(mid: str, device_id: str = ""):
                "verdict": str(r.get("verdict", "")).lower()}
     except Exception as e:
         logger.error("report failed: %s", e)
+        await db.matches.update_one({"id": mid}, {"$set": {"generating": False}})
         raise HTTPException(502, "the ai got distracted by a squirrel. try again.")
-    await db.matches.update_one({"id": mid}, {"$set": {"report": rep}})
+    await db.matches.update_one({"id": mid}, {"$set": {"report": rep, "generating": False}})
     data["match"]["report"] = rep
     return data
 

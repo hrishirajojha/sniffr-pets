@@ -1,0 +1,55 @@
+{
+  "summary": "Ran the first end-to-end test of sniffr: backend pytest (17/17 pass) and Playwright at 390x844 plus a desktop check. Working: landing, deck, flip, drag and button swipes in all 3 directions with stamps, super treat always matching, match overlay, AI report with all fields, share card in 9:16 (1080x1920 PNG) and 1:1 (1200x1200 PNG), copy link, WhatsApp and X links, create flow (upload with real birefnet cutout, AI bio, regenerate, 3-trait cap, save to owner view), public page as a second device (counters go up, 'already voted' on a repeat vote, owner gets no swipe buttons), /matches, /top with 10 ranks, vibe-coded toast on the 3rd match only, footer on every screen and the phone frame on desktop. Main problems: the AI report is generated twice on first load, one browser upload hung once, a share-link display bug and share-card layout issues.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "POST /api/matches/{id}/report", "issue": "Not idempotent when two calls arrive at once. Both calls see report=None, both call Claude, and the last one overwrites the DB. Seen live: the UI showed 78% (verdict 'a golden puppy and a mystery...'), then the DB held 83% ('unclear species, clear chemistry...'). Backend logs show two LiteLLM calls at 10:29:42 and 10:29:43. Cause: React.StrictMode in index.js runs the Report.jsx useEffect twice, and the backend has no guard. This costs double LLM credits and the score changes after reload.", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "POST /api/upload", "issue": "Slow and once flaky. A direct curl took 48.5s and a browser upload took 15s. In one browser run the upload never finished and never showed in the backend logs within 2+ minutes, so the save button stayed disabled ('still cutting the sticker…'). Likely a proxy/ingress timeout on the long synchronous request (birefnet poll timeout is 90s). Consider returning the original crop at once and running the cutout as a background job that the client polls, or a shorter bg-removal timeout (~35s) that falls back to the crop."},
+      {"endpoint": "POST /api/pets", "issue": "There is no delete endpoint for pets, so test or abuse pets can only be removed by hand in the DB."},
+      {"endpoint": "GET /api/matches/{id}", "issue": "Anyone with a match id can read it (device_id is only used for is_owner). Acceptable for sharing, just noting it."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "PetPage OwnerView share link", "issue": "pet-share-link shows the URL in lowercase because of CSS text-transform (f-mono). Pet ids are case-sensitive (e.g. /pet/YDTOzxaj vs /pet/ydtozxaj). A user who copies the visible text gets a 404 ('this pet ran off'). The copy button itself copies the correct link.", "selector": "[data-testid='pet-share-link']", "priority": "MEDIUM"},
+      {"component": "Swipe deck (dev only)", "issue": "Under StrictMode, takeDeck() runs twice on a direct /swipe load and returns 2 differently shuffled decks. The top card swaps after the first render (Milo then Pepper) and its sticker flashes blank while the new image loads.", "selector": "[data-testid='active-swipe-card']", "priority": "LOW"}
+    ],
+    "integration_issues": [
+      {"flow": "Report page first load", "issue": "POST /report is fired twice (see backend critical issue). Add a useRef in-flight guard in Report.jsx and an atomic guard on the backend.", "affected_selectors": ["[data-testid='report-score-percentage']"]}
+    ],
+    "design_issues": [
+      {"screen": "Share card 9:16 (Story)", "issues": ["The two 160px stickers cover the 'me × pet' name line under them (only '...y gu...' is visible)", "The 'compatibility report' label in the top-right is clipped and overlapped by the lime burst", "The host text in the footer wraps onto 2 lines"]},
+      {"screen": "Share card 1:1 (Square)", "issues": ["The '83%' highlight runs past the right edge of the card and is clipped", "'mystery guest × Noodle' renders as 'mysteryguest× Noodle' (spaces collapse at that font size)", "The host text in the footer wraps onto 2 lines"]},
+      {"screen": "Report page", "issues": ["The hand-drawn circle around the score crosses the 'overall compatibility' label"]},
+      {"screen": "Match overlay vs report", "issues": ["A guest match is labelled 'you × Momo' on the overlay but 'mystery guest × Noodle' on the report and share card. The guest label should be the same everywhere."]},
+      {"screen": "Public pet page 390x844", "issues": ["The swipe buttons sit under the bottom nav in the first view, so the user has to scroll to reach them"]},
+      {"screen": "Vibe-coded toast", "issues": ["It shows at top-center above the match overlay and is partly cut off at the top of the viewport because of its rotation and offset"]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_sniffr_api.py", "/app/test_reports/pytest/pytest_results.xml"],
+  "action_items": [
+    "Make POST /api/matches/{id}/report idempotent. Use an atomic claim (e.g. find_one_and_update with {id, report: null, generating: {$ne: true}} -> set generating) or a per-match asyncio.Lock, and save only if report is still null. Also add a useRef guard in Report.jsx so the POST is not sent twice under StrictMode.",
+    "Make upload resilient to long bg-removal: return quickly with the fallback crop and finish the cutout asynchronously, or lower the bg-removal timeout so the request stays under the proxy timeout.",
+    "Remove text-transform lowercase from [data-testid=pet-share-link] (or add normal-case).",
+    "Fix the share card layouts: in 9:16 move the name line below the stickers or shrink them; in 1:1 shrink the percentage so it fits; shorten or hide the footer host.",
+    "Use the same guest label ('you' vs 'mystery guest') on the match overlay, report and share card.",
+    "Optional: dedupe the takeDeck double call under StrictMode."
+  ],
+  "critical_code_review_comments": [
+    "server.py report(): there is a race between checking data['match'].get('report') and update_one, with no lock or conditional update.",
+    "Report.jsx load() runs inside useEffect with no abort or in-flight guard, so StrictMode doubles the LLM call.",
+    "services.process_upload runs synchronously for up to 90s+60s in one HTTP request. This is risky behind the ingress.",
+    "EmergentToast checks count === 3 exactly. If match_count ever skips 3 (concurrent swipes), the toast never shows. Use >= 3 together with the localStorage flag.",
+    "Swipe.jsx onDone reads the stale deck.length from its closure; it works but is fragile.",
+    "Pet ids from token_urlsafe are case-sensitive, so combining them with CSS lowercase shows the wrong link."
+  ],
+  "updated_files": ["/app/backend/tests/test_sniffr_api.py"],
+  "success_rate": {"backend": "100% (17/17 pytest). The report race is a concurrency bug these tests do not cover.", "frontend": "~88% (all requested flows work; 1 flaky upload hang, report double generation, share link and layout issues)"},
+  "seed_data_creation": "Created 2 test pets (TEST_Biscuit 2rL9y26O, TEST_Pudding YDTOzxaj). Both were deleted by id afterwards, along with their swipes and matches. Swipes and matches made by test device ids (TESTdev*, plus browser devices c2710908259d4446bdae58494bd128d2 and 637fbfa3e3ae4928ac8d193ab66a9421) against seed pets remain. They increased the seed pets' sniffs, super_treats and matches counters and the weekly leaderboard counts (unavoidable side effect of testing swipes).",
+  "test_credentials": "None needed (no auth). /app/memory/test_credentials.md is empty, which is expected.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run with: cd /app/backend && REACT_APP_BACKEND_URL=<url> pytest tests/test_sniffr_api.py. The full-flow test uses /tmp/dog.jpg (download from the unsplash URL in the brief) and makes 1 upload, 1 ai/profile and 1 report call. Creating or editing files under /app/backend/tests triggers a backend hot reload (WatchFiles). LLM calls made so far: about 4 profile and 4 report generations. To verify the report fix, open /match/:id for a new treat match and check that backend.err.log shows only 1 LiteLLM call and that the score stays the same after reload.",
+  "rca of the issue": "Report changes after reload: index.js wraps App in React.StrictMode, so Report.jsx's mount effect runs twice in development. Two GETs are followed by two concurrent POST /report calls. The backend's check-then-write is not atomic, so both call Claude and the later response overwrites the earlier one in Mongo, while the UI shows whichever response arrived first. Reproduce: super-treat a card, open the report, note the score, reload; the score differs. Fix: an atomic claim on the backend plus a useRef guard on the frontend."
+}

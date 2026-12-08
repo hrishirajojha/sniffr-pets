@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import Frame from "../components/Frame";
@@ -41,8 +41,11 @@ export default function Report() {
   const [data, setData] = useState(null);
   const [err, setErr] = useState(null);
   const [share, setShare] = useState(false);
+  const inflight = useRef(false);
 
   const load = async () => {
+    if (inflight.current) return;
+    inflight.current = true;
     setErr(null);
     try {
       let { data: d } = await http.get(`/matches/${id}`, { params: { device_id: deviceId() } });
@@ -50,6 +53,7 @@ export default function Report() {
       if (!d.match.report) ({ data: d } = await http.post(`/matches/${id}/report`, null, { params: { device_id: deviceId() } }));
       setData(d);
     } catch (e) { setErr(errMsg(e)); }
+    inflight.current = false;
   };
   useEffect(() => { load(); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -78,7 +82,7 @@ export default function Report() {
             <Circle size={260} className="absolute -top-4 text-[var(--tomato)]" />
             <div data-testid="report-score-percentage" className="relative f-display text-[120px] leading-none">{rep.overall}<span className="text-[60px]">%</span></div>
           </div>
-          <div className="f-mono text-[11px] text-center text-[var(--muted)]">overall compatibility</div>
+          <div className="f-mono text-[11px] text-center text-[var(--muted)] mt-4">overall compatibility</div>
 
           <div className="card-paper p-4 mt-6 space-y-3">{BARS.map(([k, l, c], i) => <HandBar key={k} label={l} value={rep.bars[k]} color={c} i={i} />)}</div>
 
