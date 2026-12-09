@@ -136,11 +136,20 @@ const SHORT = { "United Kingdom": "UK", "United States of America": "USA", "Unit
 const FitTitle = ({ text, ratio }) => {
   const el = useRef(null);
   const [size, setSize] = useState(24);
-  useLayoutEffect(() => { setSize(24); }, [text, ratio]);
+  const [pass, setPass] = useState(0);
+  useLayoutEffect(() => { setSize(24); }, [text, ratio, pass]);
+  // re-fit once the font has loaded and whenever the box width settles
+  useEffect(() => {
+    let w = 0;
+    document.fonts.ready.then(() => setPass((p) => p + 1));
+    const ro = new ResizeObserver(([e]) => { if (Math.abs(e.contentRect.width - w) > 1) { w = e.contentRect.width; setPass((p) => p + 1); } });
+    ro.observe(el.current);
+    return () => ro.disconnect();
+  }, []);
   useLayoutEffect(() => {
     const e = el.current;
     if (e && e.scrollHeight > Math.ceil(size * 1.25 * 2) + 1 && size > 24 * 0.7) setSize((x) => Math.max(24 * 0.7, x - 1));
-  }, [size, text, ratio]);
+  }, [size, text, ratio, pass]);
   return <p ref={el} data-testid="country-share-title" className="f-display leading-[1.25] mt-2 shrink-0 line-clamp-2" style={{ fontSize: size }}>{text}</p>;
 };
 
@@ -150,7 +159,10 @@ const ShareCountry = ({ row, snap, onClose }) => {
   const name = row.name;
   const short = SHORT[name] || name;
   const dl = async () => {
-    try { const url = await toPng(node.current, { pixelRatio: 2, cacheBust: true, skipFonts: true }); const a = document.createElement("a"); a.href = url; a.download = `sniffr-${row.cc}-${ratio}.png`; a.click(); ev("card_downloaded", "country"); }
+    try {
+      await document.fonts.ready; // never capture in a fallback font
+      let url;
+      try { url = await toPng(node.current, { pixelRatio: 2, cacheBust: true }); } catch { url = await toPng(node.current, { pixelRatio: 2, cacheBust: true, skipFonts: true }); } const a = document.createElement("a"); a.href = url; a.download = `sniffr-${row.cc}-${ratio}.png`; a.click(); ev("card_downloaded", "country"); }
     catch { toast.error("couldn't make the image. try again."); }
   };
   return (

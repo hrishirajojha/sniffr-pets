@@ -1,8 +1,4 @@
 @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&family=Gaegu:wght@700&display=swap');
-@font-face { font-family: 'Gluten'; src: url('./assets/fonts/Gluten-700.woff2') format('woff2'); font-weight: 700; font-display: swap; }
-@font-face { font-family: 'Gluten'; src: url('./assets/fonts/Gluten-800.woff2') format('woff2'); font-weight: 800; font-display: swap; }
-@font-face { font-family: 'Sniffr Display'; src: url('./assets/fonts/SniffrDisplay-Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
-@font-face { font-family: 'Sniffr Display'; src: url('./assets/fonts/SniffrDisplay-ExtraBold.woff2') format('woff2'); font-weight: 800; font-display: swap; }
 
 @tailwind base;
 @tailwind components;
@@ -39,9 +35,9 @@ body {
 }
 ::selection { background: var(--butter); color: var(--ink); }
 
-.f-display { font-family: 'Gluten', 'Fredoka', sans-serif; font-weight: 700; letter-spacing: -0.01em; line-height: 1.02; }
+.f-display { font-family: 'Gluten', 'Nunito', sans-serif; font-weight: 700; letter-spacing: -0.01em; line-height: 1.02; }
 /* Sniffr Display (paw-counter e) only at display sizes >= 28px; smaller text keeps plain Gluten */
-.f-hero { font-family: 'Sniffr Display', 'Gluten', 'Fredoka', sans-serif; }
+.f-hero { font-family: 'Sniffr Display', 'Gluten', 'Nunito', sans-serif; font-weight: 800; }
 .f-serif { font-family: 'Fredoka', sans-serif; font-weight: 600; font-style: normal; letter-spacing: -0.02em; }
 .f-mono { font-family: 'Nunito', sans-serif; font-weight: 800; letter-spacing: .01em; }
 .f-marker, .f-stamp { font-family: 'Gaegu', cursive; font-weight: 700; }

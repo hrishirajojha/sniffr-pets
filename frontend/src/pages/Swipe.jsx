@@ -264,7 +264,7 @@ export default function Swipe() {
             <button data-testid="btn-view-map" aria-pressed={view === "map"} onClick={() => setView("map")} disabled={!area} title={area ? undefined : "set your location to see the map"} aria-label="map view" className={`min-h-[38px] px-2.5 sm:px-3 rounded-full inline-flex items-center gap-1 text-[13px] font-extrabold transition-colors disabled:opacity-40 ${view === "map" ? "bg-[var(--tomato)] text-[#2A1F1C]" : "text-[var(--muted)]"}`}><MapIcon size={15} /><span className="hidden sm:inline">map</span></button>
           </div>
         </div>
-        <div data-testid="deck-filter-row" className="flex items-center gap-2 px-4 mt-1.5 overflow-x-auto hide-scroll">
+        <div data-testid="deck-filter-row" className="shrink-0 flex items-center gap-2 px-4 mt-1.5 overflow-x-auto hide-scroll">
           <button data-testid="filter-pill-radius" onClick={() => setFilters(true)} className="pill min-h-[40px] text-[12.5px] shrink-0 pill-on">{(RADII.find(([v]) => v === filt.radius) || RADII[4])[1]}</button>
           <button data-testid="filter-pill-species" onClick={() => setFilters(true)} className={`pill min-h-[40px] text-[12.5px] shrink-0 ${filt.species ? "pill-on" : ""}`}>{filt.species ? `${filt.species}s` : "all pets"}</button>
           <button data-testid="filter-pill-looking" onClick={() => setFilters(true)} className={`pill min-h-[40px] text-[12.5px] shrink-0 ${filt.looking ? "pill-on" : ""}`}>looking for: {filt.looking || "any"}</button>

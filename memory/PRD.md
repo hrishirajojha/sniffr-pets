@@ -102,3 +102,11 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 - Chat header <640: icon-only back, 36px sticker, name wraps to 2 lines
 - Report share page: card scale fits viewport height on desktop (buttons above footer)
 - iter6 date-card test cleans its demo match/swipes in finally
+
+## Phase 3: Sniffr Display font (Dec 2026)
+- Built from Gluten 700/800 (fontTools, /app/design/fonts/build.py): paw-counter e (pad + 4 toes), metrics/kerning identical (compare.py)
+- WOFF2 subset ~18KB each in /app/frontend/public/fonts (+ OFL.txt, FONTLOG.txt); @font-face + preload (800) in public/index.html
+- .f-display = Gluten→Nunito; .f-hero (>=28px headings, weight 800) = Sniffr Display→Gluten→Nunito
+- Hidden /font-test (noindex): big e on checkerboard, size ramp, specimens 32/64/128/200 light/dark/doodle, overlay compare, metrics table
+- Share captures await document.fonts.ready; country share PNG embeds fonts (fallback skipFonts); FitTitle refits after fonts load / resize
+- Open: PetCard trait chips clipped at 390 with long names; some text-3xl f-display headings lack f-hero; .f-serif accents still Fredoka; OG images server-rendered with bundled Bricolage

@@ -1,0 +1,51 @@
+{
+  "summary": "Frontend-only test of the Phase 3 font (Gluten + Sniffr Display), run on the preview URL at 390x844 and 1440x900 in light and dark. A DOM audit script (/app/tests/font_audit.js) checked the font rule and looked for overflow and clipping on: intro, landing, /swipe deck, the filter sheets, demo match, chat, report and share card, /world (title, leaderboard, country panel, share window), /pet/<id> (long names), /create, the /inbox sign-in gate and /font-test. Passing: /font-test renders with meta robots 'noindex, nofollow' and is linked from nowhere. document.fonts has Gluten 700/800 and Sniffr Display 700/800 all 'loaded'. The metrics table shows 'identical' for 700 (603.00px) and 800 (621.00px). The big-e tiles show the checkerboard through the paw counter (visual). In the size ramp, 16/20/24 compute to Gluten and 28-120 to 'Sniffr Display'. /fonts/OFL.txt and /fonts/FONTLOG.txt return 200 text/plain. The report share card PNG download uses Gluten. Regression checks pass: swipe pass/sniff, demo match, chat with AI reply, species filter (cats), map view after GPS, and world rating at 390 and 1440 (POST /api/world/rate, next pet loads). Failing: (1) the country share PNG download renders in a system sans font, not Gluten; (2) at 390 the 9:16 country share title does not shrink, so it is cut off with an ellipsis; (3) in demo mode at 1440x900 the deck filter pill row collapses to 13px and the pills are clipped; (4) some headings of 28px or more are missing f-hero; (5) on 390 pet cards the trait chips are clipped at the card bottom.",
+  "backend_issues": {"critical": [], "minor": [
+    {"endpoint": "POST /api/events", "issue": "One 422 seen during a /world share-modal visit at 390. Some event payload fails validation. Non-blocking analytics. Not investigated further."}
+  ]},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "World.jsx CountryShare download (line ~153)", "issue": "The country share PNG ('download' in the /world?share=XX modal) renders all text in a system sans font, not Gluten. Cause: toPng(node, {..., skipFonts: true}) means html-to-image embeds no @font-face. Seen in sniffr-GB-916.png and sniffr-US-916.png. ShareCard.jsx does this correctly: it tries without skipFonts and only falls back to skipFonts:true on error.", "selector": "[data-testid=btn-country-share-download]", "priority": "HIGH"},
+      {"component": "World.jsx FitTitle (9:16 country share title)", "issue": "At 390x844 the title stays at 24px with scrollHeight 73 (3 lines) against a 49px clamp. It shows cut off with an ellipsis, e.g. 'UK has the / cutest pets on…'. This happens for GB, DE, IN, ID and FR on every fresh open. Switching to 1:1 and back to 9:16 makes it fit at 23px on 2 lines. At 1440 it shrinks correctly to 22px. So the fit loop only re-measures when [size, text, ratio] change and misses the first layout (font swap or width settling). Fix: re-run the fit after document.fonts.ready and use a ResizeObserver on the element. Or restart from 24 inside the same effect when the measured box changes.", "selector": "[data-testid=country-share-title]", "priority": "HIGH"},
+      {"component": "Swipe.jsx deck-filter-row (desktop, demo mode)", "issue": "With /?demo=1 at 1440x900 the filter pill container 'flex items-center gap-2 px-4 mt-1.5 overflow-x-auto hide-scroll' is squeezed to 13px tall. The 40px pills are clipped into thin strips ('my whole city', 'all pets', 'looking for: any'). The extra demo-mode-pill row makes the column overflow and the row shrinks. Add shrink-0 to that row. Without demo mode the height is a normal 40px.", "selector": "[data-testid=deck-filter-row]", "priority": "MEDIUM"},
+      {"component": "PetCard at 390 (/pet/seed13, seed03, seed25; same card in the deck)", "issue": "The second row of trait chips is clipped by the card bottom (div.absolute.inset-0.card-paper with overflow hidden): 'judges you silently', 'loves car rides', 'emotionally attached to one toy'. 'Professor Wiggles, 5' wraps to 2 lines at 30px with the age ', 5' alone on line 2, which pushes the content down. Keep the age with the name (whitespace-nowrap on ', age'), or shrink long names / allow 1 chip row.", "selector": "[data-testid=card-pet-name]", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Font rule (f-display at 28px or more without f-hero, so it computes to plain Gluten)", "issues": [
+        "Leaderboard.jsx:13 h2 'most sniffed' text-3xl (30px), on /pet/<id>",
+        "Inbox.jsx:87 h2 'no matches yet' text-3xl (30px), seen in the desktop sidebar",
+        "Swipe.jsx:284 'you sniffed everyone' text-3xl (30px)",
+        "PetPage.jsx:102 vote result 'sniff sent!' / 'you already voted' text-3xl (30px)",
+        "HeartScore '78%' span: 62px on the report and 46px on the share card (no 'e', so no visual effect)",
+        "Wordmark logo 'sniffr' 28-38px (no 'e', so harmless; you could exempt it on purpose)"
+      ]},
+      {"screen": "Accent spans", "issues": ["The .f-serif accent spans inside display headings still compute to Fredoka (e.g. 'unlocks' 34px in the sign-in gate heading, 'sniffed' in 'most sniffed', 'yet' in 'no matches yet'). Each heading mixes Gluten and Fredoka. Check this is intended, since the brief says display text moved from Fredoka to Gluten app-wide."]},
+      {"screen": "Landing header 390", "issues": ["The header is crowded: 'how it works' and 'start swiping' each wrap to 2 lines next to the logo and theme toggle."]},
+      {"screen": "Chat header 390", "issues": ["The subtitle 'demo pet · replies by AI' wraps with 'AI' alone on line 2, next to the ?% pill."]},
+      {"screen": "/font-test", "issues": ["The 72px and 120px ramp rows use truncate (overflow hidden) with line-height 1.02, so descenders (p, y, g) are clipped. Test page only."]}
+    ]
+  },
+  "test_report_links": ["/app/tests/font_audit.js", "/app/tests/font_pages.py", "/app/tests/font_demo.py", "/app/tests/font_world.py", "/app/tests/font_misc.py"],
+  "action_items": [
+    "World.jsx: remove skipFonts:true from the country-share toPng (copy ShareCard.jsx: try with fonts, fall back to skipFonts only on error) so the PNG uses Gluten",
+    "World.jsx FitTitle: re-run the fit after fonts load and on resize; at 390 the 9:16 title is cut to 3 clamped lines with an ellipsis for every country",
+    "Swipe.jsx: add shrink-0 to the deck-filter-row container (pills clipped to 13px in demo mode at 1440x900)",
+    "PetCard: stop the trait chips being clipped at 390 when the name is long or there are 2 chip rows; keep ', age' on the same line as the name",
+    "Add f-hero to the text-3xl f-display headings: Leaderboard 'most sniffed', Inbox 'no matches yet', Swipe 'you sniffed everyone', PetPage vote result. Optionally add it to the HeartScore % too",
+    "Decide whether the .f-serif (Fredoka) accent words in display headings should move to Gluten"
+  ],
+  "critical_code_review_comments": [
+    "World.jsx FitTitle depends only on [size, text, ratio]. It has no font-load or ResizeObserver trigger, so the first measurement can be stale.",
+    "World.jsx country share uses skipFonts:true unconditionally. ShareCard.jsx already has the right try/fallback; reuse one helper for both (DRY).",
+    "The f-hero rule is enforced by hand per element. Many text-3xl f-display headings are missed. A utility (e.g. a .f-display-lg class bundling size and family) or a lint check would stop regressions.",
+    "index.css still loads Fredoka from Google Fonts only for .f-serif, which adds an extra font network fetch."
+  ],
+  "updated_files": ["/app/tests/font_audit.js", "/app/tests/font_pages.py", "/app/tests/font_demo.py", "/app/tests/font_world.py", "/app/tests/font_misc.py"],
+  "success_rate": {"backend": "N/A (frontend only)", "frontend": "about 78% (font-test, fonts loaded, metrics, ramp, OFL/FONTLOG, report share PNG and regressions pass; country share PNG font, 390 share title, demo filter row, pet card chip clipping and some f-hero rule misses fail)"},
+  "seed_data_creation": "None. Demo matches were created via /?demo=1 (normal demo flow) and a few world ratings were cast (GB, US, IN, DE). No seed or user data was modified.",
+  "test_credentials": "Not needed. Guest and demo flows only.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "The audit JS is /app/tests/font_audit.js. Run it with page.evaluate(open(...).read()). It returns rule violations (f-display at 28px or more but not Sniffr Display, or under 28px but not Gluten) and overflow, clip, offscreen and V-CLIPPED (vertical clip by an overflow-hidden ancestor) lists. Ignore the sr-only 'flip card' button and the Wordmark logo. Helper scripts are font_pages.py, font_demo.py and font_world.py: load them with exec(src, g) and await g['fn'](page,...). Screenshots taken inside exec'd functions land in /app/.screenshots/ and can be viewed with view_bulk; downloads were saved to /tmp. The map button is disabled until a location is set: grant geolocation and click 'use my location'. Verify the country share title with fresh opens of /world?share=GB at 390 (fs should be under 24px and scrollHeight about 47 or less). Open the PNG downloaded via [data-testid=btn-country-share-download] and check it uses Gluten."
+}

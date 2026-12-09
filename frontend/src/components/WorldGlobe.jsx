@@ -214,7 +214,7 @@ export const SnapGlobe = ({ features, cc, onSnap }) => {
     const go = () => {
       const c = centroid(f);
       ref.current?.pointOfView({ ...c, altitude: 1.7 }, 0);
-      t = setTimeout(() => { try { onSnap(ref.current.renderer().domElement.toDataURL("image/png")); } catch { onSnap(null); } }, 1200);
+      t = setTimeout(async () => { await document.fonts.ready; try { onSnap(ref.current.renderer().domElement.toDataURL("image/png")); } catch { onSnap(null); } }, 1200);
       untrack = trackGlobe(ref.current);
       inst = ref.current;
     };

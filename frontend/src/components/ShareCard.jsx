@@ -81,6 +81,7 @@ export const ShareCard = ({ mid, me, pet, rep, onClose }) => {
     setBusy(true);
     try {
       let url;
+      await document.fonts.ready; // never capture in a fallback font
       try { url = await toPng(node.current, { pixelRatio: 3, cacheBust: true }); }
       catch { url = await toPng(node.current, { pixelRatio: 3, cacheBust: true, skipFonts: true }); }
       const a = document.createElement("a");

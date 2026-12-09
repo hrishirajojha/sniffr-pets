@@ -13,3 +13,8 @@ Changes (Dec 2026):
 Build scripts: /app/design/fonts (fontTools).
 
 Usage in sniffr: Sniffr Display for display text >= 28px; plain Gluten (same instances, unmodified) below 28px.
+
+Dec 2026 (web build): subset to Basic Latin + é è ê ë + common punctuation (pyftsubset, all layout features kept),
+WOFF2 ~18 KB per file. Verified with /app/design/fonts/compare.py: only e/é/è/ê/ë outlines differ from Gluten;
+advance widths and GPOS/GSUB/GDEF/hhea/OS-2 tables are byte-identical.
+Fallback chain in CSS: Sniffr Display -> Gluten -> Nunito -> sans-serif. Sniffr Display 800 is preloaded.

@@ -2,6 +2,45 @@ import { useEffect, useState } from "react";
 import Frame from "../components/Frame";
 
 const SIZES = [16, 20, 24, 28, 36, 48, 72, 120];
+const SPEC_SIZES = [32, 64, 128, 200];
+const PHRASES = ["every pet deserves a sniff", "cheese", "the eel"];
+const PANELS = [
+  { id: "light", label: "light", style: { background: "#FFF6EA", color: "#2A1F1C" } },
+  { id: "dark", label: "dark", style: { background: "#16223F", color: "#FFF3E4" } },
+  { id: "doodle", label: "on the doodle background", style: { background: "transparent", color: "var(--ink)" } },
+];
+
+// each phrase at 32/64/128/200 on light, dark and the live doodle scene
+const Specimens = () => (
+  <section className="mt-8" aria-label="specimens">
+    <h2 className="text-base md:text-lg font-black">specimens · Sniffr Display 800</h2>
+    {SPEC_SIZES.map((sz) => (
+      <div key={sz} data-testid={`font-test-specimen-${sz}`} className="mt-4 grid gap-3" style={{ gridTemplateColumns: sz >= 128 ? "1fr" : "repeat(auto-fit, minmax(320px, 1fr))" }}>
+        {PANELS.map((p) => (
+          <div key={p.id} data-testid={`font-test-specimen-${sz}-${p.id}`} className={`rounded-[24px] p-4 overflow-hidden ${p.id === "doodle" ? "border-[2px] border-dashed border-[var(--edge)]" : "shadow-soft"}`} style={p.style}>
+            <p className="text-[11px] font-black opacity-70">{sz}px · {p.label}</p>
+            {PHRASES.map((t) => <p key={t} className="f-hero leading-[1.05] break-words" style={{ fontSize: sz }}>{t}</p>)}
+          </div>
+        ))}
+      </div>
+    ))}
+  </section>
+);
+
+// headlines in both fonts: every letter except e must match, so widths are identical
+const HEADLINES = ["Sniffr Display font test", "who's the goodest boy", "explore the world", "it's a match!", "pets of Germany"];
+const Compare = () => (
+  <section className="mt-8" aria-label="compare">
+    <h2 className="text-base md:text-lg font-black">only the e changes</h2>
+    {HEADLINES.map((h) => (
+      <div key={h} className="mt-2 relative" data-testid="font-test-compare-row">
+        <p style={{ fontFamily: "Gluten", fontWeight: 800, fontSize: 48 }} className="leading-none text-[#4CA3E0]">{h}</p>
+        <p style={{ fontFamily: "'Sniffr Display'", fontWeight: 800, fontSize: 48 }} className="leading-none absolute inset-0 text-[var(--ink)] mix-blend-multiply opacity-80">{h}</p>
+      </div>
+    ))}
+    <p className="text-[12px] font-bold text-[var(--muted)] mt-2">blue = plain Gluten underneath; only the e counters differ.</p>
+  </section>
+);
 const CHECKER = { backgroundImage: "repeating-conic-gradient(var(--tomato) 0 25%, var(--lime, #C9F27B) 0 50%)", backgroundSize: "28px 28px" };
 
 // width of a string in a font, used to prove the paw e keeps Gluten's metrics
@@ -12,7 +51,8 @@ const Metrics = () => {
   useEffect(() => {
     document.fonts.ready.then(async () => {
       await Promise.all(["700 100px 'Gluten'", "800 100px 'Gluten'", "700 100px 'Sniffr Display'", "800 100px 'Sniffr Display'"].map((f) => document.fonts.load(f, "e")));
-      setRows([700, 800].map((w) => ({ w, g: measure(`${w} 100px 'Gluten'`, "eee sniffed"), s: measure(`${w} 100px 'Sniffr Display'`, "eee sniffed") })));
+      const text = HEADLINES.join(" ") + " eee sniffed";
+      setRows([700, 800].map((w) => ({ w, g: measure(`${w} 100px 'Gluten'`, text), s: measure(`${w} 100px 'Sniffr Display'`, text) })));
     });
   }, []);
   if (!rows) return null;
@@ -68,6 +108,9 @@ export default function FontTest() {
             </div>
           ))}
         </section>
+
+        <Specimens />
+        <Compare />
 
         <section className="mt-8" aria-label="metrics">
           <h2 className="text-base md:text-lg font-black">metrics check</h2>
