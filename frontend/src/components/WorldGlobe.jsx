@@ -77,8 +77,8 @@ const useRenderBudget = (globeRef, box, ready) => {
       if (document.hidden) { g.pauseAnimation(); return; }
       if (down || now < activity.until) { g.resumeAnimation(); return; }
       g.pauseAnimation();
-      // slow GPUs: if one frame costs >50ms, idle-spin at ~5fps so taps never queue behind renders
-      const gap = c.autoRotate ? (cost > 50 ? 200 : 33) : 500;
+      // slow GPUs: idle frames take at most ~20% of the time, so taps never queue behind renders
+      const gap = c.autoRotate ? Math.max(33, cost * 4) : Math.max(500, cost * 4);
       if (now - last >= gap) { last = now; const t0 = performance.now(); g.resumeAnimation(); g.pauseAnimation(); cost = cost * 0.7 + (performance.now() - t0) * 0.3; }
     };
     raf = requestAnimationFrame(loop);
@@ -142,7 +142,7 @@ export const WorldGlobe = ({ stats, onPick, selected, globeRef, width, height })
     return () => { el.removeEventListener("pointerdown", stop); el.removeEventListener("wheel", stop); };
   }, [geo.length]); // eslint-disable-line react-hooks/exhaustive-deps
   useRenderBudget(globeRef, box, ready);
-  useEffect(() => { bump(600); });
+  useEffect(() => { bump(600); }, [hover, kbd, selected]);
   useEffect(() => { bump(1500); }, [pins]);
   const pickRef = useRef(onPick);
   pickRef.current = onPick;
@@ -184,6 +184,12 @@ export const WorldGlobe = ({ stats, onPick, selected, globeRef, width, height })
 // off-screen globe used only for the share card: centred on the country, country in coral
 export const SnapGlobe = ({ features, cc, onSnap }) => {
   const ref = useRef(null);
+  const [mounted, setMounted] = useState(false);
+  // mount the hidden globe only after the share sheet has painted
+  useEffect(() => {
+    const t = setTimeout(() => (window.requestIdleCallback ? window.requestIdleCallback(() => setMounted(true), { timeout: 600 }) : setMounted(true)), 120);
+    return () => clearTimeout(t);
+  }, []);
   const material = useMemo(lightOcean, []);
   const f = features.find((x) => ccOf(x) === cc);
   useEffect(() => {
@@ -194,17 +200,18 @@ export const SnapGlobe = ({ features, cc, onSnap }) => {
       ref.current?.pointOfView({ ...c, altitude: 1.7 }, 0);
       t = setTimeout(() => { try { onSnap(ref.current.renderer().domElement.toDataURL("image/png")); } catch { onSnap(null); } }, 1200);
     };
+    if (!mounted) return undefined;
     const wait = setInterval(() => { if (ref.current) { clearInterval(wait); go(); } }, 50);
     return () => { clearInterval(wait); clearTimeout(t); };
-  }, [cc]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [cc, mounted]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div aria-hidden="true" data-testid="share-globe-offscreen" style={{ position: "fixed", left: -10000, top: 0, width: 480, height: 480, pointerEvents: "none" }}>
-      <Globe ref={ref} width={480} height={480} backgroundColor="rgba(0,0,0,0)" globeMaterial={material} showAtmosphere atmosphereColor="#FFD3C2" atmosphereAltitude={0.16}
+      {mounted && <Globe ref={ref} width={480} height={480} backgroundColor="rgba(0,0,0,0)" globeMaterial={material} showAtmosphere atmosphereColor="#FFD3C2" atmosphereAltitude={0.16}
         rendererConfig={{ preserveDrawingBuffer: true, antialias: true }}
         polygonsData={features} polygonsTransitionDuration={0}
         polygonAltitude={(x) => (ccOf(x) === cc ? 0.04 : 0.008)}
         polygonCapColor={(x) => (ccOf(x) === cc ? "#FF8A73" : "#FFF3E4")}
-        polygonSideColor={() => "rgba(232,111,88,.25)"} polygonStrokeColor={() => "#E9C9B4"} />
+        polygonSideColor={() => "rgba(232,111,88,.25)"} polygonStrokeColor={() => "#E9C9B4"} />}
     </div>
   );
 };

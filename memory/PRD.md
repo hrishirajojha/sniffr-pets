@@ -79,3 +79,12 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 - AreaName pill truncates; tap shows full name popover (2 lines) when truncated
 - /world title moved out of globe box (24px gap)
 - Tests: upload tests in-process mocked (tests/test_upload_mocked.py); suite 96/96 x3
+
+## Final polish (Dec 2026)
+- Tablet drawer header carries theme toggle (body[data-drawer-open] hides fixed one); AreaName bubble closes on outside/Esc
+- /world theme switch: one ShaderMaterial + atmosphere uniform updates, no rebuild
+- Test run ids (SNIFFR_TEST_RUN) + remove_ratings/recompute_pets; world.recompute_ratings from seed_base + ratings at startup
+- Deterministic pet_of_week + leaderboard ties (raw avg, ratings, cc); averages 1 decimal (fmt1)
+- Share snapshot prerendered on panel open; PawTrail "framing the globe…"; SnapGlobe mounts after paint
+- Unmount cleanup: globe wheel/flight, intro exit timer, panel timers; adaptive idle render gap = 4x frame cost
+- Open: StrictMode double globe instance rAF leak in dev; /world clicks slow on software GPU; rate still $inc; long country names wrap on 9:16 card
