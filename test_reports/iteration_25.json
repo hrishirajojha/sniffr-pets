@@ -1,0 +1,42 @@
+{
+  "summary": "Iteration 25 frontend-only test of the full-screen meadow hero plus the two globe fixes from iteration 24. New suite tests/meadow/test_meadow_iter25.py: 38/38 pass. (1) Full-screen: [data-testid=meadow-hero] is at top 0 and left 0 and matches the viewport width and height at 390x844, 820x1180, 1440x800, 1920x1080 and 2560x1080 in light and dark. The sky image covers the top edge and both sides. The m_fore image reaches the bottom edge and both sides. elementFromPoint at 8 edge and corner points returns the hero, the overlay nav, or the transparent bottom-nav wrapper, so the page background shows nowhere. There is no horizontal overflow and no console errors. (2) Desktop nav on '/': data-overlay=true, position absolute, top 0, transparent background, no backdrop-filter, data-solid=false. The .m-topscrim is 120px tall and uses the requested colours (light rgba(255,240,230,.3), dark rgba(20,16,40,.35)). [data-testid=topnav-how] scrolls to #how-it-works. After that the nav has data-solid=true with a solid background and backdrop blur, and it goes back to transparent when scrolled to the top. On /swipe and /world: data-overlay=false, position relative, no topnav-how, and the footer [data-testid=footer-made-with-emergent] is present. (3) [data-testid=landing-how-link] and [data-testid=landing-start-swiping] are gone. (4) [data-testid=meadow-emergent-link] is centred within 3px, in the bottom 25% of the scene, colour rgb(255,255,255) with a text-shadow. It is on top in hit-testing at every size and theme, and the Frame footer is not rendered on '/'. At 390 and 820 it sits above the floating bottom nav. (5) Layout: the wordmark is centred, the CTA bar ends above 62% of the viewport height and above the dog, the dog is bottom-centre, and the scroll cue is bottom-right, not covered, and scrolls to #landing-near-you-anchor. (6) Mobile 390 and 820: the desktop nav is display:none, [data-testid=sniffr-header-nav] floats at the bottom over the scene, [data-testid=mobile-theme-toggle] is at the top right, and the dog is not covered by the bottom nav. (7) axe color-contrast on the nav over the sky at 1440 and 1920, light and dark: 0 violations. (8) Regression: dog click then flower then CTA pop, cat pounce with its speech bubble, and the below-hero sections all work. Globe, new file tests/world/test_world_iter25.py, 4/4 pass at -n 0. (a) /world at 390 with reduced motion, light and dark: the still image and [data-testid=world-still-list] have height > 0, the first button is not covered, and tapping it opens the country panel for that country (country=<cc>). (b) At 1440 (mouse click) and 390 (touch tap) on a visible pin: the URL gets that pin's country, and a pushState/replaceState spy shows no other country= URL, so the polygon under the pin did not fire. The iter24 test_pins_clickable also passes. Older regression suites tests/meadow/test_meadow.py and test_meadow_iter23.py: 63/64 at -n 4. test_dog_flower[click] failed once on frame rate under CPU load and the flower tests passed 3/3 when rerun alone with -n 0 (the known flake). The old suites had no references to the removed landing header ids, so no edits were needed. One design problem found: the white 'made with emergent' link sits right on the white dog's paws at every width, so it is hard to read.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Homepage hero, all widths (390/820/1440/1920/2560)", "issues": [
+        "The white 'made with emergent ↗' text sits on the white dog's paws. Its box is fully inside the dog's box. Measured: 1920 link y 1036-1068 vs dog bottom 1078; 390 link y 734-766 vs dog bottom 775; 820 link 1070-1102 vs dog bottom 1114. Hit-testing shows nothing covers it, but white on white fur is hard to read. Move the dog up (or the link down), offset the link sideways, or give it a soft dark pill behind it.",
+        "After clicking nav 'how it works' (and the paw scroll cue), the target section's top lands at y≈0, under the 64px overlay nav, which turns solid. The section heading is hidden behind the nav. Add scroll-margin-top (~80px) to #how-it-works and #landing-near-you-anchor."
+      ]},
+      {"screen": "Homepage hero at portrait 390/820 (pre-existing, also in iteration 23 shots)", "issues": ["m_fore (front flowers) shows white cut-out halo lines around stems and leaves where the cover crop zooms in. This is minor and not a regression."]}
+    ]
+  },
+  "test_report_links": [
+    "/app/frontend/tests/meadow/test_meadow_iter25.py",
+    "/app/frontend/tests/world/test_world_iter25.py",
+    "/app/frontend/tests/meadow/shots_i25_crops.py",
+    "/app/test_reports/pytest/iter25_meadow.xml",
+    "/app/test_reports/pytest/iter25_world.xml"
+  ],
+  "action_items": [
+    "Stop 'made with emergent' from overlapping the white dog. Lift .m-dog (or lower .m-emergent), shift the link sideways, or add a subtle dark backing so the text stays readable at all widths.",
+    "Add scroll-margin-top: ~80px to #how-it-works and #landing-near-you-anchor so scrolled-to headings aren't hidden under the overlay or solid nav."
+  ],
+  "critical_code_review_comments": [
+    "Frame.jsx useSolidAfterHero: the threshold is clientHeight-90, but the hero has min-height 560px. On viewports shorter than 560px the nav turns solid before the hero has scrolled past. This is an edge case.",
+    "Frame.jsx: the topnav-how button repeats the TopLink classes. Extract them into a shared constant (DRY).",
+    "Meadow.jsx: the m-copy area is pointer-events:none, so the wordmark and tagline are not hit targets. That is intentional, but sky clicks there trigger dandelion bursts, which is fine."
+  ],
+  "updated_files": [
+    "/app/frontend/tests/meadow/test_meadow_iter25.py (new)",
+    "/app/frontend/tests/world/test_world_iter25.py (new)",
+    "/app/frontend/tests/meadow/shots_i25_crops.py (new screenshot helper)"
+  ],
+  "success_rate": {"backend": "not tested (frontend only)", "frontend": "100% of iteration 25 checks pass (42/42); 2 design issues"},
+  "flaky_tests": ["tests/meadow/test_meadow.py::test_dog_flower[click]: failed 1 of 2 runs under -n 4 (frame rate under CPU load), passes alone"],
+  "seed_data_creation": "none",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run the meadow suite with: cd /app/frontend && /root/pwenv/bin/pytest tests/meadow/test_meadow_iter25.py -q -p no:cacheprovider -n 4 (about 80s). Run the globe suite with: /root/pwenv/bin/pytest tests/world/test_world_iter25.py -q -p no:cacheprovider -n 0 (about 100s). Pins rotate, so the pin test selects a visible, uncovered pin inside a single evaluate. Click the scroll cue with force=True because it bobs. The wordmark sits in pointer-events:none .m-copy, so don't hit-test it. In hit tests at mobile sizes, the transparent BottomNav wrapper (lg:hidden div) is expected to intercept points along the bottom edge. Screenshots are i25_* in tests/meadow/shots and t25_* in tests/world/shots."
+}
