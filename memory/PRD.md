@@ -72,3 +72,10 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 - Light ocean shader #BFDDF5→#A9CFEE; mobile: no AA, curvature 12, DPR≤1.5, render budget (full while moving, 30fps autorotate, 2fps static)
 - Tests: café test fully mocked, exact world asserts, TEST* rating cleanup at session end, ai_usage reset; 94/94
 - Open: pet_of_week tie-break, float drift on revert, SnapGlobe mount delays share modal, wheel listener cleanup, rate timeout not cleared
+
+## Open-items round (Dec 2026)
+- Mobile/tablet theme toggle fixed top-right on every Frame page (Frame toggle prop; Landing keeps its own)
+- Map view fills centre pane at >=1440; list/map toggle icon-only below sm
+- AreaName pill truncates; tap shows full name popover (2 lines) when truncated
+- /world title moved out of globe box (24px gap)
+- Tests: upload tests in-process mocked (tests/test_upload_mocked.py); suite 96/96 x3

@@ -1,0 +1,28 @@
+{
+  "summary": "Iteration 12: tested the 4 fix items, ran regressions and the backend suite. Backend: 96/96 passed. test_upload_mocked.py + test_phase1_cafes.py made zero external network calls; I checked this with a socket-blocking pytest plugin. They only reach local Mongo through the session-level conftest fixtures. PASSED: (1) mobile-theme-toggle is at right 12px / top 10px (68x47) on all 9 pages (swipe, world, world?country=IT, inbox, chat/<demo id>, match report, ?share=1, create, pet/seed20) at 390x844 and 820x1180, light and dark. It overlaps no header control, sits on top (elementFromPoint), toggles html[data-theme] and is hidden at >=1024. The landing page shows exactly 1 visible toggle. In the tablet chat drawer it does not cover any drawer control (inbox header, chat header compat pill / menu). (2) Map at 1440 is 628px wide (centre 676 - 2x24) and at 1920 is 1108px (1156 - 2x24). The box is rounded (30px, overflow hidden) and Leaflet stays inside it. The list/map toggle switches back to the 440px deck. At 1280 the map stays deck-width (408). The filters sheet sits above the map. (4) On /world at 390/1440/1920 in both themes, the smallest gap between a pin and the subtitle is 75-351px across ~10s of autorotation and 3 drags. The globe area itself starts exactly 24px below the subtitle. The title does not overlap the toggle, and desktop has no scroll. FAILED: (3) AreaName at 390. Regressions passed: world rate/skip/close, leaderboard share modal (globe snap, ratio, back), pet-of-week, deck sniff button + drag swipe, bottom nav, back buttons.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Swipe.jsx AreaName (390px)", "issue": "The area pill is squeezed to 68px at 390 because the row also holds the pin, the 'near you' label, 'change' and the 139px list/map toggle. Result: (a) short names get cut off too: 'Indiranagar' shows as 'Indi...' and scrollWidth > clientWidth. The spec says short names show fully. (b) Tapping (aria-expanded=true) does NOT show the full name: the pill stays 68px wide, so line-clamp-2 + break-words gives 'Bangal / ore...'. The max-w-[150px] never applies because the flex parent has no room. scrollHeight is 162 vs clientHeight 39 for 'Bangalore Cantonment Railway Colony Extension'. Collapse and re-collapse work. The header row does not overflow, and 'change' and the list/map toggle are fully visible. At 820 the pill is 98px.", "selector": "[data-testid=near-you-area-name]", "priority": "HIGH"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/swipe tablet chat drawer (820)", "issues": ["The fixed theme toggle sits over the drawer's rounded top-right corner (drawer starts at right 12 / top 12, toggle at right 12 / top 10). Nothing is covered, but it looks layered over the dialog. Consider hiding it while the drawer is open, or adding top padding to the drawer header."]},
+      {"screen": "/world 820 with globe (SwiftShader)", "issues": ["Theme toggle clicks take 2-6s to apply while the globe renders. It works, but sometimes only after more than 600ms. Probably SwiftShader only; not a functional bug."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/", "/app/test_reports/pytest/pytest_results_iter12.xml"],
+  "action_items": [
+    "Fix AreaName at 390: give the pill real room. Options: make the list/map toggle icon-only below ~400px; or put the area pill on its own line or under 'near you'; or show the full name in an absolute popover / second row when expanded, instead of growing inside the cramped flex row. Short names like 'Indiranagar' must show fully, and the expanded state must show the full name in <=2 lines without mid-word breaks like 'Bangal/ore'."
+  ],
+  "critical_code_review_comments": [
+    "Swipe.jsx AreaName: the 'full' state uses max-w-[150px] but the flex item has min-w-0 and the siblings are shrink-0, so the width is set by the leftover row space, not by max-w. Expanding can never widen the pill.",
+    "conftest.py session cleanup deletes ratings/paws by the '^TEST' device-id prefix. This conflicts with the guideline to delete only by ids a run created, since parallel runs can collide."
+  ],
+  "updated_files": ["/app/test_reports/iteration_12.json"],
+  "success_rate": {"backend": "100% (96/96)", "frontend": "~90% (4 fix items: 3 pass, 1 fail; regressions pass)"},
+  "seed_data_creation": "Created demo match 7ba6277a405a (device TEST_iter12dev01), 4 swipes, 1 rating (TEST_iter12rate*) and 3 prefill messages. All deleted by id/device afterwards, and the pet rating aggregates were reverted.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "To get a demo chat without sign-in: POST /api/swipe {device_id:TEST_x, target_pet_id:<deck pet>, action:'sniff', demo:true} twice gives you a match_id; then set localStorage sniffr_device=TEST_x and sniffr_demo=1. Globe pins use .globe-pin/.globe-cluster. Map widths: main pane minus 48 at >=1440. Only open item: the AreaName pill at 390. Swipe button testids: btn-swipe-sniff / btn-swipe-treat (pass button testid not found by /pass/ regex; drag swipe works)."
+}
