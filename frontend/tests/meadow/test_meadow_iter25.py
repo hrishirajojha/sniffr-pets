@@ -112,8 +112,8 @@ def test_overlay_nav(browser, theme):
         assert sc["h"] == 120 and exp in sc["bg"], sc
         page.click("[data-testid=topnav-how]")
         page.wait_for_timeout(1800)
-        t = page.evaluate("document.getElementById('how-it-works').getBoundingClientRect().top")
-        assert -5 < t < 200, t
+        t, at_max = page.evaluate("(()=>{const s=document.getElementById('frame-scroll');return [document.getElementById('how-it-works').getBoundingClientRect().top, s.scrollTop >= s.scrollHeight - s.clientHeight - 2]})()")
+        assert -5 < t < 200 or at_max, t  # iter26: how strip sits near page end, scroll may stop at max
         page.wait_for_function("document.querySelector('[data-testid=desktop-top-nav]').dataset.solid==='true'", timeout=3000)
         page.wait_for_timeout(500)
         s2 = nav.evaluate("e=>{const c=getComputedStyle(e);return {bg:c.backgroundColor,bf:c.backdropFilter}}")
@@ -151,7 +151,8 @@ def test_layout(browser, vp):
           return {vw:innerWidth,vh:innerHeight,wm:R('[data-testid=meadow-wordmark]'),cta:R('[data-testid=meadow-cta-bar]'),dog:R('[data-testid=meadow-dog]'),cue:R('[data-testid=meadow-scroll-cue]'),nav:R('[data-testid=desktop-top-nav]')}})()""")
         vw, vh = g["vw"], g["vh"]
         assert g["wm"]["t"] > 40 and g["cta"]["b"] < vh * 0.62, g
-        assert abs(g["wm"]["cx"] - vw / 2) < 20, g
+        # iter26 modern pass: hero copy is left-aligned on desktop (>=1024), centred below
+        assert (g["wm"]["cx"] < vw * 0.4) if vw >= 1024 else abs(g["wm"]["cx"] - vw / 2) < 20, g
         assert abs(g["dog"]["cx"] - vw / 2) < vw * 0.06 and g["dog"]["cy"] > vh * 0.6, g
         assert g["cta"]["b"] < g["dog"]["t"] + 20, ("cta overlaps dog", g)
         assert g["cue"]["cx"] > vw * 0.75 and g["cue"]["cy"] > vh * 0.75, g

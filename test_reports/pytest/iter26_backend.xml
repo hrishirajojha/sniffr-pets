@@ -1,0 +1,641 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="113" time="253.084" timestamp="2026-12-09T15:58:01.186532+00:00" hostname="agent-env-14349f7b-7032-48ff-9138-5f3276e701d3"><testcase classname="tests.test_world_extra" name="test_owner_gets_paw_notification" time="17.308" /><testcase classname="tests.test_world" name="test_countries_seeded" time="16.612" /><testcase classname="tests.test_world" name="test_country_pets_private" time="0.496" /><testcase classname="tests.test_world" name="test_rate_once_weighted_guest" time="2.196" /><testcase classname="tests.test_world_extra" name="test_country_list_has_no_location" time="0.994" /><testcase classname="tests.test_world_extra" name="test_cannot_rate_own_pet" time="0.426" /><testcase classname="tests.test_world_extra" name="test_owner_rating_full_weight" time="0.904" /><testcase classname="tests.test_world" name="test_rating_does_not_match" time="1.395" /><testcase classname="tests.test_world_extra" name="test_unknown_pet_404" time="0.896" /><testcase classname="tests.test_world_extra" name="test_validation" time="1.399" /><testcase classname="tests.test_world" name="test_cleanup_reverts_scores" time="1.115" /><testcase classname="tests.test_world" name="test_paw_once_per_day" time="1.692" /><testcase classname="tests.test_world_extra" name="test_deck_excludes_country_pets[None]" time="0.610" /><testcase classname="tests.test_world_extra" name="test_deck_excludes_country_pets[ll1]" time="0.381" /><testcase classname="tests.test_world_extra" name="test_deck_excludes_country_pets[ll2]" time="0.601" /><testcase classname="tests.test_world" name="test_leaderboard" time="0.794" /><testcase classname="tests.test_world_extra" name="test_deck_excludes_country_pets[ll3]" time="0.495" /><testcase classname="tests.test_world_extra" name="test_map_excludes_country_pets" time="0.497" /><testcase classname="tests.test_world" name="test_pet_of_week_deterministic" time="1.503" /><testcase classname="tests.test_world_extra" name="test_leaderboard_shape" time="0.602" /><testcase classname="tests.test_sniffr_iter7_geo.TestLocate" name="test_gps_rounded" time="0.497" /><testcase classname="tests.test_sniffr_iter7_geo.TestLocate" name="test_gps_hint" time="30.397" /><testcase classname="tests.test_world" name="test_averages_one_decimal" time="40.131"><failure message="requests.exceptions.ConnectTimeout: HTTPSConnectionPool(host='sniffr-pets--71uf70ts.preview.emergentagent.com', port=443): Max retries exceeded with url: /api/world/country/IN?device_id=TESTcf50f2d3w81bddede18d4 (Caused by ConnectTimeoutError(&lt;HTTPSConnection(host='sniffr-pets--71uf70ts.preview.emergentagent.com', port=443) at 0xfe48fdad22d0&gt;, 'Connection to sniffr-pets--71uf70ts.preview.emergentagent.com timed out. (connect timeout=20)'))">self = &lt;HTTPSConnection(host='sniffr-pets--71uf70ts.preview.emergentagent.com', port=443) at 0xfe48fdad22d0&gt;
+
+    def _new_conn(self) -&gt; socket.socket:
+        """Establish a socket connection and set nodelay settings on it.
+    
+        :return: New socket connection.
+        """
+        try:
+&gt;           sock = connection.create_connection(
+                (self._dns_host, self.port),
+                self.timeout,
+                source_address=self.source_address,
+                socket_options=self.socket_options,
+            )
+
+/root/.venv/lib/python3.11/site-packages/urllib3/connection.py:239: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/root/.venv/lib/python3.11/site-packages/urllib3/util/connection.py:85: in create_connection
+    raise err
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+address = ('sniffr-pets--71uf70ts.preview.emergentagent.com', 443), timeout = 20
+source_address = None, socket_options = [(6, 1, 1)]
+
+    def create_connection(
+        address: tuple[str, int],
+        timeout: _TYPE_TIMEOUT = _DEFAULT_TIMEOUT,
+        source_address: tuple[str, int] | None = None,
+        socket_options: _TYPE_SOCKET_OPTIONS | None = None,
+    ) -&gt; socket.socket:
+        """Connect to *address* and return the socket object.
+    
+        Convenience function.  Connect to *address* (a 2-tuple ``(host,
+        port)``) and return the socket object.  Passing the optional
+        *timeout* parameter will set the timeout on the socket instance
+        before attempting to connect.  If no *timeout* is supplied, the
+        global default timeout setting returned by :func:`socket.getdefaulttimeout`
+        is used.  If *source_address* is set it must be a tuple of (host, port)
+        for the socket to bind as a source address before making the connection.
+        An host of '' or port 0 tells the OS to use the default.
+        """
+    
+        host, port = address
+        if host.startswith("["):
+            host = host.strip("[]")
+        err = None
+    
+        # Using the value from allowed_gai_family() in the context of getaddrinfo lets
+        # us select whether to work with IPv4 DNS records, IPv6 records, or both.
+        # The original create_connection function always returns all records.
+        family = allowed_gai_family()
+    
+        try:
+            host.encode("idna")
+        except UnicodeError:
+            raise LocationParseError(f"'{host}', label empty or too long") from None
+    
+        for res in socket.getaddrinfo(host, port, family, socket.SOCK_STREAM):
+            af, socktype, proto, canonname, sa = res
+            sock = None
+            try:
+                sock = socket.socket(af, socktype, proto)
+    
+                # If provided, set socket level options before connecting.
+                _set_socket_options(sock, socket_options)
+    
+                if timeout is not _DEFAULT_TIMEOUT:
+                    sock.settimeout(timeout)
+                if source_address:
+                    sock.bind(source_address)
+&gt;               sock.connect(sa)
+E               TimeoutError: timed out
+
+/root/.venv/lib/python3.11/site-packages/urllib3/util/connection.py:73: TimeoutError
+
+The above exception was the direct cause of the following exception:
+
+self = &lt;urllib3.connectionpool.HTTPSConnectionPool object at 0xfe48fdad1210&gt;
+method = 'GET'
+url = '/api/world/country/IN?device_id=TESTcf50f2d3w81bddede18d4', body = None
+headers = {'User-Agent': 'python-requests/2.34.2', 'Accept-Encoding': 'gzip, deflate', 'Accept': '*/*', 'Connection': 'keep-alive'}
+retries = Retry(total=0, connect=None, read=False, redirect=None, status=None)
+redirect = False, assert_same_host = False
+timeout = Timeout(connect=20, read=20, total=None), pool_timeout = None
+release_conn = False, chunked = False, body_pos = None, preload_content = False
+decode_content = False, response_kw = {}
+
+    def urlopen(  # type: ignore[override]
+        self,
+        method: str,
+        url: str,
+        body: _TYPE_BODY | None = None,
+        headers: typing.Mapping[str, str] | None = None,
+        retries: Retry | bool | int | None = None,
+        redirect: bool = True,
+        assert_same_host: bool = True,
+        timeout: _TYPE_TIMEOUT = _DEFAULT_TIMEOUT,
+        pool_timeout: int | None = None,
+        release_conn: bool | None = None,
+        chunked: bool = False,
+        body_pos: _TYPE_BODY_POSITION | None = None,
+        preload_content: bool = True,
+        decode_content: bool = True,
+        **response_kw: typing.Any,
+    ) -&gt; BaseHTTPResponse:
+        """
+        Get a connection from the pool and perform an HTTP request. This is the
+        lowest level call for making a request, so you'll need to specify all
+        the raw details.
+    
+        .. note::
+    
+           More commonly, it's appropriate to use a convenience method
+           such as :meth:`request`.
+    
+        .. note::
+    
+           `release_conn` will only behave as expected if
+           `preload_content=False` because we want to make
+           `preload_content=False` the default behaviour someday soon without
+           breaking backwards compatibility.
+    
+        :param method:
+            HTTP request method (such as GET, POST, PUT, etc.)
+    
+        :param url:
+            The URL to perform the request on.
+    
+        :param body:
+            Data to send in the request body, either :class:`str`, :class:`bytes`,
+            an iterable of :class:`str`/:class:`bytes`, or a file-like object.
+    
+        :param headers:
+            Dictionary of custom headers to send, such as User-Agent,
+            If-None-Match, etc. If None, pool headers are used. If provided,
+            these headers completely replace any pool-specific headers.
+    
+        :param retries:
+            Configure the number of retries to allow before raising a
+            :class:`~urllib3.exceptions.MaxRetryError` exception.
+    
+            If ``None`` (default) will retry 3 times, see ``Retry.DEFAULT``. Pass a
+            :class:`~urllib3.util.retry.Retry` object for fine-grained control
+            over different types of retries.
+            Pass an integer number to retry connection errors that many times,
+            but no other types of errors. Pass zero to never retry.
+    
+            If ``False``, then retries are disabled and any exception is raised
+            immediately. Also, instead of raising a MaxRetryError on redirects,
+            the redirect response will be returned.
+    
+        :type retries: :class:`~urllib3.util.retry.Retry`, False, or an int.
+    
+        :param redirect:
+            If True, automatically handle redirects (status codes 301, 302,
+            303, 307, 308). Each redirect counts as a retry. Disabling retries
+            will disable redirect, too.
+    
+        :param assert_same_host:
+            If ``True``, will make sure that the host of the pool requests is
+            consistent else will raise HostChangedError. When ``False``, you can
+            use the pool on an HTTP proxy and request foreign hosts.
+    
+        :param timeout:
+            If specified, overrides the default timeout for this one
+            request. It may be a float (in seconds) or an instance of
+            :class:`urllib3.util.Timeout`.
+    
+        :param pool_timeout:
+            If set and the pool is set to block=True, then this method will
+            block for ``pool_timeout`` seconds and raise EmptyPoolError if no
+            connection is available within the time period.
+    
+        :param bool preload_content:
+            If True, the response's body will be preloaded into memory.
+    
+        :param bool decode_content:
+            If True, will attempt to decode the body based on the
+            'content-encoding' header.
+    
+        :param release_conn:
+            If False, then the urlopen call will not release the connection
+            back into the pool once a response is received (but will release if
+            you read the entire contents of the response such as when
+            `preload_content=True`). This is useful if you're not preloading
+            the response's content immediately. You will need to call
+            ``r.release_conn()`` on the response ``r`` to return the connection
+            back into the pool. If None, it takes the value of ``preload_content``
+            which defaults to ``True``.
+    
+        :param bool chunked:
+            If True, urllib3 will send the body using chunked transfer
+            encoding. Otherwise, urllib3 will send the body using the standard
+            content-length form. Defaults to False.
+    
+        :param int body_pos:
+            Position to seek to in file-like body in the event of a retry or
+            redirect. Typically this won't need to be set because urllib3 will
+            auto-populate the value when needed.
+        """
+        # Ensure that the URL we're connecting to is properly encoded
+        if url.startswith("/"):
+            # URLs starting with / are inherently schemeless.
+            url = to_str(_encode_target(url))
+            destination_scheme = None
+        else:
+            parsed_url = parse_url(url)
+            destination_scheme = parsed_url.scheme
+            url = to_str(parsed_url._replace(fragment=None).url)
+    
+        if headers is None:
+            headers = self.headers
+    
+        if not isinstance(retries, Retry):
+            retries = Retry.from_int(retries, redirect=redirect, default=self.retries)
+    
+        if release_conn is None:
+            release_conn = preload_content
+    
+        # Check host
+        if assert_same_host and not self.is_same_host(url):
+            raise HostChangedError(self, url, retries)
+    
+        conn = None
+    
+        # Track whether `conn` needs to be released before
+        # returning/raising/recursing. Update this variable if necessary, and
+        # leave `release_conn` constant throughout the function. That way, if
+        # the function recurses, the original value of `release_conn` will be
+        # passed down into the recursive call, and its value will be respected.
+        #
+        # See issue #651 [1] for details.
+        #
+        # [1] &lt;https://github.com/urllib3/urllib3/issues/651&gt;
+        release_this_conn = release_conn
+    
+        http_tunnel_required = connection_requires_http_tunnel(
+            self.proxy, self.proxy_config, destination_scheme
+        )
+    
+        # Merge the proxy headers. Only done when not using HTTP CONNECT. We
+        # have to copy the headers dict so we can safely change it without those
+        # changes being reflected in anyone else's copy.
+        if not http_tunnel_required:
+            headers = headers.copy()  # type: ignore[attr-defined]
+            headers.update(self.proxy_headers)  # type: ignore[union-attr]
+    
+        # Must keep the exception bound to a separate variable or else Python 3
+        # complains about UnboundLocalError.
+        err = None
+    
+        # Keep track of whether we cleanly exited the except block. This
+        # ensures we do proper cleanup in finally.
+        clean_exit = False
+    
+        # Rewind body position, if needed. Record current position
+        # for future rewinds in the event of a redirect/retry.
+        body_pos = set_file_position(body, body_pos)
+    
+        timeout_obj = self._get_timeout(timeout)
+        try:
+            # Request a connection from the queue.
+            conn = self._get_conn(timeout=pool_timeout)
+            conn.timeout = timeout_obj.connect_timeout  # type: ignore[assignment]
+    
+            # Is this a closed/new connection that requires CONNECT tunnelling?
+            if self.proxy is not None and http_tunnel_required and conn.is_closed:
+                try:
+                    self._prepare_proxy(conn)
+                except (BaseSSLError, OSError, SocketTimeout) as e:
+                    self._raise_timeout(
+                        err=e, url=self.proxy.url, timeout_value=conn.timeout
+                    )
+                    raise
+    
+            # If we're going to release the connection in ``finally:``, then
+            # the response doesn't need to know about the connection. Otherwise
+            # it will also try to release it and we'll have a double-release
+            # mess.
+            response_conn = conn if not release_conn else None
+    
+            # Make the request on the HTTPConnection object
+&gt;           response = self._make_request(
+                conn,
+                method,
+                url,
+                timeout=timeout_obj,
+                body=body,
+                headers=headers,
+                chunked=chunked,
+                retries=retries,
+                response_conn=response_conn,
+                preload_content=preload_content,
+                decode_content=decode_content,
+                **response_kw,
+            )
+
+/root/.venv/lib/python3.11/site-packages/urllib3/connectionpool.py:793: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/root/.venv/lib/python3.11/site-packages/urllib3/connectionpool.py:494: in _make_request
+    raise new_e
+/root/.venv/lib/python3.11/site-packages/urllib3/connectionpool.py:470: in _make_request
+    self._validate_conn(conn)
+/root/.venv/lib/python3.11/site-packages/urllib3/connectionpool.py:1125: in _validate_conn
+    conn.connect()
+/root/.venv/lib/python3.11/site-packages/urllib3/connection.py:827: in connect
+    self.sock = sock = self._new_conn()
+                       ^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;HTTPSConnection(host='sniffr-pets--71uf70ts.preview.emergentagent.com', port=443) at 0xfe48fdad22d0&gt;
+
+    def _new_conn(self) -&gt; socket.socket:
+        """Establish a socket connection and set nodelay settings on it.
+    
+        :return: New socket connection.
+        """
+        try:
+            sock = connection.create_connection(
+                (self._dns_host, self.port),
+                self.timeout,
+                source_address=self.source_address,
+                socket_options=self.socket_options,
+            )
+        except socket.gaierror as e:
+            raise NameResolutionError(self.host, self, e) from e
+        except SocketTimeout as e:
+&gt;           raise ConnectTimeoutError(
+                self,
+                f"Connection to {self.host} timed out. (connect timeout={self.timeout})",
+            ) from e
+E           urllib3.exceptions.ConnectTimeoutError: (&lt;HTTPSConnection(host='sniffr-pets--71uf70ts.preview.emergentagent.com', port=443) at 0xfe48fdad22d0&gt;, 'Connection to sniffr-pets--71uf70ts.preview.emergentagent.com timed out. (connect timeout=20)')
+
+/root/.venv/lib/python3.11/site-packages/urllib3/connection.py:248: ConnectTimeoutError
+
+The above exception was the direct cause of the following exception:
+
+self = &lt;requests.adapters.HTTPAdapter object at 0xfe48fdd2bc90&gt;
+request = &lt;PreparedRequest [GET]&gt;, stream = False, timeout = 20, verify = True
+cert = None, proxies = OrderedDict()
+
+    def send(
+        self,
+        request: PreparedRequest,
+        stream: bool = False,
+        timeout: _t.TimeoutType = None,
+        verify: _t.VerifyType = True,
+        cert: _t.CertType = None,
+        proxies: dict[str, str] | None = None,
+    ) -&gt; Response:
+        """Sends PreparedRequest object. Returns Response object.
+    
+        :param request: The :class:`PreparedRequest &lt;PreparedRequest&gt;` being sent.
+        :param stream: (optional) Whether to stream the request content.
+        :param timeout: (optional) How long to wait for the server to send
+            data before giving up, as a float, or a :ref:`(connect timeout,
+            read timeout) &lt;timeouts&gt;` tuple.
+        :type timeout: float or tuple or urllib3 Timeout object
+        :param verify: (optional) Either a boolean, in which case it controls whether
+            we verify the server's TLS certificate, or a string, in which case it
+            must be a path to a CA bundle to use
+        :param cert: (optional) Any user-provided SSL certificate to be trusted.
+        :param proxies: (optional) The proxies dictionary to apply to the request.
+        :rtype: requests.Response
+        """
+    
+        assert _is_prepared(request)
+    
+        try:
+            conn = self.get_connection_with_tls_context(
+                request, verify, proxies=proxies, cert=cert
+            )
+        except LocationValueError as e:
+            raise InvalidURL(e, request=request)
+    
+        self.cert_verify(conn, request.url, verify, cert)
+        url = self.request_url(request, proxies)
+        self.add_headers(
+            request,
+            stream=stream,
+            timeout=timeout,
+            verify=verify,
+            cert=cert,
+            proxies=proxies,
+        )
+    
+        chunked = not (request.body is None or "Content-Length" in request.headers)
+    
+        if isinstance(timeout, tuple):
+            try:
+                connect, read = timeout
+                resolved_timeout = TimeoutSauce(connect=connect, read=read)
+            except ValueError:
+                raise ValueError(
+                    f"Invalid timeout {timeout}. Pass a (connect, read) timeout tuple, "
+                    f"or a single float to set both timeouts to the same value."
+                )
+        elif isinstance(timeout, TimeoutSauce):
+            resolved_timeout = timeout
+        else:
+            resolved_timeout = TimeoutSauce(connect=timeout, read=timeout)
+    
+        try:
+&gt;           resp = conn.urlopen(
+                method=request.method,
+                url=url,
+                body=request.body,  # type: ignore[arg-type]  # urllib3 stubs don't accept Iterable[bytes | str]
+                headers=request.headers,  # type: ignore[arg-type]  # urllib3#3072
+                redirect=False,
+                assert_same_host=False,
+                preload_content=False,
+                decode_content=False,
+                retries=self.max_retries,
+                timeout=resolved_timeout,
+                chunked=chunked,
+            )
+
+/root/.venv/lib/python3.11/site-packages/requests/adapters.py:696: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/root/.venv/lib/python3.11/site-packages/urllib3/connectionpool.py:847: in urlopen
+    retries = retries.increment(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = Retry(total=0, connect=None, read=False, redirect=None, status=None)
+method = 'GET'
+url = '/api/world/country/IN?device_id=TESTcf50f2d3w81bddede18d4'
+response = None
+error = ConnectTimeoutError(&lt;HTTPSConnection(host='sniffr-pets--71uf70ts.preview.emergentagent.com', port=443) at 0xfe48fdad22d0&gt;, 'Connection to sniffr-pets--71uf70ts.preview.emergentagent.com timed out. (connect timeout=20)')
+_pool = &lt;urllib3.connectionpool.HTTPSConnectionPool object at 0xfe48fdad1210&gt;
+_stacktrace = &lt;traceback object at 0xfe48fdad08c0&gt;
+
+    def increment(
+        self,
+        method: str | None = None,
+        url: str | None = None,
+        response: BaseHTTPResponse | None = None,
+        error: Exception | None = None,
+        _pool: ConnectionPool | None = None,
+        _stacktrace: TracebackType | None = None,
+    ) -&gt; Self:
+        """Return a new Retry object with incremented retry counters.
+    
+        :param response: A response object, or None, if the server did not
+            return a response.
+        :type response: :class:`~urllib3.response.BaseHTTPResponse`
+        :param Exception error: An error encountered during the request, or
+            None if the response was received successfully.
+    
+        :return: A new ``Retry`` object.
+        """
+        if self.total is False and error:
+            # Disabled, indicate to re-raise the error.
+            raise reraise(type(error), error, _stacktrace)
+    
+        total = self.total
+        if total is not None:
+            total -= 1
+    
+        connect = self.connect
+        read = self.read
+        redirect = self.redirect
+        status_count = self.status
+        other = self.other
+        cause = "unknown"
+        status = None
+        redirect_location = None
+    
+        if error and self._is_connection_error(error):
+            # Connect retry?
+            if connect is False:
+                raise reraise(type(error), error, _stacktrace)
+            elif connect is not None:
+                connect -= 1
+    
+        elif error and self._is_read_error(error):
+            # Read retry?
+            if read is False or method is None or not self._is_method_retryable(method):
+                raise reraise(type(error), error, _stacktrace)
+            elif read is not None:
+                read -= 1
+    
+        elif error:
+            # Other retry?
+            if other is not None:
+                other -= 1
+    
+        elif response and response.get_redirect_location():
+            # Redirect retry?
+            if redirect is not None:
+                redirect -= 1
+            cause = "too many redirects"
+            response_redirect_location = response.get_redirect_location()
+            if response_redirect_location:
+                redirect_location = response_redirect_location
+            status = response.status
+    
+        else:
+            # Incrementing because of a server error like a 500 in
+            # status_forcelist and the given method is in the allowed_methods
+            cause = ResponseError.GENERIC_ERROR
+            if response and response.status:
+                if status_count is not None:
+                    status_count -= 1
+                cause = ResponseError.SPECIFIC_ERROR.format(status_code=response.status)
+                status = response.status
+    
+        history = self.history + (
+            RequestHistory(method, url, error, status, redirect_location),
+        )
+    
+        new_retry = self.new(
+            total=total,
+            connect=connect,
+            read=read,
+            redirect=redirect,
+            status=status_count,
+            other=other,
+            history=history,
+        )
+    
+        if new_retry.is_exhausted():
+            reason = error or ResponseError(cause)
+&gt;           raise MaxRetryError(_pool, url, reason) from reason  # type: ignore[arg-type]
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           urllib3.exceptions.MaxRetryError: HTTPSConnectionPool(host='sniffr-pets--71uf70ts.preview.emergentagent.com', port=443): Max retries exceeded with url: /api/world/country/IN?device_id=TESTcf50f2d3w81bddede18d4 (Caused by ConnectTimeoutError(&lt;HTTPSConnection(host='sniffr-pets--71uf70ts.preview.emergentagent.com', port=443) at 0xfe48fdad22d0&gt;, 'Connection to sniffr-pets--71uf70ts.preview.emergentagent.com timed out. (connect timeout=20)'))
+
+/root/.venv/lib/python3.11/site-packages/urllib3/util/retry.py:555: MaxRetryError
+
+During handling of the above exception, another exception occurred:
+
+    def test_averages_one_decimal():
+&gt;       pets = requests.get(f"{API}/world/country/IN", params={"device_id": dev()}, timeout=20).json()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_world.py:113: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/root/.venv/lib/python3.11/site-packages/requests/api.py:87: in get
+    return request("get", url, params=params, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/api.py:71: in request
+    return session.request(method=method, url=url, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:651: in request
+    resp = self.send(prep, **send_kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:784: in send
+    r = adapter.send(request, **kwargs)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;requests.adapters.HTTPAdapter object at 0xfe48fdd2bc90&gt;
+request = &lt;PreparedRequest [GET]&gt;, stream = False, timeout = 20, verify = True
+cert = None, proxies = OrderedDict()
+
+    def send(
+        self,
+        request: PreparedRequest,
+        stream: bool = False,
+        timeout: _t.TimeoutType = None,
+        verify: _t.VerifyType = True,
+        cert: _t.CertType = None,
+        proxies: dict[str, str] | None = None,
+    ) -&gt; Response:
+        """Sends PreparedRequest object. Returns Response object.
+    
+        :param request: The :class:`PreparedRequest &lt;PreparedRequest&gt;` being sent.
+        :param stream: (optional) Whether to stream the request content.
+        :param timeout: (optional) How long to wait for the server to send
+            data before giving up, as a float, or a :ref:`(connect timeout,
+            read timeout) &lt;timeouts&gt;` tuple.
+        :type timeout: float or tuple or urllib3 Timeout object
+        :param verify: (optional) Either a boolean, in which case it controls whether
+            we verify the server's TLS certificate, or a string, in which case it
+            must be a path to a CA bundle to use
+        :param cert: (optional) Any user-provided SSL certificate to be trusted.
+        :param proxies: (optional) The proxies dictionary to apply to the request.
+        :rtype: requests.Response
+        """
+    
+        assert _is_prepared(request)
+    
+        try:
+            conn = self.get_connection_with_tls_context(
+                request, verify, proxies=proxies, cert=cert
+            )
+        except LocationValueError as e:
+            raise InvalidURL(e, request=request)
+    
+        self.cert_verify(conn, request.url, verify, cert)
+        url = self.request_url(request, proxies)
+        self.add_headers(
+            request,
+            stream=stream,
+            timeout=timeout,
+            verify=verify,
+            cert=cert,
+            proxies=proxies,
+        )
+    
+        chunked = not (request.body is None or "Content-Length" in request.headers)
+    
+        if isinstance(timeout, tuple):
+            try:
+                connect, read = timeout
+                resolved_timeout = TimeoutSauce(connect=connect, read=read)
+            except ValueError:
+                raise ValueError(
+                    f"Invalid timeout {timeout}. Pass a (connect, read) timeout tuple, "
+                    f"or a single float to set both timeouts to the same value."
+                )
+        elif isinstance(timeout, TimeoutSauce):
+            resolved_timeout = timeout
+        else:
+            resolved_timeout = TimeoutSauce(connect=timeout, read=timeout)
+    
+        try:
+            resp = conn.urlopen(
+                method=request.method,
+                url=url,
+                body=request.body,  # type: ignore[arg-type]  # urllib3 stubs don't accept Iterable[bytes | str]
+                headers=request.headers,  # type: ignore[arg-type]  # urllib3#3072
+                redirect=False,
+                assert_same_host=False,
+                preload_content=False,
+                decode_content=False,
+                retries=self.max_retries,
+                timeout=resolved_timeout,
+                chunked=chunked,
+            )
+    
+        except (ProtocolError, OSError) as err:
+            raise ConnectionError(err, request=request)
+    
+        except MaxRetryError as e:
+            if isinstance(e.reason, ConnectTimeoutError):
+                # TODO: Remove this in 3.0.0: see #2811
+                if not isinstance(e.reason, NewConnectionError):
+&gt;                   raise ConnectTimeout(e, request=request)
+E                   requests.exceptions.ConnectTimeout: HTTPSConnectionPool(host='sniffr-pets--71uf70ts.preview.emergentagent.com', port=443): Max retries exceeded with url: /api/world/country/IN?device_id=TESTcf50f2d3w81bddede18d4 (Caused by ConnectTimeoutError(&lt;HTTPSConnection(host='sniffr-pets--71uf70ts.preview.emergentagent.com', port=443) at 0xfe48fdad22d0&gt;, 'Connection to sniffr-pets--71uf70ts.preview.emergentagent.com timed out. (connect timeout=20)'))
+
+/root/.venv/lib/python3.11/site-packages/requests/adapters.py:717: ConnectTimeout</failure></testcase><testcase classname="tests.test_sniffr_iter7_geo.TestLocate" name="test_typed_milan" time="0.306" /><testcase classname="tests.test_sniffr_iter7_geo.TestLocate" name="test_typed_bengaluru_india" time="4.436" /><testcase classname="tests.test_sniffr_iter7_geo.TestLocate" name="test_typed_unknown" time="15.358" /><testcase classname="tests.test_world" name="test_parallel_ratings_never_lose_a_vote" time="21.272" /><testcase classname="tests.test_sniffr_iter7_geo.TestLocate" name="test_ip" time="1.599" /><testcase classname="tests.test_sniffr_iter7_geo.TestLocate" name="test_bad[body0]" time="4.497" /><testcase classname="tests.test_sniffr_iter7_geo.TestLocate" name="test_bad[body1]" time="0.400" /><testcase classname="tests.test_sniffr_iter7_geo.TestLocate" name="test_bad[body2]" time="0.499" /><testcase classname="tests.test_park_compat" name="test_cast_returns_8_in_order" time="0.504" /><testcase classname="tests.test_park_compat" name="test_cast_species" time="0.191" /><testcase classname="tests.test_park_compat" name="test_compat_range_and_symmetry" time="0.599" /><testcase classname="tests.test_park_compat" name="test_compat_all_cast_pairs_in_range" time="5.626" /><testcase classname="tests.test_phase1_overpass_rotation" name="test_ttl_constants" time="0.094" /><testcase classname="tests.test_phase1_overpass_rotation" name="test_rotation_skips_failing_and_remembers" time="0.495" /><testcase classname="tests.test_phase1_overpass_rotation" name="test_all_fail_raises_parksdown" time="0.192" /><testcase classname="tests.test_phase1_overpass_rotation" name="test_places_failed_flag" time="0.098" /><testcase classname="tests.test_phase1_overpass_rotation" name="test_places_pending_flag" time="1.313" /><testcase classname="tests.test_phase1_overpass_rotation" name="test_cafe_fail_cached_short" time="0.095" /><testcase classname="tests.test_phase1_overpass_rotation" name="test_full_success_cached_7_days" time="0.094" /><testcase classname="tests.test_phase1_overpass_rotation" name="test_stale_cache_served_when_down" time="0.095" /><testcase classname="tests.test_sniffr_iter6_parks.TestParks" name="test_parks_london" time="0.327" /><testcase classname="tests.test_park_compat" name="test_compat_unknown_404" time="0.273" /><testcase classname="tests.test_sniffr_iter6_parks.TestParks" name="test_parks_cached_fast" time="0.200" /><testcase classname="tests.test_sniffr_iter6_parks.TestParks" name="test_parks_bad_params[params0]" time="0.127" /><testcase classname="tests.test_park_compat" name="test_compat_same_422" time="0.131" /><testcase classname="tests.test_park_compat" name="test_compat_missing_param_422" time="0.268" /><testcase classname="tests.test_sniffr_iter6_parks.TestParks" name="test_parks_bad_params[params1]" time="0.271" /><testcase classname="tests.test_sniffr_iter6_parks.TestParks" name="test_parks_bad_params[params2]" time="0.126" /><testcase classname="tests.test_sniffr_iter7_geo.TestDeckGeo" name="test_sorted_buckets_no_loc" time="20.500" /><testcase classname="tests.test_sniffr_iter6_parks.TestParks" name="test_parks_bad_params[params3]" time="0.202" /><testcase classname="tests.test_sniffr_iter6_parks.TestParks" name="test_parks_ocean_quiet" time="0.199" /><testcase classname="tests.test_phase1_fixes.TestBuckets" name="test_bucket[0.4-under 1 km]" time="0.000" /><testcase classname="tests.test_phase1_fixes.TestBuckets" name="test_bucket[2-~2 km]" time="0.001" /><testcase classname="tests.test_phase1_fixes.TestBuckets" name="test_bucket[5-~5 km]" time="0.000" /><testcase classname="tests.test_phase1_fixes.TestBuckets" name="test_bucket[10-~10 km]" time="0.001" /><testcase classname="tests.test_phase1_fixes.TestBuckets" name="test_bucket[22-in your city]" time="0.000" /><testcase classname="tests.test_phase1_fixes.TestBuckets" name="test_deck_buckets_sorted" time="0.591" /><testcase classname="tests.test_iter14_ratings_ties" name="test_pet_of_week_stable" time="4.296" /><testcase classname="tests.test_iter14_ratings_ties" name="test_averages_one_decimal" time="1.802" /><testcase classname="tests.test_iter14_ratings_ties" name="test_recompute_returns_to_baseline" time="0.902" /><testcase classname="tests.test_iter14_ratings_ties" name="test_country_score_consistent" time="0.899" /><testcase classname="tests.test_iter14_ratings_ties" name="test_no_drift_all_world_pets" time="0.298" /><testcase classname="tests.test_phase1_fixes.TestLocateFallbackOrder" name="test_gps_first" time="0.389" /><testcase classname="tests.test_phase1_fixes.TestLocateFallbackOrder" name="test_typed_when_no_coords" time="0.398" /><testcase classname="tests.test_phase1_fixes.TestLocateFallbackOrder" name="test_coords_win_over_query" time="0.698" /><testcase classname="tests.test_phase1_fixes.TestLocateFallbackOrder" name="test_ip_when_nothing" time="1.002" /><testcase classname="tests.test_phase1_fixes.TestLocateFallbackOrder" name="test_unknown_place_404" time="2.093" /><testcase classname="tests.test_phase1_cafes.TestCafes" name="test_widen_until_two" time="0.001" /><testcase classname="tests.test_phase1_cafes.TestCafes" name="test_hide_when_fewer_than_two" time="0.001" /><testcase classname="tests.test_phase1_cafes.TestCafes" name="test_cafe_failure_keeps_parks" time="0.001" /><testcase classname="tests.test_phase1_cafes.TestCafes" name="test_kind_mapping" time="0.001" /><testcase classname="tests.test_sniffr_v3_chat.TestChatAliceBob" name="test_link_inbox_thread" time="8.099" /><testcase classname="tests.test_sniffr_iter7_geo.TestDeckGeo" name="test_radius_counts" time="1.298" /><testcase classname="tests.test_sniffr_iter7_geo.TestDeckGeo" name="test_species_and_looking" time="1.299" /><testcase classname="tests.test_sniffr_v3_chat.TestChatAliceBob" name="test_auth_guards" time="4.397" /><testcase classname="tests.test_sniffr_iter7_geo.TestDeckGeo" name="test_bad[params0]" time="0.399" /><testcase classname="tests.test_sniffr_iter7_geo.TestDeckGeo" name="test_bad[params1]" time="0.499" /><testcase classname="tests.test_sniffr_iter7_geo.TestDeckGeo" name="test_bad[params2]" time="0.400" /><testcase classname="tests.test_sniffr_iter7_geo.TestDeckGeo" name="test_bad[params3]" time="0.400" /><testcase classname="tests.test_upload_mocked" name="test_pet_upload_and_cutout" time="0.400" /><testcase classname="tests.test_upload_mocked" name="test_empty_cutout_falls_back" time="0.101" /><testcase classname="tests.test_upload_mocked" name="test_person_rejected" time="0.005" /><testcase classname="tests.test_upload_mocked" name="test_non_image_rejected" time="0.001" /><testcase classname="tests.test_sniffr_iter7_geo.TestMap" name="test_map_fuzzed" time="0.587" /><testcase classname="tests.test_sniffr_iter7_geo.TestMap" name="test_places_cached_cell" time="0.500" /><testcase classname="tests.test_sniffr_iter7_geo.TestMap" name="test_places_bad" time="0.399" /><testcase classname="tests.test_sniffr_v3_chat.TestChatAliceBob" name="test_send_mask_profanity_seen_react" time="3.201" /><testcase classname="tests.test_sniffr_v3_chat.TestShare" name="test_share_pet" time="1.102" /><testcase classname="tests.test_sniffr_v3_chat.TestShare" name="test_share_match" time="1.595" /><testcase classname="tests.test_sniffr_v3_chat.TestShare" name="test_pack_and_events" time="2.999" /><testcase classname="tests.test_sniffr_v3_chat.TestChatAliceBob" name="test_ai_helpers" time="5.996" /><testcase classname="tests.test_phase1_fixes.TestAreaNames" name="test_priority" time="0.000" /><testcase classname="tests.test_phase1_fixes.TestAreaNames" name="test_never_placeholder" time="0.000" /><testcase classname="tests.test_public_filters" name="test_test_named_pets_hidden_everywhere" time="3.498" /><testcase classname="tests.test_iter11_files_burst" name="test_map_returns_pets_with_photos" time="0.398" /><testcase classname="tests.test_public_filters" name="test_ratings_cron_requires_secret_and_recomputes" time="2.601" /><testcase classname="tests.test_iter11_files_burst" name="test_files_burst_all_images_load" time="2.799" /><testcase classname="tests.test_sniffr_iter6_parks.TestDeckCutouts" name="test_deck_cutouts_majority" time="0.396" /><testcase classname="tests.test_sniffr_v3_chat.TestSafety" name="test_report_warn_date_block_unmatch" time="93.006" /><testcase classname="tests.test_sniffr_iter6_parks.TestDeckCutouts" name="test_leaderboard" time="0.124" /><testcase classname="tests.test_sniffr_v3_chat.TestAutoHideAdmin" name="test_autohide_and_actions" time="6.536" /><testcase classname="tests.test_sniffr_v3_chat.TestAutoHideAdmin" name="test_admin_guards" time="77.068" /><testcase classname="tests.test_phase1_fixes.TestParkSearchPending" name="test_timeout_then_retry" time="0.392" /><testcase classname="tests.test_sniffr_iter6_parks.TestDateCardParks" name="test_date_card_with_location" time="19.906" /><testcase classname="tests.test_sniffr_v3_chat.TestSafety" name="test_unmatch" time="2.494" /><testcase classname="tests.test_phase1_fixes.TestPetsWithoutLocation" name="test_only_in_whole_city" time="1.536" /><testcase classname="tests.test_sniffr_v3_chat.TestMutual" name="test_mutual_and_guest" time="5.409" /><testcase classname="tests.test_sniffr_v3_chat.TestDemo" name="test_demo_flow" time="7.896" /><testcase classname="tests.test_sniffr_iter7_geo.TestSettings" name="test_show_distance_flow" time="7.301" /><testcase classname="tests.test_sniffr_iter7_geo.TestPlaydate" name="test_playdate_flow" time="8.103" /></testsuite></testsuites>

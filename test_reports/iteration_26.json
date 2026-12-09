@@ -1,0 +1,55 @@
+{
+  "summary": "Iteration 26 tested the modern UI pass on frontend and backend. New suite tests/modern/test_modern_iter26.py: 40/41 pass at -n 3; the one failure is a reveal-timing flake under load that passes when rerun at -n 2. What was verified: (1) Body, .btn, .card-paper and topnav text all compute to Geist, the Geist webfont is loaded, and only .f-wm uses 'Sniffr Display'. A tree-walk of all visible HTML text on /, /swipe, /world, /inbox, /pet/seed03, the report and the chat thread found no Gluten, Gaegu, Dancing Script or Nunito. The only exceptions are decorative SVG <text> 'z' glyphs (see minor issues). (2) No .btn has the ledge shadow. Buttons are pills, the primary coral button has contrast of 4.5:1 or better, .btn-paper has blur(16px), and .btn:active is scale(.98). .card-paper is 18px with a 1px border and blur(16px) in dark mode. Bento chips are 12.5px. (3) Hero at 1440 and 1920 in both themes: the headline 'playdates for pets who sniff first.' is left-aligned, and the tilted phone mockup loads /meadow/phone_swipe.webp and sits right of all copy and CTAs. At 390 the phone is display:none and the copy is centred. The meadow-cta-create and meadow-cta-near buttons navigate correctly. (4) Bento: 12 columns on desktop and 1 column at 390. It has 3 pet images, 3 chat bubbles, a ScoreRing with 2 circles and a %, the theme-correct globe still, an SVG map and 5 chips. Every .reveal ends .in with opacity 1, and there is no horizontal overflow. The swipe, chat, report and world tiles link to /swipe, /inbox, /create and /world. (5) The how strip shows 01, 02, 03 and topnav-how scrolls to it. The footer and its UTM emergent link are present, and the old landing ids are gone. (6) Report /match/<mid>, signed in as alice: the ring has 2 SVG circles, the number '91%' is Geist 600, and there is no heart. (7) No console errors on /, /swipe, /world, /pet, /inbox, report, chat or deck. Contrast (axe): landing light at 390 and 1440, swipe, world, inbox and pet in both themes pass except the items below. The report passes in both themes at 390 and 1440. The thread fails in dark mode because of the chips. Regression: backend pytest 113/113 (1 connection flake that passed on rerun). Meadow suites: 22 failed at first. 16 were load flakes (timeouts at -n 4) that passed on rerun. 6 were stale assertions for the old spec (Dancing Script tagline, centred wordmark, how-it-works top<200), which I updated. All meadow tests now pass.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "/api/world/* (test_world.py::test_averages_one_decimal)", "issue": "One requests ConnectionError during the full run. It passed on rerun, so it is network flakiness and not a regression."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": ".chip in dark theme (chat icebreakers, bento india pack, probably every chip)", "issue": "Contrast fails at about 3:1. The text is near-black #2A1C18 on a fill mixed 45% pastel with the dark surface (#796465, #796c5b, #646f6d, #666c7c). axe failures: icebreaker-chip-0..4 in dark at 390 and 1440 (test_contrast_extra::test_chat_thread[dark-*]) and the bento-india chips in dark at 1440 once revealed. Root cause: index.css lines 516-519 use color-mix(var(--pastel) 45%, var(--surface)) in both themes. Fix: in [data-theme=dark] use a light text colour (var(--text)), or raise the pastel mix to at least 75%.", "selector": "[data-testid^=icebreaker-chip-], [data-testid=bento-india] .chip", "priority": "HIGH"},
+      {"component": "Deck card in dark theme (PetCard Front/Back use .card-paper)", "issue": "The dark .card-paper override (background: var(--glass) rgba(42,35,60,.55) plus blur) makes the stacked deck cards translucent. When the top card is flipped, the next card's pet photo shows through as a blurred ghost (screens_iter26/deck_flipped_1440_dark.jpg). axe also flags the hidden back-face label '<name>'s answers' at 2.8:1 (test_contrast[deck-filters-dark-1440], [pet-page-dark-390]). Fix: keep the deck and pet cards opaque in dark (e.g. [data-theme=dark] .deck-card .card-paper { background: var(--surface) }) and limit glass to non-stacked cards.", "selector": "PetCard.jsx Back/Front .card-paper", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Landing at 1440 and 1920", "issues": ["topnav-how cannot bring 'how it works' to the top because the page ends first. It stops at top=332px (800 high) or 432px (900 high). Add bottom space or a scroll-margin, or accept it."]},
+      {"screen": "Landing at 390", "issues": ["The fixed mobile-theme-toggle (top right) covers bento content while scrolling, for example the chat bubble 'terrified. thursday at the park' (bento_390_light.jpg). Give it a backdrop or hide it after the hero."]},
+      {"screen": "Bento report tile", "issues": ["'dangerously compatible' is hard-coded but shows next to the live /compat score (59% at test time), so the copy reads wrong. Derive the label from the score or pin a high demo pair."]},
+      {"screen": "Report page", "issues": ["Some cartoon styling is still there: the verdict is rotated -2deg, the green and red flags are tilted, and the bars use spring physics with damping 11, which overshoots (the spec says calm ease-out, no bounce) and adds an inset ledge shadow. The ring itself is correct."]},
+      {"screen": "Global SVG glyphs", "issues": ["ThemeToggle.jsx lines 23-24 use fontFamily=\"Nunito\" for the 'z' and PetBits.jsx lines 30-31 use fontFamily=\"Gaegu\" for 'zzz'. These are the only non-Geist fonts left in visible text, apart from the wordmark."]}
+    ]
+  },
+  "test_report_links": [
+    "/app/frontend/tests/modern/test_modern_iter26.py",
+    "/app/frontend/tests/meadow/test_meadow.py",
+    "/app/frontend/tests/meadow/test_meadow_iter25.py",
+    "/app/test_reports/pytest/iter26_modern.xml",
+    "/app/test_reports/pytest/iter26_meadow_regr.xml",
+    "/app/test_reports/pytest/iter26_backend.xml"
+  ],
+  "action_items": [
+    "Fix dark-mode .chip contrast (at least 4.5:1). Icebreaker chips and the bento india-pack chips currently measure about 3:1.",
+    "Make the deck and pet cards opaque in dark mode. The glass card-paper lets the next card show through and triggers the axe failure on the back face.",
+    "Optional polish: remove the spring bounce, rotations and inset shadow on the Report bars and flags; make the bento score label match the score; switch the SVG 'z' glyphs to Geist; handle the mobile theme toggle overlapping content on landing at 390; give 'how it works' room to scroll to the top."
+  ],
+  "critical_code_review_comments": [
+    "Intro.jsx line 117: the intro wordmark uses 'f-display f-hero'. The modern .f-display rule (Geist, index.css line 499) comes later than .f-hero (line 50), so the intro 'sniffr' renders in Geist and then layout-morphs into the Sniffr Display wordmark. Use .f-wm there. ParkSections, PetCard, SignInGate, Location and MatchScreen headings with f-display f-hero also end up Geist, which is fine under the spec, but .f-hero is now dead or confusing.",
+    "index.css line 1 still loads Fredoka, Nunito and Gaegu from Google Fonts, and the old .f-display, .btn and .chip blocks remain, overridden later. This is extra font weight and specificity debt. Drop the unused families and old blocks.",
+    "Bento.jsx swallows /park/cast, /compat and /world/leaderboard errors with no fallback. If /park/cast fails, the swipe tile is an empty box. Add a small static fallback.",
+    "Bento reveal uses an IntersectionObserver with rootMargin -40px. In the -n 4 runs, a tile sometimes did not end .in/opacity 1 (test_bento, about 1 in 6 under load, never in isolation). Consider a fallback that adds .in to everything after a timeout, or when prefers-reduced-motion is set (the CSS already covers reduced motion).",
+    "index.css line 567 forces 20px on any rounded-[24..34px] via an attribute-substring selector with !important. It is broad and fragile. Prefer token classes."
+  ],
+  "updated_files": [
+    "/app/frontend/tests/modern/test_modern_iter26.py (new)",
+    "/app/frontend/tests/meadow/test_meadow.py (tagline now expects Geist instead of Dancing Script)",
+    "/app/frontend/tests/meadow/test_meadow_iter25.py (desktop wordmark left-aligned; how-it-works scroll accepts max scroll)"
+  ],
+  "success_rate": {"backend": "100% (113/113 after 1 network flake rerun)", "frontend": "about 95%: modern suite 40/41 (1 load flake); meadow regression 100% after stale-test updates and flake reruns; contrast fails only on dark chips (thread, landing) and the dark deck/pet card back face"},
+  "test_credentials": "From /app/memory/test_credentials.md: alice+clerk_test@example.com signed in via a Clerk ticket (clerk_token.py). Match id from /app/backend/tests/.mid (a64d780956c4).",
+  "seed_data_creation": "None. Only read-only navigation, plus the existing Alice/Bob match and report.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run the new suite with: cd /app/frontend && /root/pwenv/bin/pytest tests/modern/test_modern_iter26.py -q -p no:cacheprovider -n 3 (about 150s). It saves screenshots to /app/test_reports/screens_iter26 (hero, bento, deck, chat and report at 390 and 1440, plus hero and bento at 1920, in light and dark, and deck_flipped_*_dark). At -n 4 the meadow suites time out on page.goto under load, so rerun failures at -n 2 before reporting them. To re-check the HIGH items, run tests/contrast/test_contrast_extra.py -k chat_thread for the dark chips, and test_contrast.py -k 'deck-filters or pet-page' for the dark card back face. The landing axe run in test_contrast.py does not catch the bento chips because the bento is unrevealed (opacity 0). Scroll first: the reveal_all helper in test_modern_iter26.py does that.",
+  "rca of the issue": "Dark chips: the modern pass changed .chip backgrounds to a 45% pastel mix with var(--surface) but kept the near-black chip text, which was meant for solid pastels. On the dark surface the mix lands at mid-tones, giving about 3:1. Dark deck card: the [data-theme=dark] .card-paper override applies the translucent glass to every card-paper, including the stacked 3D-flip deck cards, so the cards behind show through."
+}

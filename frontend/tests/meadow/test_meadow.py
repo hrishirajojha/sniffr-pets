@@ -105,8 +105,8 @@ def test_copy_ctas_contrast(browser, width, theme):
             assert page.locator(f"[data-testid={t}]").is_visible(), t
         tag = page.locator("[data-testid=meadow-tagline]")
         assert "that one weird lizard" in tag.inner_text()
-        assert "Dancing Script" in tag.evaluate("e=>getComputedStyle(e).fontFamily")
-        assert page.evaluate("document.fonts.check('700 24px \"Dancing Script\"')")
+        # iter26 modern pass: tagline is Geist 400 (no script font)
+        assert tag.evaluate("e=>getComputedStyle(e).fontFamily").startswith("Geist")
         vh = page.viewport_size["height"]
         for t in ["meadow-cta-create", "meadow-cta-near"]:
             b = page.locator(f"[data-testid={t}]").bounding_box()

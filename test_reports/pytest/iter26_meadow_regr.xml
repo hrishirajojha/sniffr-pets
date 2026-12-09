@@ -1,0 +1,583 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="22" skipped="0" tests="102" time="306.444" timestamp="2026-12-09T15:58:00.867094+00:00" hostname="agent-env-14349f7b-7032-48ff-9138-5f3276e701d3"><testcase classname="tests.meadow.test_meadow" name="test_cat_bubble_visible" time="10.266" /><testcase classname="tests.meadow.test_meadow" name="test_layers_load_and_theme[390-light]" time="11.177" /><testcase classname="tests.meadow.test_meadow" name="test_copy_ctas_contrast[390-dark]" time="9.276"><failure message="AssertionError: assert 'Dancing Script' in 'Geist, Inter, sans-serif'&#10; +  where 'Geist, Inter, sans-serif' = evaluate('e=&gt;getComputedStyle(e).fontFamily')&#10; +    where evaluate = &lt;Locator frame=&lt;Frame name= url='https://sniffr-pets--71uf70ts.preview.emergentagent.com/'&gt; selector='[data-testid=meadow-tagline]'&gt;.evaluate">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/pw-browsers/chromium-1255/chrome-linux-arm64/chrome&gt; version=159.0.8154.6&gt;
+width = 390, theme = 'dark'
+
+    @pytest.mark.parametrize("theme", ["light", "dark"])
+    @pytest.mark.parametrize("width", WIDTHS)
+    def test_copy_ctas_contrast(browser, width, theme):
+        ctx, page, errs = open_page(browser, width, theme)
+        try:
+            for t in ["meadow-wordmark", "meadow-tagline", "meadow-cta-create", "meadow-cta-near"]:
+                assert page.locator(f"[data-testid={t}]").is_visible(), t
+            tag = page.locator("[data-testid=meadow-tagline]")
+            assert "that one weird lizard" in tag.inner_text()
+&gt;           assert "Dancing Script" in tag.evaluate("e=&gt;getComputedStyle(e).fontFamily")
+E           AssertionError: assert 'Dancing Script' in 'Geist, Inter, sans-serif'
+E            +  where 'Geist, Inter, sans-serif' = evaluate('e=&gt;getComputedStyle(e).fontFamily')
+E            +    where evaluate = &lt;Locator frame=&lt;Frame name= url='https://sniffr-pets--71uf70ts.preview.emergentagent.com/'&gt; selector='[data-testid=meadow-tagline]'&gt;.evaluate
+
+tests/meadow/test_meadow.py:108: AssertionError</failure></testcase><testcase classname="tests.meadow.test_meadow" name="test_dog_hover_blink" time="13.176" /><testcase classname="tests.meadow.test_meadow" name="test_copy_ctas_contrast[1440-light]" time="8.105"><failure message="AssertionError: assert 'Dancing Script' in 'Geist, Inter, sans-serif'&#10; +  where 'Geist, Inter, sans-serif' = evaluate('e=&gt;getComputedStyle(e).fontFamily')&#10; +    where evaluate = &lt;Locator frame=&lt;Frame name= url='https://sniffr-pets--71uf70ts.preview.emergentagent.com/'&gt; selector='[data-testid=meadow-tagline]'&gt;.evaluate">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/pw-browsers/chromium-1255/chrome-linux-arm64/chrome&gt; version=159.0.8154.6&gt;
+width = 1440, theme = 'light'
+
+    @pytest.mark.parametrize("theme", ["light", "dark"])
+    @pytest.mark.parametrize("width", WIDTHS)
+    def test_copy_ctas_contrast(browser, width, theme):
+        ctx, page, errs = open_page(browser, width, theme)
+        try:
+            for t in ["meadow-wordmark", "meadow-tagline", "meadow-cta-create", "meadow-cta-near"]:
+                assert page.locator(f"[data-testid={t}]").is_visible(), t
+            tag = page.locator("[data-testid=meadow-tagline]")
+            assert "that one weird lizard" in tag.inner_text()
+&gt;           assert "Dancing Script" in tag.evaluate("e=&gt;getComputedStyle(e).fontFamily")
+E           AssertionError: assert 'Dancing Script' in 'Geist, Inter, sans-serif'
+E            +  where 'Geist, Inter, sans-serif' = evaluate('e=&gt;getComputedStyle(e).fontFamily')
+E            +    where evaluate = &lt;Locator frame=&lt;Frame name= url='https://sniffr-pets--71uf70ts.preview.emergentagent.com/'&gt; selector='[data-testid=meadow-tagline]'&gt;.evaluate
+
+tests/meadow/test_meadow.py:108: AssertionError</failure></testcase><testcase classname="tests.meadow.test_meadow" name="test_bunny_bird_animate" time="8.997" /><testcase classname="tests.meadow.test_meadow" name="test_layers_load_and_theme[390-dark]" time="10.201" /><testcase classname="tests.meadow.test_meadow" name="test_dog_flower[click]" time="9.092"><failure message="AssertionError: ([595, 331, 587], 204.5078125, 494.59373474121094)&#10;assert ([595, 331, 587] and 126.4921875 &lt; 80)&#10; +  where 126.4921875 = abs((331 - 204.5078125))">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/pw-browsers/chromium-1255/chrome-linux-arm64/chrome&gt; version=159.0.8154.6&gt;
+how = 'click'
+
+    @pytest.mark.parametrize("how", ["click", "enter"])
+    def test_dog_flower(browser, how):
+        ctx, page, errs = open_page(browser, 1440)
+        try:
+            hero = "[data-testid=meadow-hero]"
+            if how == "click":
+                page.click("[data-testid=meadow-dog]")
+            else:
+                page.focus("[data-testid=meadow-dog]")
+                page.keyboard.press("Enter")
+            page.wait_for_timeout(80)
+            assert page.get_attribute(hero, "data-dog") == "none"
+            assert "m_dog_head_noflower" in page.get_attribute("[data-testid=meadow-dog-img]", "src")
+            assert page.locator("[data-testid=meadow-flower]").count() == 1
+            # sample the flower's position mid/late flight; it should end near the create CTA
+            pts = page.evaluate("""() =&gt; new Promise(r =&gt; { const out = []; const t0 = performance.now(); const f = () =&gt; { const e = document.querySelector('[data-testid=meadow-flower]');
+                if (e) { const b = e.getBoundingClientRect(); out.push([Math.round(performance.now()-t0), Math.round(b.x+b.width/2), Math.round(b.y+b.height/2)]); requestAnimationFrame(f); } else r(out); }; f(); })""")
+            cta = page.locator("[data-testid=meadow-cta-create]").bounding_box()
+            cx, cy = cta["x"] + cta["width"] / 2, cta["y"] + cta["height"] / 2
+            last = pts[-1] if pts else None
+            print("flower path", pts[::6], "cta", cx, cy)
+&gt;           assert last and abs(last[1] - cx) &lt; 80 and abs(last[2] - cy) &lt; 80, (last, cx, cy)
+E           AssertionError: ([595, 331, 587], 204.5078125, 494.59373474121094)
+E           assert ([595, 331, 587] and 126.4921875 &lt; 80)
+E            +  where 126.4921875 = abs((331 - 204.5078125))
+
+tests/meadow/test_meadow.py:183: AssertionError</failure></testcase><testcase classname="tests.meadow.test_meadow" name="test_copy_ctas_contrast[1440-dark]" time="7.697"><failure message="AssertionError: assert 'Dancing Script' in 'Geist, Inter, sans-serif'&#10; +  where 'Geist, Inter, sans-serif' = evaluate('e=&gt;getComputedStyle(e).fontFamily')&#10; +    where evaluate = &lt;Locator frame=&lt;Frame name= url='https://sniffr-pets--71uf70ts.preview.emergentagent.com/'&gt; selector='[data-testid=meadow-tagline]'&gt;.evaluate">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/pw-browsers/chromium-1255/chrome-linux-arm64/chrome&gt; version=159.0.8154.6&gt;
+width = 1440, theme = 'dark'
+
+    @pytest.mark.parametrize("theme", ["light", "dark"])
+    @pytest.mark.parametrize("width", WIDTHS)
+    def test_copy_ctas_contrast(browser, width, theme):
+        ctx, page, errs = open_page(browser, width, theme)
+        try:
+            for t in ["meadow-wordmark", "meadow-tagline", "meadow-cta-create", "meadow-cta-near"]:
+                assert page.locator(f"[data-testid={t}]").is_visible(), t
+            tag = page.locator("[data-testid=meadow-tagline]")
+            assert "that one weird lizard" in tag.inner_text()
+&gt;           assert "Dancing Script" in tag.evaluate("e=&gt;getComputedStyle(e).fontFamily")
+E           AssertionError: assert 'Dancing Script' in 'Geist, Inter, sans-serif'
+E            +  where 'Geist, Inter, sans-serif' = evaluate('e=&gt;getComputedStyle(e).fontFamily')
+E            +    where evaluate = &lt;Locator frame=&lt;Frame name= url='https://sniffr-pets--71uf70ts.preview.emergentagent.com/'&gt; selector='[data-testid=meadow-tagline]'&gt;.evaluate
+
+tests/meadow/test_meadow.py:108: AssertionError</failure></testcase><testcase classname="tests.meadow.test_meadow" name="test_particles_and_pause" time="16.716" /><testcase classname="tests.meadow.test_meadow" name="test_layers_load_and_theme[1440-light]" time="9.995" /><testcase classname="tests.meadow.test_meadow" name="test_dog_flower[enter]" time="14.447" /><testcase classname="tests.meadow.test_meadow" name="test_copy_ctas_contrast[1920-light]" time="7.717"><failure message="AssertionError: assert 'Dancing Script' in 'Geist, Inter, sans-serif'&#10; +  where 'Geist, Inter, sans-serif' = evaluate('e=&gt;getComputedStyle(e).fontFamily')&#10; +    where evaluate = &lt;Locator frame=&lt;Frame name= url='https://sniffr-pets--71uf70ts.preview.emergentagent.com/'&gt; selector='[data-testid=meadow-tagline]'&gt;.evaluate">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/pw-browsers/chromium-1255/chrome-linux-arm64/chrome&gt; version=159.0.8154.6&gt;
+width = 1920, theme = 'light'
+
+    @pytest.mark.parametrize("theme", ["light", "dark"])
+    @pytest.mark.parametrize("width", WIDTHS)
+    def test_copy_ctas_contrast(browser, width, theme):
+        ctx, page, errs = open_page(browser, width, theme)
+        try:
+            for t in ["meadow-wordmark", "meadow-tagline", "meadow-cta-create", "meadow-cta-near"]:
+                assert page.locator(f"[data-testid={t}]").is_visible(), t
+            tag = page.locator("[data-testid=meadow-tagline]")
+            assert "that one weird lizard" in tag.inner_text()
+&gt;           assert "Dancing Script" in tag.evaluate("e=&gt;getComputedStyle(e).fontFamily")
+E           AssertionError: assert 'Dancing Script' in 'Geist, Inter, sans-serif'
+E            +  where 'Geist, Inter, sans-serif' = evaluate('e=&gt;getComputedStyle(e).fontFamily')
+E            +    where evaluate = &lt;Locator frame=&lt;Frame name= url='https://sniffr-pets--71uf70ts.preview.emergentagent.com/'&gt; selector='[data-testid=meadow-tagline]'&gt;.evaluate
+
+tests/meadow/test_meadow.py:108: AssertionError</failure></testcase><testcase classname="tests.meadow.test_meadow" name="test_layers_load_and_theme[1440-dark]" time="24.691" /><testcase classname="tests.meadow.test_meadow" name="test_copy_ctas_contrast[1920-dark]" time="30.125"><failure message="playwright._impl._errors.TimeoutError: Page.goto: Timeout 30000ms exceeded.&#10;Call log:&#10;  - navigating to &quot;https://sniffr-pets--71uf70ts.preview.emergentagent.com/&quot;, waiting until &quot;domcontentloaded&quot;">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/pw-browsers/chromium-1255/chrome-linux-arm64/chrome&gt; version=159.0.8154.6&gt;
+width = 1920, theme = 'dark'
+
+    @pytest.mark.parametrize("theme", ["light", "dark"])
+    @pytest.mark.parametrize("width", WIDTHS)
+    def test_copy_ctas_contrast(browser, width, theme):
+&gt;       ctx, page, errs = open_page(browser, width, theme)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/meadow/test_meadow.py:102: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/meadow/test_meadow.py:40: in open_page
+    page.goto(BASE + path, wait_until="domcontentloaded")
+/root/pwenv/lib/python3.11/site-packages/playwright/sync_api/_generated.py:18561: in goto
+    self._sync(
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/page.py:600: in goto
+    return await self._main_frame.goto(
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/frame.py:217: in goto
+    await self._channel.goto(
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/channel_owner.py:398: in _mapped
+    return mapper(await awaitable)
+                  ^^^^^^^^^^^^^^^
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/channel_owner.py:387: in finish
+    raise e from None
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/channel_owner.py:352: in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;playwright._impl.utils.zones.Zone object at 0xfa99b9387b90&gt;
+func = &lt;function ChannelOwner._wrap_api_call.&lt;locals&gt;.finish.&lt;locals&gt;.&lt;lambda&gt; at 0xfa99b8272de0&gt;
+
+    async def run_async(self, func: Callable[[], Awaitable[R]]) -&gt; R:
+        # Python: run() of an async function. The coroutine runs when it is awaited,
+        # so the zone must be current while it is awaited, not while it is created.
+        token = _async_local_storage.set(self)
+        try:
+&gt;           return await func()
+                   ^^^^^^^^^^^^
+E           playwright._impl._errors.TimeoutError: Page.goto: Timeout 30000ms exceeded.
+E           Call log:
+E             - navigating to "https://sniffr-pets--71uf70ts.preview.emergentagent.com/", waiting until "domcontentloaded"
+
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/utils/zones.py:58: TimeoutError</failure></testcase><testcase classname="tests.meadow.test_meadow" name="test_mobile_dpr_cap" time="30.113"><failure message="playwright._impl._errors.TimeoutError: Page.goto: Timeout 30000ms exceeded.&#10;Call log:&#10;  - navigating to &quot;https://sniffr-pets--71uf70ts.preview.emergentagent.com/&quot;, waiting until &quot;domcontentloaded&quot;">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/pw-browsers/chromium-1255/chrome-linux-arm64/chrome&gt; version=159.0.8154.6&gt;
+
+    def test_mobile_dpr_cap(browser):
+&gt;       ctx, page, _ = open_page(browser, 390)
+                       ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/meadow/test_meadow.py:290: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/meadow/test_meadow.py:40: in open_page
+    page.goto(BASE + path, wait_until="domcontentloaded")
+/root/pwenv/lib/python3.11/site-packages/playwright/sync_api/_generated.py:18561: in goto
+    self._sync(
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/page.py:600: in goto
+    return await self._main_frame.goto(
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/frame.py:217: in goto
+    await self._channel.goto(
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/channel_owner.py:398: in _mapped
+    return mapper(await awaitable)
+                  ^^^^^^^^^^^^^^^
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/channel_owner.py:387: in finish
+    raise e from None
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/channel_owner.py:352: in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;playwright._impl.utils.zones.Zone object at 0xfdb06b508b10&gt;
+func = &lt;function ChannelOwner._wrap_api_call.&lt;locals&gt;.finish.&lt;locals&gt;.&lt;lambda&gt; at 0xfdb06b514400&gt;
+
+    async def run_async(self, func: Callable[[], Awaitable[R]]) -&gt; R:
+        # Python: run() of an async function. The coroutine runs when it is awaited,
+        # so the zone must be current while it is awaited, not while it is created.
+        token = _async_local_storage.set(self)
+        try:
+&gt;           return await func()
+                   ^^^^^^^^^^^^
+E           playwright._impl._errors.TimeoutError: Page.goto: Timeout 30000ms exceeded.
+E           Call log:
+E             - navigating to "https://sniffr-pets--71uf70ts.preview.emergentagent.com/", waiting until "domcontentloaded"
+
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/utils/zones.py:58: TimeoutError</failure></testcase><testcase classname="tests.meadow.test_meadow" name="test_flower_path_smooth" time="23.898" /><testcase classname="tests.meadow.test_meadow" name="test_all_meadow_files_served" time="26.501" /><testcase classname="tests.meadow.test_meadow" name="test_cat[click]" time="27.658" /><testcase classname="tests.meadow.test_meadow" name="test_cta_navigation" time="3.424" /><testcase classname="tests.meadow.test_meadow" name="test_parallax_vars" time="13.768" /><testcase classname="tests.meadow.test_meadow" name="test_reduced_motion[1440]" time="5.373" /><testcase classname="tests.meadow.test_meadow" name="test_scroll_cue" time="10.405"><failure message="AssertionError: 900&#10;assert 900 &lt; 200">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/pw-browsers/chromium-1255/chrome-linux-arm64/chrome&gt; version=159.0.8154.6&gt;
+
+    def test_scroll_cue(browser):
+        ctx, page, _ = open_page(browser, 1440)
+        try:
+            assert hit_ok(page, "meadow-scroll-cue") == []
+            page.click("[data-testid=meadow-scroll-cue]", force=True)
+            page.wait_for_timeout(1500)
+            top = page.evaluate("document.getElementById('landing-near-you-anchor').getBoundingClientRect().top")
+&gt;           assert 0 &lt;= top &lt; 200, top
+E           AssertionError: 900
+E           assert 900 &lt; 200
+
+tests/meadow/test_meadow.py:353: AssertionError</failure></testcase><testcase classname="tests.meadow.test_meadow" name="test_reduced_motion[390]" time="9.800" /><testcase classname="tests.meadow.test_meadow" name="test_copy_ctas_contrast[390-light]" time="8.490"><failure message="AssertionError: assert 'Dancing Script' in 'Geist, Inter, sans-serif'&#10; +  where 'Geist, Inter, sans-serif' = evaluate('e=&gt;getComputedStyle(e).fontFamily')&#10; +    where evaluate = &lt;Locator frame=&lt;Frame name= url='https://sniffr-pets--71uf70ts.preview.emergentagent.com/'&gt; selector='[data-testid=meadow-tagline]'&gt;.evaluate">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/pw-browsers/chromium-1255/chrome-linux-arm64/chrome&gt; version=159.0.8154.6&gt;
+width = 390, theme = 'light'
+
+    @pytest.mark.parametrize("theme", ["light", "dark"])
+    @pytest.mark.parametrize("width", WIDTHS)
+    def test_copy_ctas_contrast(browser, width, theme):
+        ctx, page, errs = open_page(browser, width, theme)
+        try:
+            for t in ["meadow-wordmark", "meadow-tagline", "meadow-cta-create", "meadow-cta-near"]:
+                assert page.locator(f"[data-testid={t}]").is_visible(), t
+            tag = page.locator("[data-testid=meadow-tagline]")
+            assert "that one weird lizard" in tag.inner_text()
+&gt;           assert "Dancing Script" in tag.evaluate("e=&gt;getComputedStyle(e).fontFamily")
+E           AssertionError: assert 'Dancing Script' in 'Geist, Inter, sans-serif'
+E            +  where 'Geist, Inter, sans-serif' = evaluate('e=&gt;getComputedStyle(e).fontFamily')
+E            +    where evaluate = &lt;Locator frame=&lt;Frame name= url='https://sniffr-pets--71uf70ts.preview.emergentagent.com/'&gt; selector='[data-testid=meadow-tagline]'&gt;.evaluate
+
+tests/meadow/test_meadow.py:108: AssertionError</failure></testcase><testcase classname="tests.meadow.test_meadow" name="test_below_hero" time="10.082" /><testcase classname="tests.meadow.test_meadow" name="test_cat[enter]" time="13.612" /><testcase classname="tests.meadow.test_meadow" name="test_app_background[/inbox-dark]" time="9.200" /><testcase classname="tests.meadow.test_meadow" name="test_app_background[/swipe-light]" time="10.894" /><testcase classname="tests.meadow.test_meadow_iter23" name="test_seam[1920-light]" time="13.200" /><testcase classname="tests.meadow.test_meadow" name="test_app_background[/create-light]" time="7.900" /><testcase classname="tests.meadow.test_meadow" name="test_app_background[/swipe-dark]" time="11.599" /><testcase classname="tests.meadow.test_meadow_iter23" name="test_cta_near_white[1440-light]" time="9.486" /><testcase classname="tests.meadow.test_meadow_iter23" name="test_seam[1920-dark]" time="10.400" /><testcase classname="tests.meadow.test_meadow" name="test_app_background[/create-dark]" time="9.401" /><testcase classname="tests.meadow.test_meadow_iter23" name="test_cta_near_white[1440-dark]" time="7.605" /><testcase classname="tests.meadow.test_meadow_iter23" name="test_glow[light]" time="8.499" /><testcase classname="tests.meadow.test_meadow" name="test_app_background[/world-light]" time="23.213" /><testcase classname="tests.meadow.test_meadow_iter23" name="test_seam[390-light]" time="11.310" /><testcase classname="tests.meadow.test_meadow_iter23" name="test_bunny" time="12.201" /><testcase classname="tests.meadow.test_meadow_iter23" name="test_glow[dark]" time="7.200" /><testcase classname="tests.meadow.test_meadow_iter23" name="test_seam[390-dark]" time="9.796" /><testcase classname="tests.meadow.test_meadow_iter23" name="test_cta_near_white[390-light]" time="7.697" /><testcase classname="tests.meadow.test_meadow_iter23" name="test_dog_rig[390]" time="7.891" /><testcase classname="tests.meadow.test_meadow_iter23" name="test_seam[1440-light]" time="9.102" /><testcase classname="tests.meadow.test_meadow_iter23" name="test_cta_near_white[390-dark]" time="6.898" /><testcase classname="tests.meadow.test_meadow" name="test_app_background[/world-dark]" time="15.004" /><testcase classname="tests.meadow.test_meadow_iter23" name="test_dog_rig[1440]" time="10.705" /><testcase classname="tests.meadow.test_meadow_iter23" name="test_no_moon[/-390]" time="30.141"><failure message="playwright._impl._errors.TimeoutError: Page.goto: Timeout 30000ms exceeded.&#10;Call log:&#10;  - navigating to &quot;https://sniffr-pets--71uf70ts.preview.emergentagent.com/&quot;, waiting until &quot;domcontentloaded&quot;">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/pw-browsers/chromium-1255/chrome-linux-arm64/chrome&gt; version=159.0.8154.6&gt;
+path = '/', width = 390
+
+    @pytest.mark.parametrize("width", [390, 1440])
+    @pytest.mark.parametrize("path", ["/", "/world", "/swipe", "/top"])
+    def test_no_moon(browser, path, width):
+&gt;       ctx, page, _ = open_page(browser, width, "dark", path=path, wait_hero=False)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/meadow/test_meadow_iter23.py:120: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/meadow/test_meadow.py:40: in open_page
+    page.goto(BASE + path, wait_until="domcontentloaded")
+/root/pwenv/lib/python3.11/site-packages/playwright/sync_api/_generated.py:18561: in goto
+    self._sync(
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/page.py:600: in goto
+    return await self._main_frame.goto(
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/frame.py:217: in goto
+    await self._channel.goto(
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/channel_owner.py:398: in _mapped
+    return mapper(await awaitable)
+                  ^^^^^^^^^^^^^^^
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/channel_owner.py:387: in finish
+    raise e from None
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/channel_owner.py:352: in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;playwright._impl.utils.zones.Zone object at 0xfddf68e7c990&gt;
+func = &lt;function ChannelOwner._wrap_api_call.&lt;locals&gt;.finish.&lt;locals&gt;.&lt;lambda&gt; at 0xfddf68ec0ea0&gt;
+
+    async def run_async(self, func: Callable[[], Awaitable[R]]) -&gt; R:
+        # Python: run() of an async function. The coroutine runs when it is awaited,
+        # so the zone must be current while it is awaited, not while it is created.
+        token = _async_local_storage.set(self)
+        try:
+&gt;           return await func()
+                   ^^^^^^^^^^^^
+E           playwright._impl._errors.TimeoutError: Page.goto: Timeout 30000ms exceeded.
+E           Call log:
+E             - navigating to "https://sniffr-pets--71uf70ts.preview.emergentagent.com/", waiting until "domcontentloaded"
+
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/utils/zones.py:58: TimeoutError</failure></testcase><testcase classname="tests.meadow.test_meadow_iter23" name="test_seam[1440-dark]" time="30.121"><failure message="playwright._impl._errors.TimeoutError: Page.goto: Timeout 30000ms exceeded.&#10;Call log:&#10;  - navigating to &quot;https://sniffr-pets--71uf70ts.preview.emergentagent.com/&quot;, waiting until &quot;domcontentloaded&quot;">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/pw-browsers/chromium-1255/chrome-linux-arm64/chrome&gt; version=159.0.8154.6&gt;
+width = 1440, theme = 'dark'
+
+    @pytest.mark.parametrize("theme", ["light", "dark"])
+    @pytest.mark.parametrize("width", WIDTHS)
+    def test_seam(browser, width, theme):
+&gt;       ctx, page, _ = open_page(browser, width, theme)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/meadow/test_meadow_iter23.py:26: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/meadow/test_meadow.py:40: in open_page
+    page.goto(BASE + path, wait_until="domcontentloaded")
+/root/pwenv/lib/python3.11/site-packages/playwright/sync_api/_generated.py:18561: in goto
+    self._sync(
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/page.py:600: in goto
+    return await self._main_frame.goto(
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/frame.py:217: in goto
+    await self._channel.goto(
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/channel_owner.py:398: in _mapped
+    return mapper(await awaitable)
+                  ^^^^^^^^^^^^^^^
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/channel_owner.py:387: in finish
+    raise e from None
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/channel_owner.py:352: in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;playwright._impl.utils.zones.Zone object at 0xfdb06ac45350&gt;
+func = &lt;function ChannelOwner._wrap_api_call.&lt;locals&gt;.finish.&lt;locals&gt;.&lt;lambda&gt; at 0xfdb06b3e8680&gt;
+
+    async def run_async(self, func: Callable[[], Awaitable[R]]) -&gt; R:
+        # Python: run() of an async function. The coroutine runs when it is awaited,
+        # so the zone must be current while it is awaited, not while it is created.
+        token = _async_local_storage.set(self)
+        try:
+&gt;           return await func()
+                   ^^^^^^^^^^^^
+E           playwright._impl._errors.TimeoutError: Page.goto: Timeout 30000ms exceeded.
+E           Call log:
+E             - navigating to "https://sniffr-pets--71uf70ts.preview.emergentagent.com/", waiting until "domcontentloaded"
+
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/utils/zones.py:58: TimeoutError</failure></testcase><testcase classname="tests.meadow.test_meadow_iter23" name="test_dog_rig[1920]" time="30.226"><failure message="playwright._impl._errors.TimeoutError: Page.goto: Timeout 30000ms exceeded.&#10;Call log:&#10;  - navigating to &quot;https://sniffr-pets--71uf70ts.preview.emergentagent.com/&quot;, waiting until &quot;domcontentloaded&quot;">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/pw-browsers/chromium-1255/chrome-linux-arm64/chrome&gt; version=159.0.8154.6&gt;
+width = 1920
+
+    @pytest.mark.parametrize("width", [390, 1440, 1920])
+    def test_dog_rig(browser, width):
+&gt;       ctx, page, errs = open_page(browser, width)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/meadow/test_meadow_iter23.py:89: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/meadow/test_meadow.py:40: in open_page
+    page.goto(BASE + path, wait_until="domcontentloaded")
+/root/pwenv/lib/python3.11/site-packages/playwright/sync_api/_generated.py:18561: in goto
+    self._sync(
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/page.py:600: in goto
+    return await self._main_frame.goto(
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/frame.py:217: in goto
+    await self._channel.goto(
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/channel_owner.py:398: in _mapped
+    return mapper(await awaitable)
+                  ^^^^^^^^^^^^^^^
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/channel_owner.py:387: in finish
+    raise e from None
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/channel_owner.py:352: in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;playwright._impl.utils.zones.Zone object at 0xfee7f4f97dd0&gt;
+func = &lt;function ChannelOwner._wrap_api_call.&lt;locals&gt;.finish.&lt;locals&gt;.&lt;lambda&gt; at 0xfee7f5888ea0&gt;
+
+    async def run_async(self, func: Callable[[], Awaitable[R]]) -&gt; R:
+        # Python: run() of an async function. The coroutine runs when it is awaited,
+        # so the zone must be current while it is awaited, not while it is created.
+        token = _async_local_storage.set(self)
+        try:
+&gt;           return await func()
+                   ^^^^^^^^^^^^
+E           playwright._impl._errors.TimeoutError: Page.goto: Timeout 30000ms exceeded.
+E           Call log:
+E             - navigating to "https://sniffr-pets--71uf70ts.preview.emergentagent.com/", waiting until "domcontentloaded"
+
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/utils/zones.py:58: TimeoutError</failure></testcase><testcase classname="tests.meadow.test_meadow" name="test_app_background[/inbox-light]" time="30.886"><failure message="playwright._impl._errors.TimeoutError: Page.goto: Timeout 30000ms exceeded.&#10;Call log:&#10;  - navigating to &quot;https://sniffr-pets--71uf70ts.preview.emergentagent.com/inbox&quot;, waiting until &quot;domcontentloaded&quot;">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/pw-browsers/chromium-1255/chrome-linux-arm64/chrome&gt; version=159.0.8154.6&gt;
+path = '/inbox', theme = 'light'
+
+    @pytest.mark.parametrize("theme", ["light", "dark"])
+    @pytest.mark.parametrize("path", ["/swipe", "/world", "/inbox", "/create"])
+    def test_app_background(browser, path, theme):
+&gt;       ctx, page, errs = open_page(browser, 1440, theme, path=path, wait_hero=False)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/meadow/test_meadow.py:376: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/meadow/test_meadow.py:40: in open_page
+    page.goto(BASE + path, wait_until="domcontentloaded")
+/root/pwenv/lib/python3.11/site-packages/playwright/sync_api/_generated.py:18561: in goto
+    self._sync(
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/page.py:600: in goto
+    return await self._main_frame.goto(
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/frame.py:217: in goto
+    await self._channel.goto(
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/channel_owner.py:398: in _mapped
+    return mapper(await awaitable)
+                  ^^^^^^^^^^^^^^^
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/channel_owner.py:387: in finish
+    raise e from None
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/channel_owner.py:352: in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;playwright._impl.utils.zones.Zone object at 0xfa99b8121a90&gt;
+func = &lt;function ChannelOwner._wrap_api_call.&lt;locals&gt;.finish.&lt;locals&gt;.&lt;lambda&gt; at 0xfa99b82af420&gt;
+
+    async def run_async(self, func: Callable[[], Awaitable[R]]) -&gt; R:
+        # Python: run() of an async function. The coroutine runs when it is awaited,
+        # so the zone must be current while it is awaited, not while it is created.
+        token = _async_local_storage.set(self)
+        try:
+&gt;           return await func()
+                   ^^^^^^^^^^^^
+E           playwright._impl._errors.TimeoutError: Page.goto: Timeout 30000ms exceeded.
+E           Call log:
+E             - navigating to "https://sniffr-pets--71uf70ts.preview.emergentagent.com/inbox", waiting until "domcontentloaded"
+
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/utils/zones.py:58: TimeoutError</failure></testcase><testcase classname="tests.meadow.test_meadow_iter23" name="test_no_moon[/-1440]" time="4.217" /><testcase classname="tests.meadow.test_meadow_iter23" name="test_no_moon[/swipe-1440]" time="7.081" /><testcase classname="tests.meadow.test_meadow_iter23" name="test_no_moon[/world-390]" time="36.283"><failure message="playwright._impl._errors.TimeoutError: Page.screenshot: Timeout 30000ms exceeded.&#10;Call log:&#10;  - taking page screenshot&#10;  - waiting for fonts to load...&#10;  - fonts loaded">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/pw-browsers/chromium-1255/chrome-linux-arm64/chrome&gt; version=159.0.8154.6&gt;
+path = '/world', width = 390
+
+    @pytest.mark.parametrize("width", [390, 1440])
+    @pytest.mark.parametrize("path", ["/", "/world", "/swipe", "/top"])
+    def test_no_moon(browser, path, width):
+        ctx, page, _ = open_page(browser, width, "dark", path=path, wait_hero=False)
+        try:
+            page.wait_for_selector("[data-testid=pet-scene]", state="attached", timeout=20000)
+            page.wait_for_timeout(1500)
+            v = page.evaluate("[...document.querySelectorAll('.scene-moon,.dream-moon')].filter(e=&gt;{const s=getComputedStyle(e),r=e.getBoundingClientRect();return s.display!=='none'&amp;&amp;s.visibility!=='hidden'&amp;&amp;+s.opacity&gt;0&amp;&amp;r.width&gt;0&amp;&amp;!e.closest('[data-testid=meadow-hero]')}).length")
+            assert v == 0, v
+            if width == 390:
+&gt;               page.screenshot(path=f"{SHOTS}/i23_moon{path.replace('/', '_')}_{width}.jpg", type="jpeg", quality=40)
+
+tests/meadow/test_meadow_iter23.py:127: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/root/pwenv/lib/python3.11/site-packages/playwright/sync_api/_generated.py:20272: in screenshot
+    self._sync(
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/page.py:1056: in screenshot
+    result = await self._channel.screenshot(
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/channel_owner.py:398: in _mapped
+    return mapper(await awaitable)
+                  ^^^^^^^^^^^^^^^
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/channel_owner.py:387: in finish
+    raise e from None
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/channel_owner.py:352: in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;playwright._impl.utils.zones.Zone object at 0xfddf5b33b710&gt;
+func = &lt;function ChannelOwner._wrap_api_call.&lt;locals&gt;.finish.&lt;locals&gt;.&lt;lambda&gt; at 0xfddf68dfaa20&gt;
+
+    async def run_async(self, func: Callable[[], Awaitable[R]]) -&gt; R:
+        # Python: run() of an async function. The coroutine runs when it is awaited,
+        # so the zone must be current while it is awaited, not while it is created.
+        token = _async_local_storage.set(self)
+        try:
+&gt;           return await func()
+                   ^^^^^^^^^^^^
+E           playwright._impl._errors.TimeoutError: Page.screenshot: Timeout 30000ms exceeded.
+E           Call log:
+E             - taking page screenshot
+E             - waiting for fonts to load...
+E             - fonts loaded
+
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/utils/zones.py:58: TimeoutError</failure></testcase><testcase classname="tests.meadow.test_meadow_iter23" name="test_scroll_cue_position[390]" time="10.302" /><testcase classname="tests.meadow.test_meadow_iter23" name="test_no_moon[/top-390]" time="11.797" /><testcase classname="tests.meadow.test_meadow_iter25" name="test_fullscreen[390x844-light]" time="14.898" /><testcase classname="tests.meadow.test_meadow_iter23" name="test_scroll_cue_position[1440]" time="12.596"><failure message="AssertionError: 900&#10;assert 900 &lt; 200">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/pw-browsers/chromium-1255/chrome-linux-arm64/chrome&gt; version=159.0.8154.6&gt;
+width = 1440
+
+    @pytest.mark.parametrize("width", [390, 1440, 1920])
+    def test_scroll_cue_position(browser, width):
+        ctx, page, _ = open_page(browser, width)
+        try:
+            c = page.locator("[data-testid=meadow-scroll-cue]").bounding_box()
+            d = page.locator("[data-testid=meadow-dog]").bounding_box()
+            h = page.locator("[data-testid=meadow-hero]").bounding_box()
+            overlap = not (c["x"] &gt; d["x"] + d["width"] or c["x"] + c["width"] &lt; d["x"] or c["y"] &gt; d["y"] + d["height"] or c["y"] + c["height"] &lt; d["y"])
+            assert not overlap, (c, d)
+            assert c["x"] &gt; h["x"] + h["width"] * 0.75 and c["y"] &gt; h["y"] + h["height"] * 0.75, (c, h)
+            assert hit_ok(page, "meadow-scroll-cue") == []
+            page.click("[data-testid=meadow-scroll-cue]", force=True)
+            page.wait_for_timeout(1500)
+            top = page.evaluate("document.getElementById('landing-near-you-anchor').getBoundingClientRect().top")
+&gt;           assert 0 &lt;= top &lt; 200, top
+E           AssertionError: 900
+E           assert 900 &lt; 200
+
+tests/meadow/test_meadow_iter23.py:161: AssertionError</failure></testcase><testcase classname="tests.meadow.test_meadow_iter23" name="test_no_moon[/top-1440]" time="7.612" /><testcase classname="tests.meadow.test_meadow_iter25" name="test_fullscreen[390x844-dark]" time="13.602" /><testcase classname="tests.meadow.test_meadow_iter23" name="test_scroll_cue_position[1920]" time="13.094"><failure message="AssertionError: 1080&#10;assert 1080 &lt; 200">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/pw-browsers/chromium-1255/chrome-linux-arm64/chrome&gt; version=159.0.8154.6&gt;
+width = 1920
+
+    @pytest.mark.parametrize("width", [390, 1440, 1920])
+    def test_scroll_cue_position(browser, width):
+        ctx, page, _ = open_page(browser, width)
+        try:
+            c = page.locator("[data-testid=meadow-scroll-cue]").bounding_box()
+            d = page.locator("[data-testid=meadow-dog]").bounding_box()
+            h = page.locator("[data-testid=meadow-hero]").bounding_box()
+            overlap = not (c["x"] &gt; d["x"] + d["width"] or c["x"] + c["width"] &lt; d["x"] or c["y"] &gt; d["y"] + d["height"] or c["y"] + c["height"] &lt; d["y"])
+            assert not overlap, (c, d)
+            assert c["x"] &gt; h["x"] + h["width"] * 0.75 and c["y"] &gt; h["y"] + h["height"] * 0.75, (c, h)
+            assert hit_ok(page, "meadow-scroll-cue") == []
+            page.click("[data-testid=meadow-scroll-cue]", force=True)
+            page.wait_for_timeout(1500)
+            top = page.evaluate("document.getElementById('landing-near-you-anchor').getBoundingClientRect().top")
+&gt;           assert 0 &lt;= top &lt; 200, top
+E           AssertionError: 1080
+E           assert 1080 &lt; 200
+
+tests/meadow/test_meadow_iter23.py:161: AssertionError</failure></testcase><testcase classname="tests.meadow.test_meadow_iter23" name="test_cat_bubble_390" time="17.103" /><testcase classname="tests.meadow.test_meadow_iter25" name="test_fullscreen[820x1180-light]" time="9.000" /><testcase classname="tests.meadow.test_meadow_iter23" name="test_reduced_rig" time="9.419" /><testcase classname="tests.meadow.test_meadow_iter23" name="test_no_moon[/world-1440]" time="7.489" /><testcase classname="tests.meadow.test_meadow_iter25" name="test_fullscreen[1920x1080-light]" time="9.617" /><testcase classname="tests.meadow.test_meadow_iter23" name="test_no_moon[/swipe-390]" time="9.303" /><testcase classname="tests.meadow.test_meadow_iter25" name="test_fullscreen[820x1180-dark]" time="9.832" /><testcase classname="tests.meadow.test_meadow_iter25" name="test_fullscreen[2560x1080-dark]" time="14.386" /><testcase classname="tests.meadow.test_meadow_iter25" name="test_fullscreen[1440x800-light]" time="6.615" /><testcase classname="tests.meadow.test_meadow_iter25" name="test_fullscreen[1920x1080-dark]" time="10.300" /><testcase classname="tests.meadow.test_meadow_iter25" name="test_emergent_link[390x844-dark]" time="9.206" /><testcase classname="tests.meadow.test_meadow_iter25" name="test_fullscreen[1440x800-dark]" time="8.306" /><testcase classname="tests.meadow.test_meadow_iter25" name="test_emergent_link[390x844-light]" time="6.694" /><testcase classname="tests.meadow.test_meadow_iter25" name="test_emergent_link[820x1180-light]" time="7.287" /><testcase classname="tests.meadow.test_meadow_iter25" name="test_fullscreen[2560x1080-light]" time="9.404" /><testcase classname="tests.meadow.test_meadow_iter25" name="test_emergent_link[820x1180-dark]" time="7.292" /><testcase classname="tests.meadow.test_meadow_iter25" name="test_emergent_link[1440x800-dark]" time="7.710" /><testcase classname="tests.meadow.test_meadow_iter25" name="test_emergent_link[1920x1080-light]" time="7.106" /><testcase classname="tests.meadow.test_meadow_iter25" name="test_emergent_link[1920x1080-dark]" time="7.089" /><testcase classname="tests.meadow.test_meadow_iter25" name="test_emergent_link[1440x800-light]" time="9.001" /><testcase classname="tests.meadow.test_meadow_iter25" name="test_emergent_link[2560x1080-light]" time="5.783" /><testcase classname="tests.meadow.test_meadow_iter25" name="test_emergent_link[2560x1080-dark]" time="6.610" /><testcase classname="tests.meadow.test_meadow_iter25" name="test_footer_other_pages[/swipe]" time="5.909" /><testcase classname="tests.meadow.test_meadow_iter25" name="test_overlay_nav[light]" time="9.517"><failure message="AssertionError: 332.125&#10;assert 332.125 &lt; 200">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/pw-browsers/chromium-1255/chrome-linux-arm64/chrome&gt; version=159.0.8154.6&gt;
+theme = 'light'
+
+    @pytest.mark.parametrize("theme", ["light", "dark"])
+    def test_overlay_nav(browser, theme):
+        ctx, page, errs = open_vp(browser, 1440, 800, theme)
+        try:
+            nav = page.locator("[data-testid=desktop-top-nav]")
+            s = nav.evaluate("e=&gt;{const c=getComputedStyle(e),r=e.getBoundingClientRect();return {pos:c.position,top:r.top,bg:c.backgroundColor,bf:c.backdropFilter,ov:e.dataset.overlay,solid:e.dataset.solid}}")
+            assert s["ov"] == "true" and s["solid"] == "false" and s["pos"] == "absolute" and s["top"] == 0, s
+            assert s["bg"] in ("rgba(0, 0, 0, 0)", "transparent") and s["bf"] in ("none", ""), s
+            assert page.locator("[data-testid=landing-how-link]").count() == 0
+            assert page.locator("[data-testid=landing-start-swiping]").count() == 0
+            sc = page.evaluate("(()=&gt;{const s=document.querySelector('.m-topscrim');const c=getComputedStyle(s);return {h:s.getBoundingClientRect().height,bg:c.backgroundImage}})()")
+            exp = "rgba(20, 16, 40, 0.35)" if theme == "dark" else "rgba(255, 240, 230, 0.3)"
+            assert sc["h"] == 120 and exp in sc["bg"], sc
+            page.click("[data-testid=topnav-how]")
+            page.wait_for_timeout(1800)
+            t = page.evaluate("document.getElementById('how-it-works').getBoundingClientRect().top")
+&gt;           assert -5 &lt; t &lt; 200, t
+E           AssertionError: 332.125
+E           assert 332.125 &lt; 200
+
+tests/meadow/test_meadow_iter25.py:116: AssertionError</failure></testcase><testcase classname="tests.meadow.test_meadow_iter25" name="test_footer_other_pages[/world]" time="6.597"><failure message="AssertionError: assert '' == 'relative'&#10;  &#10;  - relative">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/pw-browsers/chromium-1255/chrome-linux-arm64/chrome&gt; version=159.0.8154.6&gt;
+path = '/world'
+
+    @pytest.mark.parametrize("path", ["/swipe", "/world"])
+    def test_footer_other_pages(browser, path):
+        ctx, page, _ = open_vp(browser, 1440, 800, "light", path=path)
+        try:
+            page.wait_for_selector("[data-testid=footer-made-with-emergent]", timeout=10000)
+            nav = page.locator("[data-testid=desktop-top-nav]")
+            assert nav.get_attribute("data-overlay") == "false"
+&gt;           assert nav.evaluate("e=&gt;getComputedStyle(e).position") == "relative"
+E           AssertionError: assert '' == 'relative'
+E             
+E             - relative
+
+tests/meadow/test_meadow_iter25.py:93: AssertionError</failure></testcase><testcase classname="tests.meadow.test_meadow_iter25" name="test_overlay_nav[dark]" time="9.110"><failure message="AssertionError: 332.125&#10;assert 332.125 &lt; 200">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/pw-browsers/chromium-1255/chrome-linux-arm64/chrome&gt; version=159.0.8154.6&gt;
+theme = 'dark'
+
+    @pytest.mark.parametrize("theme", ["light", "dark"])
+    def test_overlay_nav(browser, theme):
+        ctx, page, errs = open_vp(browser, 1440, 800, theme)
+        try:
+            nav = page.locator("[data-testid=desktop-top-nav]")
+            s = nav.evaluate("e=&gt;{const c=getComputedStyle(e),r=e.getBoundingClientRect();return {pos:c.position,top:r.top,bg:c.backgroundColor,bf:c.backdropFilter,ov:e.dataset.overlay,solid:e.dataset.solid}}")
+            assert s["ov"] == "true" and s["solid"] == "false" and s["pos"] == "absolute" and s["top"] == 0, s
+            assert s["bg"] in ("rgba(0, 0, 0, 0)", "transparent") and s["bf"] in ("none", ""), s
+            assert page.locator("[data-testid=landing-how-link]").count() == 0
+            assert page.locator("[data-testid=landing-start-swiping]").count() == 0
+            sc = page.evaluate("(()=&gt;{const s=document.querySelector('.m-topscrim');const c=getComputedStyle(s);return {h:s.getBoundingClientRect().height,bg:c.backgroundImage}})()")
+            exp = "rgba(20, 16, 40, 0.35)" if theme == "dark" else "rgba(255, 240, 230, 0.3)"
+            assert sc["h"] == 120 and exp in sc["bg"], sc
+            page.click("[data-testid=topnav-how]")
+            page.wait_for_timeout(1800)
+            t = page.evaluate("document.getElementById('how-it-works').getBoundingClientRect().top")
+&gt;           assert -5 &lt; t &lt; 200, t
+E           AssertionError: 332.125
+E           assert 332.125 &lt; 200
+
+tests/meadow/test_meadow_iter25.py:116: AssertionError</failure></testcase><testcase classname="tests.meadow.test_meadow_iter25" name="test_nav_contrast[1440-light]" time="9.593" /><testcase classname="tests.meadow.test_meadow_iter25" name="test_nav_contrast[1920-light]" time="8.792" /><testcase classname="tests.meadow.test_meadow_iter25" name="test_nav_contrast[1440-dark]" time="8.976" /><testcase classname="tests.meadow.test_meadow_iter25" name="test_nav_contrast[1920-dark]" time="13.395" /><testcase classname="tests.meadow.test_meadow_iter25" name="test_layout[390x844]" time="8.000" /><testcase classname="tests.meadow.test_meadow_iter25" name="test_layout[820x1180]" time="9.399" /><testcase classname="tests.meadow.test_meadow_iter25" name="test_layout[1440x800]" time="7.811"><failure message="AssertionError: {'vw': 1440, 'vh': 800, 'wm': {'t': 136, 'b': 237, 'l': 100.796875, 'r': 376, ...}, 'cta': {'t': 438, 'b': 491.1875, 'l': 100.796875, 'r': 498.28125, ...}, ...}&#10;assert 481.6015625 &lt; 20&#10; +  where 481.6015625 = abs((238.3984375 - (1440 / 2)))">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/pw-browsers/chromium-1255/chrome-linux-arm64/chrome&gt; version=159.0.8154.6&gt;
+vp = (1440, 800)
+
+    @pytest.mark.parametrize("vp", VPS, ids=[f"{w}x{h}" for w, h in VPS])
+    def test_layout(browser, vp):
+        w, h = vp
+        ctx, page, _ = open_vp(browser, w, h, "light")
+        try:
+            g = page.evaluate("""(()=&gt;{const R=s=&gt;{const r=document.querySelector(s).getBoundingClientRect();return {t:r.top,b:r.bottom,l:r.left,r:r.right,cx:r.x+r.width/2,cy:r.y+r.height/2}};
+              return {vw:innerWidth,vh:innerHeight,wm:R('[data-testid=meadow-wordmark]'),cta:R('[data-testid=meadow-cta-bar]'),dog:R('[data-testid=meadow-dog]'),cue:R('[data-testid=meadow-scroll-cue]'),nav:R('[data-testid=desktop-top-nav]')}})()""")
+            vw, vh = g["vw"], g["vh"]
+            assert g["wm"]["t"] &gt; 40 and g["cta"]["b"] &lt; vh * 0.62, g
+&gt;           assert abs(g["wm"]["cx"] - vw / 2) &lt; 20, g
+E           AssertionError: {'vw': 1440, 'vh': 800, 'wm': {'t': 136, 'b': 237, 'l': 100.796875, 'r': 376, ...}, 'cta': {'t': 438, 'b': 491.1875, 'l': 100.796875, 'r': 498.28125, ...}, ...}
+E           assert 481.6015625 &lt; 20
+E            +  where 481.6015625 = abs((238.3984375 - (1440 / 2)))
+
+tests/meadow/test_meadow_iter25.py:154: AssertionError</failure></testcase><testcase classname="tests.meadow.test_meadow_iter25" name="test_layout[2560x1080]" time="7.793"><failure message="AssertionError: {'vw': 2560, 'vh': 1080, 'wm': {'t': 183.59375, 'b': 320.390625, 'l': 140, 'r': 511.625, ...}, 'cta': {'t': 528.765625, 'b': 581.953125, 'l': 140, 'r': 537.484375, ...}, ...}&#10;assert 954.1875 &lt; 20&#10; +  where 954.1875 = abs((325.8125 - (2560 / 2)))">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/pw-browsers/chromium-1255/chrome-linux-arm64/chrome&gt; version=159.0.8154.6&gt;
+vp = (2560, 1080)
+
+    @pytest.mark.parametrize("vp", VPS, ids=[f"{w}x{h}" for w, h in VPS])
+    def test_layout(browser, vp):
+        w, h = vp
+        ctx, page, _ = open_vp(browser, w, h, "light")
+        try:
+            g = page.evaluate("""(()=&gt;{const R=s=&gt;{const r=document.querySelector(s).getBoundingClientRect();return {t:r.top,b:r.bottom,l:r.left,r:r.right,cx:r.x+r.width/2,cy:r.y+r.height/2}};
+              return {vw:innerWidth,vh:innerHeight,wm:R('[data-testid=meadow-wordmark]'),cta:R('[data-testid=meadow-cta-bar]'),dog:R('[data-testid=meadow-dog]'),cue:R('[data-testid=meadow-scroll-cue]'),nav:R('[data-testid=desktop-top-nav]')}})()""")
+            vw, vh = g["vw"], g["vh"]
+            assert g["wm"]["t"] &gt; 40 and g["cta"]["b"] &lt; vh * 0.62, g
+&gt;           assert abs(g["wm"]["cx"] - vw / 2) &lt; 20, g
+E           AssertionError: {'vw': 2560, 'vh': 1080, 'wm': {'t': 183.59375, 'b': 320.390625, 'l': 140, 'r': 511.625, ...}, 'cta': {'t': 528.765625, 'b': 581.953125, 'l': 140, 'r': 537.484375, ...}, ...}
+E           assert 954.1875 &lt; 20
+E            +  where 954.1875 = abs((325.8125 - (2560 / 2)))
+
+tests/meadow/test_meadow_iter25.py:154: AssertionError</failure></testcase><testcase classname="tests.meadow.test_meadow_iter25" name="test_layout[1920x1080]" time="8.207"><failure message="AssertionError: {'vw': 1920, 'vh': 1080, 'wm': {'t': 183.59375, 'b': 320.390625, 'l': 134.390625, 'r': 506.015625, ...}, 'cta': {'t': 528.765625, 'b': 581.953125, 'l': 134.390625, 'r': 531.875, ...}, ...}&#10;assert 639.796875 &lt; 20&#10; +  where 639.796875 = abs((320.203125 - (1920 / 2)))">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/pw-browsers/chromium-1255/chrome-linux-arm64/chrome&gt; version=159.0.8154.6&gt;
+vp = (1920, 1080)
+
+    @pytest.mark.parametrize("vp", VPS, ids=[f"{w}x{h}" for w, h in VPS])
+    def test_layout(browser, vp):
+        w, h = vp
+        ctx, page, _ = open_vp(browser, w, h, "light")
+        try:
+            g = page.evaluate("""(()=&gt;{const R=s=&gt;{const r=document.querySelector(s).getBoundingClientRect();return {t:r.top,b:r.bottom,l:r.left,r:r.right,cx:r.x+r.width/2,cy:r.y+r.height/2}};
+              return {vw:innerWidth,vh:innerHeight,wm:R('[data-testid=meadow-wordmark]'),cta:R('[data-testid=meadow-cta-bar]'),dog:R('[data-testid=meadow-dog]'),cue:R('[data-testid=meadow-scroll-cue]'),nav:R('[data-testid=desktop-top-nav]')}})()""")
+            vw, vh = g["vw"], g["vh"]
+            assert g["wm"]["t"] &gt; 40 and g["cta"]["b"] &lt; vh * 0.62, g
+&gt;           assert abs(g["wm"]["cx"] - vw / 2) &lt; 20, g
+E           AssertionError: {'vw': 1920, 'vh': 1080, 'wm': {'t': 183.59375, 'b': 320.390625, 'l': 134.390625, 'r': 506.015625, ...}, 'cta': {'t': 528.765625, 'b': 581.953125, 'l': 134.390625, 'r': 531.875, ...}, ...}
+E           assert 639.796875 &lt; 20
+E            +  where 639.796875 = abs((320.203125 - (1920 / 2)))
+
+tests/meadow/test_meadow_iter25.py:154: AssertionError</failure></testcase><testcase classname="tests.meadow.test_meadow_iter25" name="test_mobile_overlay[390-dark]" time="12.999" /><testcase classname="tests.meadow.test_meadow_iter25" name="test_mobile_overlay[390-light]" time="8.716" /><testcase classname="tests.meadow.test_meadow_iter25" name="test_mobile_overlay[820-light]" time="8.821" /><testcase classname="tests.meadow.test_meadow_iter25" name="test_mobile_overlay[820-dark]" time="6.023" /><testcase classname="tests.meadow.test_meadow_iter25" name="test_interactions_regression" time="5.863" /></testsuite></testsuites>

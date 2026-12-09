@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="41" time="145.285" timestamp="2026-12-09T16:18:55.305607+00:00" hostname="agent-env-14349f7b-7032-48ff-9138-5f3276e701d3"><testcase classname="tests.modern.test_modern_iter26" name="test_fonts[/swipe-dark]" time="5.827" /><testcase classname="tests.modern.test_modern_iter26" name="test_fonts[/inbox-light]" time="5.810" /><testcase classname="tests.modern.test_modern_iter26" name="test_fonts[/-light]" time="7.919" /><testcase classname="tests.modern.test_modern_iter26" name="test_fonts[/inbox-dark]" time="5.201" /><testcase classname="tests.modern.test_modern_iter26" name="test_fonts[/world-light]" time="16.900" /><testcase classname="tests.modern.test_modern_iter26" name="test_fonts[/-dark]" time="8.309" /><testcase classname="tests.modern.test_modern_iter26" name="test_fonts[/pet/seed03-light]" time="5.839" /><testcase classname="tests.modern.test_modern_iter26" name="test_fonts[/swipe-light]" time="6.094" /><testcase classname="tests.modern.test_modern_iter26" name="test_fonts[/pet/seed03-dark]" time="6.071" /><testcase classname="tests.modern.test_modern_iter26" name="test_hero_layout[1440-900-light]" time="6.703" /><testcase classname="tests.modern.test_modern_iter26" name="test_fonts[/world-dark]" time="14.689" /><testcase classname="tests.modern.test_modern_iter26" name="test_buttons_cards[light]" time="7.293" /><testcase classname="tests.modern.test_modern_iter26" name="test_hero_layout[1440-900-dark]" time="8.391" /><testcase classname="tests.modern.test_modern_iter26" name="test_buttons_cards[dark]" time="10.097" /><testcase classname="tests.modern.test_modern_iter26" name="test_hero_layout[1920-1080-dark]" time="7.305" /><testcase classname="tests.modern.test_modern_iter26" name="test_hero_layout[1920-1080-light]" time="6.801" /><testcase classname="tests.modern.test_modern_iter26" name="test_button_press_scale" time="5.429" /><testcase classname="tests.modern.test_modern_iter26" name="test_hero_ctas" time="10.212" /><testcase classname="tests.modern.test_modern_iter26" name="test_hero_layout[390-844-light]" time="5.603" /><testcase classname="tests.modern.test_modern_iter26" name="test_bento[1440-dark]" time="11.768"><failure message="AssertionError: [False, True, True, True, True, True, ...]&#10;assert False&#10; +  where False = all([False, True, True, True, True, True, ...])">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/pw-browsers/chromium-1255/chrome-linux-arm64/chrome&gt; version=159.0.8154.6&gt;
+width = 1440, theme = 'dark'
+
+    @pytest.mark.parametrize("theme", ["light", "dark"])
+    @pytest.mark.parametrize("width", [1440, 1920, 390])
+    def test_bento(browser, width, theme):
+        ctx, page = new_page(browser, theme, width)
+        page.goto(BASE + "/", wait_until="domcontentloaded")
+        page.wait_for_timeout(3500)
+        reveal_all(page)
+        page.locator("[data-testid=landing-bento]").scroll_into_view_if_needed()
+        page.wait_for_timeout(1200)
+        r = page.evaluate("""() =&gt; { const q = (t) =&gt; document.querySelector(`[data-testid=${t}]`); const b = q('landing-bento');
+          const tiles = ['bento-swipe','bento-chat','bento-report','bento-world','bento-parks','bento-india'];
+          return { cols: getComputedStyle(b.querySelector('.bento-grid')).gridTemplateColumns.split(' ').length,
+            href: Object.fromEntries(tiles.map(t =&gt; [t, q(t)?.getAttribute('href')])),
+            boxes: Object.fromEntries(tiles.map(t =&gt; { const r = q(t).getBoundingClientRect(); return [t, [r.left, r.width]]; })),
+            petImgs: [...q('bento-swipe').querySelectorAll('img')].map(i =&gt; i.complete &amp;&amp; i.naturalWidth &gt; 0),
+            score: q('bento-score')?.textContent, scoreSvg: q('bento-score')?.querySelectorAll('circle').length,
+            globe: (() =&gt; { const i = q('bento-world').querySelector('img'); return [i.currentSrc, i.complete &amp;&amp; i.naturalWidth &gt; 0]; })(),
+            mapSvg: !!q('bento-parks').querySelector('svg'), chips: q('bento-india').querySelectorAll('.chip').length,
+            bubbles: q('bento-chat').querySelectorAll('.bento-bubble').length,
+            reveal: [...b.querySelectorAll('.reveal')].map(e =&gt; e.classList.contains('in') &amp;&amp; getComputedStyle(e).opacity === '1'),
+            overflow: document.getElementById('frame-scroll').scrollWidth &gt; innerWidth + 1 }; }""")
+        page.evaluate("(()=&gt;{const s=document.getElementById('frame-scroll'),b=document.querySelector('[data-testid=landing-bento]');s.scrollTop+=b.getBoundingClientRect().top-80})()")
+        page.wait_for_timeout(600)
+        page.screenshot(path=f"{SHOTS}/bento_{width}_{theme}.jpg", quality=50, type="jpeg")
+        ctx.close()
+        assert r["href"]["bento-swipe"] == "/swipe" and r["href"]["bento-chat"] == "/inbox" and r["href"]["bento-report"] == "/create"
+        assert r["href"]["bento-world"].startswith("/world") and r["href"]["bento-parks"] == "/swipe", r["href"]
+        assert len(r["petImgs"]) == 3 and all(r["petImgs"]), r["petImgs"]
+        assert r["score"] and re.search(r"\d+%", r["score"]) and r["scoreSvg"] == 2, r["score"]
+        assert "globe_still_" + theme in r["globe"][0] and r["globe"][1], r["globe"]
+        assert r["mapSvg"] and r["chips"] == 5 and r["bubbles"] == 3
+&gt;       assert all(r["reveal"]), r["reveal"]
+E       AssertionError: [False, True, True, True, True, True, ...]
+E       assert False
+E        +  where False = all([False, True, True, True, True, True, ...])
+
+tests/modern/test_modern_iter26.py:215: AssertionError</failure></testcase><testcase classname="tests.modern.test_modern_iter26" name="test_hero_layout[390-844-dark]" time="6.384" /><testcase classname="tests.modern.test_modern_iter26" name="test_bento[1440-light]" time="9.978" /><testcase classname="tests.modern.test_modern_iter26" name="test_bento[1920-dark]" time="11.096" /><testcase classname="tests.modern.test_modern_iter26" name="test_bento[1920-light]" time="9.631" /><testcase classname="tests.modern.test_modern_iter26" name="test_bento[390-dark]" time="9.121" /><testcase classname="tests.modern.test_modern_iter26" name="test_bento_tile_links" time="24.568" /><testcase classname="tests.modern.test_modern_iter26" name="test_bento[390-light]" time="9.397" /><testcase classname="tests.modern.test_modern_iter26" name="test_how_and_footer" time="9.082" /><testcase classname="tests.modern.test_modern_iter26" name="test_signed_screens[1440-dark]" time="24.516" /><testcase classname="tests.modern.test_modern_iter26" name="test_signed_screens[390-light]" time="22.915" /><testcase classname="tests.modern.test_modern_iter26" name="test_signed_screens[1440-light]" time="22.710" /><testcase classname="tests.modern.test_modern_iter26" name="test_signed_screens[390-dark]" time="22.582" /><testcase classname="tests.modern.test_modern_iter26" name="test_no_console_errors[/]" time="6.114" /><testcase classname="tests.modern.test_modern_iter26" name="test_no_console_errors[/pet/seed03]" time="5.959" /><testcase classname="tests.modern.test_modern_iter26" name="test_no_console_errors[/swipe]" time="6.189" /><testcase classname="tests.modern.test_modern_iter26" name="test_no_console_errors[/inbox]" time="6.200" /><testcase classname="tests.modern.test_modern_iter26" name="test_report_contrast[1440-light]" time="11.798" /><testcase classname="tests.modern.test_modern_iter26" name="test_report_contrast[1440-dark]" time="11.915" /><testcase classname="tests.modern.test_modern_iter26" name="test_no_console_errors[/world]" time="6.526" /><testcase classname="tests.modern.test_modern_iter26" name="test_report_contrast[390-light]" time="9.702" /><testcase classname="tests.modern.test_modern_iter26" name="test_report_contrast[390-dark]" time="9.133" /></testsuite></testsuites>

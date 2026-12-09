@@ -72,7 +72,7 @@ export const Bento = () => {
         <Tile i={0} to="/swipe" testId="bento-swipe" className="lg:col-span-7 lg:row-span-2" icon={<MapPin size={18} strokeWidth={1.5} />} title="swipe nearby pets" line="real pets around you, shown by rough distance only."><DeckSnip pets={pets} /></Tile>
         <Tile i={1} to="/inbox" testId="bento-chat" className="lg:col-span-5" icon={<MessageCircle size={18} strokeWidth={1.5} />} title="match & chat" line="when both humans sniff, the chat opens."><ChatSnip /></Tile>
         <Tile i={2} to="/create" testId="bento-report" className="lg:col-span-5" icon={<Sparkles size={18} strokeWidth={1.5} />} title="AI compatibility report" line="zoomies sync, nap styles and one honest red flag.">
-          <div className="flex items-center gap-5 py-1"><ScoreRing value={score} size={120} testId="bento-score" /><div className="text-[13px] text-[var(--text-muted)] leading-relaxed">Biscuit × Mochi<br /><span className="text-[var(--text)] font-medium">dangerously compatible</span></div></div>
+          <div className="flex items-center gap-5 py-1"><ScoreRing value={score} size={120} testId="bento-score" /><div className="text-[13px] text-[var(--text-muted)] leading-relaxed">Biscuit × Mochi<br /><span className="text-[var(--text)] font-medium">{score >= 80 ? "dangerously compatible" : score >= 65 ? "great playmates" : "worth a sniff"}</span></div></div>
         </Tile>
         <Tile i={3} to={top ? `/world?country=${top.cc}` : "/world"} testId="bento-world" className="lg:col-span-7" icon={<Globe2 size={18} strokeWidth={1.5} />} title="the world globe" line={top ? `top country right now: ${region(top.cc)}` : "rate pets from every country."}>
           <div className="flex justify-center"><img src={`/world/globe_still_${dark ? "dark" : "light"}.webp`} alt="" loading="lazy" className="bento-globe" /></div>
@@ -115,4 +115,18 @@ export const MiniFooter = () => (
       <a href={EMERGENT_URL} target="_blank" rel="noopener noreferrer" onClick={() => ev("emergent_clicked")} data-testid="landing-footer-emergent" className="min-h-[40px] inline-flex items-center hover:text-[var(--text)]">made with emergent ↗</a>
     </nav>
   </footer>
+);
+
+const PETALS = Array.from({ length: 16 }, (_, i) => ({ l: (i * 61) % 100, t: (i * 37) % 90, d: -(i * 1.7), s: 6 + (i % 4) * 2, dur: 14 + (i % 5) * 3 }));
+const FLIES = Array.from({ length: 18 }, (_, i) => ({ l: (i * 53) % 100, t: 8 + ((i * 29) % 84), d: -(i * 0.9) }));
+// landing-only backdrop below the meadow: sunset afterglow (light) / starry indigo night (dark)
+export const BelowDeco = () => (
+  <div className="below-deco" aria-hidden="true" data-testid="landing-below-deco">
+    <div className="below-glow" />
+    <span className="below-orb o1" /><span className="below-orb o2" /><span className="below-orb o3" /><span className="below-orb o4" />
+    <div className="below-rays" />
+    <div className="below-day">{PETALS.map((p, i) => <i key={i} className="below-petal" style={{ left: `${p.l}%`, top: `${p.t}%`, width: p.s, height: p.s * 0.6, animationDelay: `${p.d}s`, animationDuration: `${p.dur}s` }} />)}</div>
+    <div className="below-night">{FLIES.map((p, i) => <i key={i} className="firefly" style={{ left: `${p.l}%`, top: `${p.t}%`, animationDelay: `${p.d}s` }} />)}</div>
+    <img src="/meadow/m_fore.webp" alt="" className="below-flowers" loading="lazy" />
+  </div>
 );
