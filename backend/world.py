@@ -1,3 +1,4 @@
+import asyncio
 import random
 from datetime import datetime, timedelta, timezone
 from typing import Optional
@@ -51,15 +52,29 @@ async def seed_world():
     logger.info("world demo pets seeded")
 
 
-async def recompute_ratings(pet_ids):
-    # totals = demo baseline + every stored rating; never incremental, so removed ratings leave no drift
+async def recompute_ratings(pet_ids, passes=4):
+    # a vote landing mid-recompute (inserted, $inc not yet applied) shows up as a count mismatch: re-check until stable
     ids = list(pet_ids)
+    for _ in range(passes):
+        ids = await _recompute_once(ids)
+        if not ids:
+            return
+        await asyncio.sleep(0.3)
+    logger.warning("ratings recompute still unstable for %s", ids)
+
+
+async def _recompute_once(ids):
+    # totals = demo baseline + every stored rating; never incremental, so removed ratings leave no drift
     sums = {a["_id"]: a for a in await db.ratings.aggregate([{"$match": {"pet_id": {"$in": ids}}},
             {"$group": {"_id": "$pet_id", "s": {"$sum": {"$multiply": ["$paws", "$w"]}}, "w": {"$sum": "$w"}, "n": {"$sum": 1}}}]).to_list(None)}
     for p in await db.pets.find({"id": {"$in": ids}}, {"_id": 0, "id": 1, "seed_base": 1}).to_list(None):
         b, a = p.get("seed_base") or {}, sums.get(p["id"], {})
         await db.pets.update_one({"id": p["id"]}, {"$set": {"rating_sum": round(b.get("sum", 0) + a.get("s", 0), 4),
                                                             "rating_w": round(b.get("w", 0) + a.get("w", 0), 4), "rating_n": b.get("n", 0) + a.get("n", 0)}})
+    await asyncio.sleep(0.3)
+    counts = {a["_id"]: a["n"] for a in await db.ratings.aggregate([{"$match": {"pet_id": {"$in": ids}}}, {"$group": {"_id": "$pet_id", "n": {"$sum": 1}}}]).to_list(None)}
+    return [p["id"] for p in await db.pets.find({"id": {"$in": ids}}, {"_id": 0, "id": 1, "seed_base": 1, "rating_n": 1}).to_list(None)
+            if p.get("rating_n", 0) != (p.get("seed_base") or {}).get("n", 0) + counts.get(p["id"], 0)]
 
 
 def avg(p):

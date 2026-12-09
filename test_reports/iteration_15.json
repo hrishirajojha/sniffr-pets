@@ -1,0 +1,44 @@
+{
+  "summary": "Pre-publish verification of the 4 fixes. Backend: full suite 106/106 passed (115s), plus a separate run of test_parallel_ratings_never_lose_a_vote and test_public_filters (3/3). rAF loops (PRODUCTION build at localhost:5055): baseline on /inbox before any /world visit = 60 rAF/s. A stack trace shows all 60 come from the Emergent posthog-recorder, not app code. Did 5 rounds of /world (8s) → open country panel (3.5s) → client-side nav to /inbox. Every time: __sniffrLoops() = {loops: [], globes: 0}, 0 <canvas>, rAF back to 60/s. While on /world it was 14-17/s with only 'globe-budget' running. The hidden SnapGlobe mounts at about 2s (globes=2, 1 canvas), then is released (globes back to 1). Faked tab-hidden: loops=[], including when hidden mid-flight. When visible again, 'globe-budget' comes back. Leaving /world after 200/600/1200/2000ms, mid camera flight, and after the share modal all leave 0 loops and 0 canvases. Share card: GB→'UK…', US→'USA…', ID/DE/IN/FR full names, at 1440 and 390. Title fits 2 lines at 24px (height 47 ≤ 61). Globe is 180×180 in 9:16 and 110×110 in 1:1. No child overflows the card. Ratings cron: 401 without a bearer or with a wrong one, 200 with the secret, a repeated run id gives duplicate:true, drift is recomputed. crons.yml has ratings-recompute at '30 3 * * *' (no timezone, so UTC). A drift audit of every country pet (seed_base + stored ratings vs totals) found 0 drift. TEST_ filter: 0 pets named TEST_* in the DB, and the suite's injected TEST_ pet is hidden from deck, map, leaderboard, world country, world leaderboard and pins. Alice (devalice0001) has exactly 1 pet, 'Waffle'. E2E on the preview URL, 390 light and 1440 dark: intro → skip → near you → location 'not now' → sniff ×2 → match (demo) → say hi → chat send + AI reply → compatibility report (AI, 7-10s) → share card 9:16 → world → country rating → leaderboard share (UK/USA titles) → back/Escape → home. All passed, with no 4xx/5xx and no page errors.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "world.recompute_ratings (nightly /api/cron/ratings)", "issue": "Possible lost vote. recompute aggregates the ratings, then $sets the totals. A /rate that inserts and $incs between those two steps is overwritten, and the vote is missing from the totals until the next nightly run. The window is small (03:30 UTC, about 80 pets). Fix: recompute per pet inside one pipeline update, or re-read after the $set."},
+      {"endpoint": "core.NOT_TEST", "issue": "The regex '^TEST_' is case-sensitive. 'test_…' or ' TEST_…' (leading space) names would still show publicly. Consider {'$regex': '^\\\\s*test_', '$options': 'i'}."},
+      {"endpoint": "backend test suite", "issue": "After the full suite runs, a TEST_ demo match is left in the DB (id b0f46e86d22a, a_owner TEST_i65a94c589fc, demo:true). Some test does not clean up its match. I did not delete it."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "World leaderboard @390", "issues": ["The row title shows 'United States of …' (truncated). The share card uses the SHORT map ('USA'), but the leaderboard row does not. Reusing SHORT there would avoid the truncation."]},
+      {"screen": "Chat header @390", "issues": ["The pet name is truncated to 'Sir Re…' because the ?% pill and menu take most of the width."]},
+      {"screen": "Country share modal", "issues": ["The 'made with emergent ↗' button wraps onto 2 lines at both 390 and 1440.", "At 390 the 1:1 card renders 318×320 instead of 320×320 (squeezed by 2px, so not perfectly square)."]},
+      {"screen": "Country pet card (dark mode)", "issues": ["Unrated paw icons (rate-paw-1..5) are very low contrast on the dark card and barely visible."]},
+      {"screen": "Report share-card page @1440×900", "issues": ["The 'post on x' button sits partly under the bottom footer/hill fade at first view."]},
+      {"screen": "Alice's pet 'Waffle'", "issues": ["The bio is 'test bio line one\\nline two' and the prompts are 'a/b', 'c/d', 'e/f'. These are test-looking strings that may be visible publicly. Consider giving the real pet proper copy before publishing."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_public_filters.py", "/app/backend/tests/test_world.py", "/app/test_reports/pytest/iter15.xml"],
+  "action_items": [
+    "Optional: make the nightly recompute safe against votes that land mid-run (per-pet pipeline update or re-read).",
+    "Optional: make NOT_TEST case-insensitive and tolerant of leading whitespace.",
+    "Use the SHORT country names (UK/USA) in the leaderboard rows too.",
+    "Raise the contrast of unrated paw icons in dark mode.",
+    "Fix the test that leaves TEST_ demo match b0f46e86d22a behind, and clean up that match.",
+    "Replace the test-like bio and prompts on Alice's 'Waffle' if that profile is public."
+  ],
+  "critical_code_review_comments": [
+    "loops.js and WorldGlobe.jsx look correct. startLoop re-registers the id every tick, release() pauses, disposes the material and renderer and forces context loss, SnapGlobe untracks and releases on unmount, and the visibility handler stops globe-budget and globe-flight.",
+    "flyTo() can start 'globe-flight' before the globe is 'ready'. The flight is stopped only by the render-budget cleanup, which only runs when ready. I could not make it leak (quick-leave tests at 200ms-2s were all clean), but World.jsx's own unmount does not call stopLoop('globe-flight'). Adding that would be a cheap safeguard.",
+    "admin.py: cron_digest and cron_ratings repeat the same auth, body and run-id dedupe block (~12 lines). Extract it into one helper.",
+    "FitTitle's shrink path (24px down to 16.8px) never ran in practice: every leaderboard country fits in 2 lines at 24px thanks to the short forms. I verified the logic by reading the code only, not with long-name data."
+  ],
+  "updated_files": ["/app/test_reports/iteration_15.json"],
+  "success_rate": {"backend": "100% (106/106)", "frontend": "100% of the requested flows; 6 minor design notes"},
+  "seed_data_creation": "None kept. Ratings from TESTe2e390dev01 and TESTe2e1440dev1 (pets wid03 and wde02) were deleted along with their device docs, and the totals were recomputed via the cron (rating_n restored to 3 and 4). The 5 demo matches, 19 messages, 10 swipes and 6 hidden 'Waffles' demo pets made by my Playwright demo sessions were deleted by id/owner device.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "The production build is at localhost:5055. Use it for rAF checks: the dev server's StrictMode doubles the loops. Baseline rAF is about 60/s, all from the posthog-recorder; on /world the app itself drives about 14-17/s. On /world at 1440, Playwright's normal click() can time out on actionability (seen on rate-paw-*, leader-share-*, country-panel-close). Clicking the bounding-box centre with page.mouse.click works, and normal clicks worked at 390. This is test tooling, not a user bug. leader-row-XX <li> is not clickable by design. Demo flow: /?demo=1, intro-skip-button, landing-start-swiping, 'not now' on the location card, btn-swipe-sniff ×2 → match. Chat report opens via chat-compat-pill or btn-view-compatibility, and the AI takes 7-10s."
+}

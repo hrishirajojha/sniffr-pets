@@ -15,7 +15,7 @@ db = client[os.environ['DB_NAME']]
 logger = logging.getLogger("sniffr")
 PUBLIC = {"_id": 0, "owner_device": 0, "loc": 0}
 # test fixtures are named TEST_*; they never appear in public lists
-NOT_TEST = {"$not": {"$regex": "^TEST_"}}
+NOT_TEST = {"$not": {"$regex": r"^\s*test_", "$options": "i"}}
 
 ROLES = ["admin", "member"]
 DEFAULT_ROLE = "member"

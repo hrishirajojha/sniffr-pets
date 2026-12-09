@@ -88,3 +88,10 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 - Share snapshot prerendered on panel open; PawTrail "framing the globe…"; SnapGlobe mounts after paint
 - Unmount cleanup: globe wheel/flight, intro exit timer, panel timers; adaptive idle render gap = 4x frame cost
 - Open: StrictMode double globe instance rAF leak in dev; /world clicks slow on software GPU; rate still $inc; long country names wrap on 9:16 card
+
+## Pre-publish fixes (Dec 2026)
+- lib/loops.js registry (window.__sniffrLoops); globe loops stopped on unmount/hidden, renderer disposed + context lost; verified 0 loops in prod build after 5 visits
+- Share title FitTitle (24px→70%, 2 lines) + SHORT names (UK/USA); globe fixed size
+- /world/rate atomic find_one_and_update $inc; nightly cron ratings-recompute 03:30 UTC (/api/cron/ratings) with self-verifying recompute passes
+- NOT_TEST filter (case-insensitive ^\s*test_) on deck, map, leaderboard, world queries; Alice's Waffle restored, leftover TEST matches removed
+- Open: leaderboard rows don't use UK/USA short names; dark-mode unrated paws low contrast; 'made with emergent' button wraps; chat header name truncation at 390; some test leaves a TEST_ demo match
