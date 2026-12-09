@@ -142,7 +142,7 @@ def test_dog_hover_blink(browser):
     ctx, page, _ = open_page(browser, 1440)
     try:
         page.hover("[data-testid=meadow-dog]")
-        page.wait_for_function("document.querySelector('[data-testid=meadow-dog-img]').getAttribute('src').includes('m_dog_wide')", timeout=1000)  # blink frame may briefly win
+        page.wait_for_function("document.querySelector('[data-testid=meadow-dog-img]').getAttribute('src').includes('m_dog_head_wide')", timeout=1000)  # blink frame may briefly win
         assert "is-hover" in page.get_attribute("[data-testid=meadow-hero]", "class")
         dur_h = page.evaluate("getComputedStyle(document.querySelector('.m-tail')).animationDuration")
         page.mouse.move(5, 5)
@@ -151,10 +151,10 @@ def test_dog_hover_blink(browser):
         dur = page.evaluate("getComputedStyle(document.querySelector('.m-tail')).animationDuration")
         assert float(dur_h[:-1]) < float(dur[:-1]), (dur_h, dur)
         seen = page.evaluate("""() => new Promise(r => { const img = document.querySelector('[data-testid=meadow-dog-img]'); const t0 = Date.now();
-            const iv = setInterval(() => { if (img.getAttribute('src').includes('m_dog_blink')) { clearInterval(iv); r(Date.now() - t0); } if (Date.now() - t0 > 9000) { clearInterval(iv); r(-1); } }, 30); })""")
+            const iv = setInterval(() => { if (img.getAttribute('src').includes('m_dog_head_blink')) { clearInterval(iv); r(Date.now() - t0); } if (Date.now() - t0 > 9000) { clearInterval(iv); r(-1); } }, 30); })""")
         assert seen >= 0, "no blink within 9s"
         page.wait_for_timeout(400)
-        assert "m_dog_grin" in page.get_attribute("[data-testid=meadow-dog-img]", "src")
+        assert "m_dog_head_grin" in page.get_attribute("[data-testid=meadow-dog-img]", "src")
     finally:
         ctx.close()
 
@@ -171,7 +171,7 @@ def test_dog_flower(browser, how):
             page.keyboard.press("Enter")
         page.wait_for_timeout(80)
         assert page.get_attribute(hero, "data-dog") == "none"
-        assert "m_dog_noflower" in page.get_attribute("[data-testid=meadow-dog-img]", "src")
+        assert "m_dog_head_noflower" in page.get_attribute("[data-testid=meadow-dog-img]", "src")
         assert page.locator("[data-testid=meadow-flower]").count() == 1
         # sample the flower's position mid/late flight; it should end near the create CTA
         pts = page.evaluate("""() => new Promise(r => { const out = []; const t0 = performance.now(); const f = () => { const e = document.querySelector('[data-testid=meadow-flower]');

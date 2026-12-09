@@ -1,0 +1,28 @@
+{
+  "summary": "Iteration 23 frontend test of the meadow hero at 390, 1440 and 1920 in both themes, plus a full regression run. New file tests/meadow/test_meadow_iter23.py: 29/29 pass. (1) Seam: at every width and theme, the meadow image's top edge sits well above the bottom edge of the hills image. In the screenshots the hills fade into a misty meadow with no strip of sky. (2) Dark mode: .m-glow is display:block with 12 pink radial glows, all running the mGlow animation, and at least 8 are inside the viewport. They show as soft pink dots over the flowers. In light mode .m-glow is display:none. (3) [data-testid=meadow-cta-near] is rgb(255,255,255) with text #3B2A25 at 390 and 1440 in both themes, a contrast of 13.6:1. (4) The bunny src is /meadow/m_bunny.webp; it loads, runs the mBunny animation and moves right. (5) Dog rig: the body, the head (both ears plus a face img with src m_dog_head_*) and the tail all load. The ears run the mEar animation. The head rotates toward the cursor (about -6.9 to -8.6deg with the mouse at left, about +6.1 to +6.9deg at right). On hover the face is m_dog_head_wide, the tail runs at 0.22s and the ears at 1.2s. The dog blinks with m_dog_head_blink. Click or Enter shows m_dog_head_noflower, the create CTA gets m-cta-pop, and the dog grins again after about 7s. Close-up screenshots at both tilts, hover and dark show the layers lined up, with no doubled ears or seam at the head. (6) In dark mode there is no visible .scene-moon or .dream-moon on /, /world, /swipe or /top at 390 and 1440. The /world heading, subtitle and the /top heading are readable. (7) At 390 the cat bubble spans x 0 to 155, inside the viewport. (8) The scroll cue is in the bottom-right quarter at all 3 widths. It does not overlap the dog's box, nothing covers it, and it still scrolls to #landing-near-you-anchor. (9) Reduced motion: the ears, rig and tail have no animation, and dog and cat clicks still work. Regression: tests/meadow/test_meadow.py had 35 tests and 33 passed at -n 4. The 2 flower tests failed because the browser rendered only 5 frames under CPU load; both passed when rerun on their own (a flake, not a bug). I updated 4 old dog image names in that file to the new m_dog_head_* names. tests/contrast/test_contrast.py: 81/82; country-share-dark-1440 failed once at -n 3 and passed 2/2 when rerun alone (known flake). tests/contrast/test_contrast_extra.py: 22/22. Backend /app/backend/tests: 113/113. No console errors. No regressions.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Meadow hero 390", "issues": ["The cat's '…i meant to do that' bubble (now at left:4px) is inside the viewport but its right end slightly overlaps the dog's left side and paw. Cosmetic only."]},
+      {"screen": "Meadow hero 1920 dark", "issues": ["The meadow's night-sky crescent sits right at the top edge of the hero, so only a sliver shows below the header. At 1440 it is fully visible. Consider lowering it a little at wide viewports."]}
+    ]
+  },
+  "test_report_links": ["/app/frontend/tests/meadow/test_meadow_iter23.py", "/app/frontend/tests/meadow/test_meadow.py", "/app/frontend/tests/meadow/probe23.py", "/app/frontend/tests/contrast/test_contrast.py", "/app/frontend/tests/contrast/test_contrast_extra.py", "/app/test_reports/pytest/pytest_iter23.xml"],
+  "action_items": [
+    "Optional: at 390, nudge .m-say so it does not touch the dog",
+    "Optional: lower the night-sky crescent at 1920 so it is not clipped by the hero top",
+    "Cleanup: the reduced-motion rule still lists .m-dog-img, a class that no longer exists (harmless). The dark .m-meadow-img/.m-fore img filter is declared twice (index.css ~415 and ~475); remove the older one."
+  ],
+  "critical_code_review_comments": [
+    ".m-dog-head pivots at transform-origin 50% 50% (centre of the dog box) rather than at the neck. It looks fine up to about 8.6deg, but a pivot near the neck (about 50% 60%) would look more natural.",
+    "The flower-flight smoothness test depends on frame rate. Run it serially or with -n 2 or less to avoid false failures."
+  ],
+  "updated_files": ["/app/frontend/tests/meadow/test_meadow.py (renamed m_dog_* to m_dog_head_*)", "/app/frontend/tests/meadow/test_meadow_iter23.py (new)", "/app/frontend/tests/meadow/probe23.py (new)"],
+  "success_rate": {"backend": "100% (113/113)", "frontend": "100% for the new checks (29/29); regression suites pass, with 2 known flakes that passed on rerun"},
+  "seed_data_creation": "none",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: cd /app/frontend && /root/pwenv/bin/pytest tests/meadow/test_meadow_iter23.py tests/meadow/test_meadow.py -q -p no:cacheprovider -n 3. The flower tests (test_dog_flower, test_flower_path_smooth) are frame-rate flaky under -n 4; rerun them alone. Contrast: country-share-dark-1440 is a load flake; rerun with -k country-share. Backend: cd /app/backend && python -m pytest tests -q (about 3 min, 113 tests). The dog is layered: m_tail, m_dog_body, and .m-dog-head holding the ears and the face [data-testid=meadow-dog-img] with src m_dog_head_{grin,wide,blink,noflower}. The head rotate is driven by --mx/--my. Screenshots are in tests/meadow/shots (i23_*, p23_*)."
+}
