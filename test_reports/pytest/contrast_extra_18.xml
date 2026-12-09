@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="22" time="178.735" timestamp="2026-12-09T10:52:22.300677+00:00" hostname="agent-env-14349f7b-7032-48ff-9138-5f3276e701d3"><testcase classname="tests.contrast.test_contrast_extra" name="test_toast[light-390]" time="8.420" /><testcase classname="tests.contrast.test_contrast_extra" name="test_chat_thread[light-390]" time="37.814" /><testcase classname="tests.contrast.test_contrast_extra" name="test_toast[dark-390]" time="8.817" /><testcase classname="tests.contrast.test_contrast_extra" name="test_chat_thread[dark-390]" time="38.517" /><testcase classname="tests.contrast.test_contrast_extra" name="test_toast[light-1440]" time="8.296" /><testcase classname="tests.contrast.test_contrast_extra" name="test_toast[dark-1440]" time="8.402" /><testcase classname="tests.contrast.test_contrast_extra" name="test_leaflet_popup[light-390]" time="13.289" /><testcase classname="tests.contrast.test_contrast_extra" name="test_leaflet_popup[light-1440]" time="14.102" /><testcase classname="tests.contrast.test_contrast_extra" name="test_leaflet_popup[dark-390]" time="15.696" /><testcase classname="tests.contrast.test_contrast_extra" name="test_leaflet_popup[dark-1440]" time="14.998" /><testcase classname="tests.contrast.test_contrast_extra" name="test_chat_thread[light-1440]" time="67.499" /><testcase classname="tests.contrast.test_contrast_extra" name="test_chat_thread[dark-1440]" time="69.199" /><testcase classname="tests.contrast.test_contrast_extra" name="test_globe_tooltip[light]" time="117.216" /><testcase classname="tests.contrast.test_contrast_extra" name="test_globe_tooltip[dark]" time="116.089" /><testcase classname="tests.contrast.test_contrast_extra" name="test_create_steps[light-390]" time="15.297" /><testcase classname="tests.contrast.test_contrast_extra" name="test_create_steps[light-1440]" time="15.195" /><testcase classname="tests.contrast.test_contrast_extra" name="test_tablet_chat_drawer[light]" time="51.606"><failure message="AssertionError: drawer-after-flip [light 820px] contrast failures:&#10;  - button[data-testid=&quot;filter-pill-species&quot;]:   Element has insufficient color contrast of 1.09 (foreground color: #fff3e8, background color: #ffffff, font size: 10.6pt (14.08px), font weight: bold). Expected contrast ratio of 4.5:1&#10;[+3 more lines; full report in element text]">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/pw-browsers/chromium-1255/chrome-linux-arm64/chrome&gt; version=159.0.8154.6&gt;
+theme = 'light'
+
+    @pytest.mark.parametrize("theme", THEMES)
+    def test_tablet_chat_drawer(browser, theme):
+        ctx = ctx_for(browser, theme, 820, 1180)
+        page = ctx.new_page()
+        sign_in(page, ALICE)
+        page.goto(BASE + "/swipe", wait_until="domcontentloaded")
+        page.wait_for_timeout(4000)
+        page.locator("[data-testid=btn-open-inbox]").first.click()
+        page.locator("[data-testid=chat-drawer]").first.wait_for(timeout=8000)
+        page.wait_for_timeout(1500)
+        fails = {"drawer-list": axe_contrast(page)}
+        item = page.locator(f"[data-testid=chat-drawer] [data-testid*='{MID}']")
+        if item.count():
+            item.first.click()
+            page.wait_for_timeout(2500)
+            fails["drawer-thread"] = axe_contrast(page)
+        before = page.locator("[data-testid=chat-drawer]").first.evaluate("e =&gt; getComputedStyle(e).backgroundColor")
+        page.evaluate("window.__sniffrSetTheme &amp;&amp; window.__sniffrSetTheme(%s)" % json.dumps("dark" if theme == "light" else "light"))
+        page.wait_for_timeout(700)
+        after = page.locator("[data-testid=chat-drawer]").first.evaluate("e =&gt; getComputedStyle(e).backgroundColor")
+        fails["drawer-after-flip"] = axe_contrast(page)
+        ctx.close()
+        assert before != after, "drawer did not repaint on theme flip"
+        bad = {k: v for k, v in fails.items() if v}
+&gt;       assert not bad, "\n".join(fmt(k, theme, 820, v) for k, v in bad.items())
+E       AssertionError: drawer-after-flip [light 820px] contrast failures:
+E         - button[data-testid="filter-pill-species"]:   Element has insufficient color contrast of 1.09 (foreground color: #fff3e8, background color: #ffffff, font size: 10.6pt (14.08px), font weight: bold). Expected contrast ratio of 4.5:1
+E         - button[data-testid="filter-pill-looking"]:   Element has insufficient color contrast of 1.09 (foreground color: #fff3e8, background color: #ffffff, font size: 10.6pt (14.08px), font weight: bold). Expected contrast ratio of 4.5:1
+E         - .m-3:   Element has insufficient color contrast of 1.09 (foreground color: #fff3e8, background color: #ffffff, font size: 10.6pt (14.08px), font weight: bold). Expected contrast ratio of 4.5:1
+E       assert not {'drawer-after-flip': [{'target': 'button[data-testid="filter-pill-species"]', 'summary': '  Element has insufficient ...ff3e8, background color: #ffffff, font size: 10.6pt (14.08px), font weight: bold). Expected contrast ratio of 4.5:1'}]}
+
+tests/contrast/test_contrast_extra.py:259: AssertionError</failure></testcase><testcase classname="tests.contrast.test_contrast_extra" name="test_tablet_chat_drawer[dark]" time="49.510"><failure message="AssertionError: drawer-after-flip [dark 820px] contrast failures:&#10;  - button[data-testid=&quot;filter-pill-species&quot;]:   Element has insufficient color contrast of 1.11 (foreground color: #3b2a25, background color: #2a2330, font size: 10.6pt (14.08px), font weight: bold). Expected contrast ratio of 4.5:1&#10;[+3 more lines; full report in element text]">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/pw-browsers/chromium-1255/chrome-linux-arm64/chrome&gt; version=159.0.8154.6&gt;
+theme = 'dark'
+
+    @pytest.mark.parametrize("theme", THEMES)
+    def test_tablet_chat_drawer(browser, theme):
+        ctx = ctx_for(browser, theme, 820, 1180)
+        page = ctx.new_page()
+        sign_in(page, ALICE)
+        page.goto(BASE + "/swipe", wait_until="domcontentloaded")
+        page.wait_for_timeout(4000)
+        page.locator("[data-testid=btn-open-inbox]").first.click()
+        page.locator("[data-testid=chat-drawer]").first.wait_for(timeout=8000)
+        page.wait_for_timeout(1500)
+        fails = {"drawer-list": axe_contrast(page)}
+        item = page.locator(f"[data-testid=chat-drawer] [data-testid*='{MID}']")
+        if item.count():
+            item.first.click()
+            page.wait_for_timeout(2500)
+            fails["drawer-thread"] = axe_contrast(page)
+        before = page.locator("[data-testid=chat-drawer]").first.evaluate("e =&gt; getComputedStyle(e).backgroundColor")
+        page.evaluate("window.__sniffrSetTheme &amp;&amp; window.__sniffrSetTheme(%s)" % json.dumps("dark" if theme == "light" else "light"))
+        page.wait_for_timeout(700)
+        after = page.locator("[data-testid=chat-drawer]").first.evaluate("e =&gt; getComputedStyle(e).backgroundColor")
+        fails["drawer-after-flip"] = axe_contrast(page)
+        ctx.close()
+        assert before != after, "drawer did not repaint on theme flip"
+        bad = {k: v for k, v in fails.items() if v}
+&gt;       assert not bad, "\n".join(fmt(k, theme, 820, v) for k, v in bad.items())
+E       AssertionError: drawer-after-flip [dark 820px] contrast failures:
+E         - button[data-testid="filter-pill-species"]:   Element has insufficient color contrast of 1.11 (foreground color: #3b2a25, background color: #2a2330, font size: 10.6pt (14.08px), font weight: bold). Expected contrast ratio of 4.5:1
+E         - button[data-testid="filter-pill-looking"]:   Element has insufficient color contrast of 1.11 (foreground color: #3b2a25, background color: #2a2330, font size: 10.6pt (14.08px), font weight: bold). Expected contrast ratio of 4.5:1
+E         - .m-3:   Element has insufficient color contrast of 1.11 (foreground color: #3b2a25, background color: #2a2330, font size: 10.6pt (14.08px), font weight: bold). Expected contrast ratio of 4.5:1
+E       assert not {'drawer-after-flip': [{'target': 'button[data-testid="filter-pill-species"]', 'summary': '  Element has insufficient ...b2a25, background color: #2a2330, font size: 10.6pt (14.08px), font weight: bold). Expected contrast ratio of 4.5:1'}]}
+
+tests/contrast/test_contrast_extra.py:259: AssertionError</failure></testcase><testcase classname="tests.contrast.test_contrast_extra" name="test_create_steps[dark-1440]" time="10.796" /><testcase classname="tests.contrast.test_contrast_extra" name="test_create_steps[dark-390]" time="10.203" /><testcase classname="tests.contrast.test_contrast_extra" name="test_pseudo_and_svg_backgrounds[light]" time="5.700" /><testcase classname="tests.contrast.test_contrast_extra" name="test_pseudo_and_svg_backgrounds[dark]" time="5.408" /></testsuite></testsuites>

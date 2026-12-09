@@ -1,0 +1,48 @@
+{
+  "summary": "Frontend-only test of the landing hero redesign on the preview URL. Tested light and dark at 390 (touch emulation), 1440 and 1920, plus reduced motion at 390 and 1440. Wrote tests/hero/test_hero.py (27 cases): 26 pass and 1 fails. The failure is a real bug: in dog mode the dog on the leash is invisible. These checks pass: hero background rgb(31,59,224) light / rgb(18,26,74) dark; white wordmark in Sniffr Display; the tagline; both CTAs are hit-testable, sit inside the hero and above the mobile bottom nav, and go to /create and /swipe. All 5 objects open the right page: polaroid /pet/seed02, squeaky /swipe, ball /world, collar /create, bowl /top. Music toggle: aria-pressed flips, the eq animates, no console errors. Object transforms change with pointer moves. The cursor pet lags behind the pointer and flips scaleX(1/-1) with direction. The hanger moves and the yarn canvas has pixels. Click-pounce adds boop-pop. Delete reduces canvas pixels. After 8s idle the section has data-idle=true and the yawn is at opacity 1. Over buttons and objects the cursor is a pointer and the cursor pet is at opacity 0; elsewhere in the hero the cursor is none. Sniff: the lens is at opacity 1 and the cursor pet is hidden; + and - resize the lens (300 > 260 > 220px); S toggles sniff on and off. Dog mode: the cursor becomes kitten.webp and paw prints are drawn. Keyboard hints show on desktop only and 'tap to play' at 390 only. At 390 only the polaroid, ball and music card are visible. Tap, touch drag and tap-near-cat pounce all work on mobile. The canvas DPR on the phone is ≤1.5. Reduced motion: no hanger, cursor pet or lens; the static cat and puppy show; the cursor is normal. rAF stops when the hero is fully off-screen and when the tab is hidden. 'made with emergent' is visible at all sizes. Contrast: test_contrast.py -k landing passes 4/4. test_contrast_extra.py passes 22/22 (2 tablet-drawer cases were flaky under parallel load and passed on rerun), so the .scrap/.hl dark fixes and the globe tooltip fix are confirmed.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Hero.jsx:115 dog mode leashed dog", "issue": "In dog mode the dog on the leash never shows; only the leash and the paw prints are visible. The <img data-testid=hero-dog> computes to 0x0px. Root cause: Tailwind preflight sets img { max-width: 100% }, and the parent hero-hanger div has width 0, so w-[72px] is clamped to 0. Setting max-width: none at runtime renders the beagle correctly (verified with screenshots). Fix: add max-w-none to the hero-dog img. The same clamp hits hero-cat-head (w-[68px] inside the 56px hero-cat box), so the head renders at 56px, not 68px. Add max-w-none there too.", "selector": "[data-testid=hero-dog], [data-testid=hero-cat-head]", "priority": "HIGH"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Landing hero 390 (touch)", "issues": [
+        "The hanging cat (about 56x172px) often rests over the headline 'the cutest corner of the internet' and the subline, covering several words. The brief says nothing should overlap on mobile. Clamp the cat's y above the copy block, or shorten the rope on phones.",
+        "Yarn trail: after a tap or pounce the cat jumps, and the trail joins consecutive points with no gap, so long straight red lines run across the polaroid, the music card and the headline for 20s. The same straight-line artifact shows on desktop after a pounce. Break the trail (start a new segment) when the distance between two points is larger than about 40px.",
+        "The wordmark ink is 3px from the headline and 5px from the music card at 390, and the scroll-down arrow overlaps the 'just let me swipe' button by about 2px (the bob animation moves it up). It is tight but not broken; a few px more spacing would help."
+      ]},
+      {"screen": "Landing hero desktop", "issues": [
+        "On desktop the squeaky toy, ball and polaroid sit on top of the wordmark glyphs ('s', 'n', 'f'). This is acceptable as layering, but the giant wordmark loses legibility. Confirm this is intended.",
+        "At rest the cat often hangs nearly horizontal (rope angle), so it looks like it is lying down rather than hanging from the yarn.",
+        "The hint '+ / − — bigger / smaller lens' reads awkwardly with two dashes in a row. Consider '+ / −: bigger / smaller lens'.",
+        "In sniff mode the hanging cat keeps moving at the top edge while the puppy is hidden, which looks odd. Also, clicking the mode toggle moves the chase target to the toggle at top-right, so on a mode switch the cat or dog whips up off the top edge and leaves a streak of paw prints from the top."
+      ]}
+    ]
+  },
+  "test_report_links": ["/app/frontend/tests/hero/test_hero.py", "/app/test_reports/pytest/hero_18.xml", "/app/frontend/tests/contrast/test_contrast.py", "/app/frontend/tests/contrast/test_contrast_extra.py", "/app/test_reports/pytest/contrast_extra_18.xml"],
+  "action_items": [
+    "Hero.jsx:115: add max-w-none to the hero-dog img, which currently renders at 0x0. Also add max-w-none to hero-cat-head (line 120), which is clamped to 56px.",
+    "Mobile: keep the hanging cat from resting over the headline/CTA block (clamp the end-point y or shorten the rope at <lg).",
+    "heroPlay.js trails: do not join two trail points that are far apart, so there are no long straight lines after a jump or pounce.",
+    "Optional: ignore pointer moves over interactive elements as chase targets (or at least over the mode toggle), so mode switches don't fling the pet to the top."
+  ],
+  "critical_code_review_comments": [
+    "heroPlay.js: all easing (0.16/0.08 cursor, 0.02 anchor, 0.012 cat, gravity 0.35) is per frame, not per unit of time. On 120Hz displays everything moves twice as fast, and on slow devices or under load it is sluggish (the tests needed longer waits under parallel load). Scale by dt.",
+    "heroPlay.js: pointermove is only listened for on the hero. When the pointer leaves the hero (for example into the header), the cursor puppy stays visible at the hero edge while the system cursor is back. Add a pointerleave handler that hides it.",
+    "Hero.jsx:138: the lens inner Stage size comes from hero.current.clientWidth at render time. The first render gets '100%' (the lens's own width) and is only fixed by the pet fetch re-render, and a window resize never updates it, so the magnified view misaligns after a resize. Take the size from the ResizeObserver in usePlay.",
+    "Hero.jsx: the inert Music copy inside the lens has its own 'on' state, so the magnified card shows 'play' while the real one plays. Both copies also call lofi.stop() on unmount.",
+    "heroPlay.js:38: window-level Backspace/Delete calls preventDefault for the whole landing page. Only input and textarea are excluded, not contenteditable or [role=textbox].",
+    "Perf: the IntersectionObserver pause works, but at the tested sizes the hero can never be scrolled fully off-screen, because how-it-works is too short (at 1440x900 the scroll range is only 335px). In practice the loop keeps running while the user reads the page. Consider pausing below a visibility threshold (threshold: 0.15).",
+    "lofi.play() is async and toggle() sets on before it resolves. If AudioContext creation or resume throws, the button shows 'pause' and the promise rejection is unhandled."
+  ],
+  "updated_files": ["/app/frontend/tests/hero/test_hero.py (new)"],
+  "success_rate": {"backend": "N/A (frontend only)", "frontend": "hero suite 26/27 (96%); contrast landing 4/4; contrast_extra 22/22 (2 flaky under load)"},
+  "flaky_tests": ["test_contrast_extra.py::test_tablet_chat_drawer[light|dark]: failed once when run in parallel with the hero suite (filter pills still had the previous theme's text colour 700ms after the flip) and passed on rerun. Possibly a view-transition timing issue; raise the post-flip wait to 1200ms.", "test_hero.py::test_mobile_touch: puppy convergence is frame-rate dependent, so the waits were raised to 3.5s."],
+  "test_credentials": "Not needed for the hero. contrast_extra signs in as alice+clerk_test via clerk_token.py.",
+  "seed_data_creation": "None. Only navigation and anonymous page views.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: cd /app/frontend && /root/pwenv/bin/pytest tests/hero/test_hero.py -q -p no:cacheprovider -n 3 (about 75s). test_modes asserts that hero-dog has a non-zero bounding box (it currently fails). The overlap test uses the wordmark's glyph ink box (Range rect), not its line box. The rAF probe wraps clearRect on the yarn canvas. The off-screen test adds a 2500px spacer inside #frame-scroll, because the real page can't scroll the hero away. Hidden tab is simulated by redefining document.hidden and dispatching visibilitychange. Touch drag uses CDP Input.dispatchTouchEvent. Screenshots are in tests/hero/shots/.",
+  "rca of the issue": "Dog invisible: Tailwind preflight `img { max-width: 100% }` plus a 0-width absolutely positioned parent (hero-hanger) means max-width resolves to 0, so the `w-[72px]` width is clamped to 0. The cat works only because its images sit inside a sized 56px wrapper, and the 68px cat head is clamped to 56px for the same reason. Repro: /, click hero-mode-dog, then getComputedStyle(hero-dog).width is '0px'. Mitigation: add max-w-none."
+}

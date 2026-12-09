@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="27" time="75.302" timestamp="2026-12-09T11:01:26.766477+00:00" hostname="agent-env-14349f7b-7032-48ff-9138-5f3276e701d3"><testcase classname="tests.hero.test_hero" name="test_look[light-1440]" time="5.941" /><testcase classname="tests.hero.test_hero" name="test_look[dark-1920]" time="6.627" /><testcase classname="tests.hero.test_hero" name="test_look[light-390]" time="6.837" /><testcase classname="tests.hero.test_hero" name="test_look[light-1920]" time="5.690" /><testcase classname="tests.hero.test_hero" name="test_look[dark-390]" time="5.812" /><testcase classname="tests.hero.test_hero" name="test_look[dark-1440]" time="5.316" /><testcase classname="tests.hero.test_hero" name="test_cta_nav[landing-cta-create-profile-/create]" time="5.016" /><testcase classname="tests.hero.test_hero" name="test_object_nav[ball-/world]" time="3.982" /><testcase classname="tests.hero.test_hero" name="test_object_nav[polaroid-/pet/seed02]" time="4.721" /><testcase classname="tests.hero.test_hero" name="test_object_nav[collar-/create]" time="4.300" /><testcase classname="tests.hero.test_hero" name="test_cta_nav[landing-cta-quick-swipe-/swipe]" time="3.888" /><testcase classname="tests.hero.test_hero" name="test_object_nav[squeaky-/swipe]" time="5.286" /><testcase classname="tests.hero.test_hero" name="test_object_nav[bowl-/top]" time="4.401" /><testcase classname="tests.hero.test_hero" name="test_no_overlap[1440-False]" time="7.895" /><testcase classname="tests.hero.test_hero" name="test_no_overlap[1920-False]" time="8.815" /><testcase classname="tests.hero.test_hero" name="test_no_overlap[390-True]" time="7.400" /><testcase classname="tests.hero.test_hero" name="test_hints_visibility" time="9.800" /><testcase classname="tests.hero.test_hero" name="test_music_and_tilt" time="5.796" /><testcase classname="tests.hero.test_hero" name="test_physics" time="14.987" /><testcase classname="tests.hero.test_hero" name="test_idle" time="15.295" /><testcase classname="tests.hero.test_hero" name="test_cursor_over_buttons" time="6.107" /><testcase classname="tests.hero.test_hero" name="test_mobile_touch[dark]" time="13.799" /><testcase classname="tests.hero.test_hero" name="test_modes" time="17.396"><failure message="AssertionError: hero-dog renders at {'x': 738.7052612304688, 'y': 41.249786376953125, 'width': 0, 'height': 0} (img max-width:100% inside 0-width hanger)&#10;assert False">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/pw-browsers/chromium-1255/chrome-linux-arm64/chrome&gt; version=159.0.8154.6&gt;
+
+    def test_modes(browser):
+        ctx, page, errs = open_page(browser, 1440)
+        b = rect(page, "hero-section")
+        page.get_by_test_id("hero-mode-dog").click()
+        page.mouse.move(b["x"] + 500, b["y"] + 300); page.wait_for_timeout(2000)
+        dog_box = page.get_by_test_id("hero-dog").bounding_box()
+        dog_ok = bool(dog_box and dog_box["width"] &gt; 20)
+        assert "kitten.webp" in page.get_by_test_id("hero-cursor-pet").get_attribute("src")
+        for i in range(6):
+            page.mouse.move(b["x"] + 300 + i * 150, b["y"] + 300 + (i % 2) * 120, steps=8); page.wait_for_timeout(600)
+        assert canvas_pixels(page) &gt; 200
+        page.get_by_test_id("hero-mode-sniff").click()
+        page.mouse.move(b["x"] + 800, b["y"] + 300, steps=5); page.wait_for_timeout(1500)
+        assert page.evaluate("document.querySelector('[data-testid=hero-lens]').style.opacity") == "1"
+        assert page.evaluate("document.querySelector('[data-testid=hero-cursor-pet]').style.opacity") == "0"
+        w0 = page.evaluate("document.querySelector('[data-testid=hero-lens]').style.width")
+        page.keyboard.press("+"); page.wait_for_timeout(100)
+        w1 = page.evaluate("document.querySelector('[data-testid=hero-lens]').style.width")
+        page.keyboard.press("-"); page.keyboard.press("-"); page.wait_for_timeout(100)
+        w2 = page.evaluate("document.querySelector('[data-testid=hero-lens]').style.width")
+        print("lens", w0, w1, w2)
+        assert float(w1[:-2]) &gt; float(w0[:-2]) &gt; float(w2[:-2])
+        page.screenshot(path=f"{SHOTS}/sniff.jpg", quality=40, type="jpeg")
+        page.keyboard.press("s"); page.wait_for_timeout(200)
+        assert page.get_by_test_id("hero-section").get_attribute("data-mode") == "cat"
+        page.keyboard.press("S"); page.wait_for_timeout(200)
+        assert page.get_by_test_id("hero-section").get_attribute("data-mode") == "sniff"
+        assert not errs, errs
+&gt;       assert dog_ok, f"hero-dog renders at {dog_box} (img max-width:100% inside 0-width hanger)"
+E       AssertionError: hero-dog renders at {'x': 738.7052612304688, 'y': 41.249786376953125, 'width': 0, 'height': 0} (img max-width:100% inside 0-width hanger)
+E       assert False
+
+tests/hero/test_hero.py:263: AssertionError</failure></testcase><testcase classname="tests.hero.test_hero" name="test_mobile_touch[light]" time="13.493" /><testcase classname="tests.hero.test_hero" name="test_reduced_motion[1440-False]" time="4.209" /><testcase classname="tests.hero.test_hero" name="test_reduced_motion[390-True]" time="5.093" /><testcase classname="tests.hero.test_hero" name="test_perf_raf_stops" time="8.976" /></testsuite></testsuites>

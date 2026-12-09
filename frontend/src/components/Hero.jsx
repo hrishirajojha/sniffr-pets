@@ -112,12 +112,12 @@ export const Hero = ({ me }) => {
       <div className="absolute inset-0 z-[1]"><Stage pet={pet} /></div>
       {!reduced && (
         <div ref={hang} data-testid="hero-hanger" className="absolute left-0 top-0 z-[3] pointer-events-none will-change-transform" style={{ transformOrigin: "0 0" }}>
-          {dog ? <img src={H("dog_hang")} alt="" data-testid="hero-dog" className="hero-cut absolute -left-[36px] -top-[8px] w-[72px]" /> : (
+          {dog ? <img src={H("dog_hang")} alt="" data-testid="hero-dog" className="hero-cut absolute -left-[36px] -top-[8px] w-[72px] max-w-none" /> : (
             <div data-testid="hero-cat" className="absolute -left-[28px] -top-[10px] w-[56px] h-[172px]">
-              <img ref={(n) => { parts.current.tail = n; }} src={H("cat_tail")} alt="" data-testid="hero-cat-tail" className="hero-cut absolute left-[34px] top-[118px] w-[54px] origin-top-left" />
+              <img ref={(n) => { parts.current.tail = n; }} src={H("cat_tail")} alt="" data-testid="hero-cat-tail" className="hero-cut absolute left-[34px] top-[118px] w-[54px] max-w-none origin-top-left" />
               <img src={H("cat_body")} alt="" data-testid="hero-cat-body" className="hero-cut absolute inset-0 w-full h-full" />
               <img ref={(n) => { parts.current.paw = n; }} src={H("cat_paw")} alt="" data-testid="hero-cat-paw" className="hero-cut absolute left-[30px] top-[52px] w-[50px] origin-left" />
-              <img ref={(n) => { parts.current.head = n; }} src={H("cat_head")} alt="" data-testid="hero-cat-head" className="hero-cut absolute -left-[6px] -top-[16px] w-[68px] origin-bottom" />
+              <img ref={(n) => { parts.current.head = n; }} src={H("cat_head")} alt="" data-testid="hero-cat-head" className="hero-cut absolute -left-[6px] -top-[16px] w-[68px] max-w-none origin-bottom" />
               <span ref={(n) => { parts.current.yawn = n; }} className="absolute left-[54px] -top-[26px] text-white text-[13px] font-black opacity-0 transition-opacity duration-700" data-testid="hero-yawn">yawn~ z z</span>
             </div>
           )}

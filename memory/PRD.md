@@ -119,3 +119,7 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 - components/Hero.jsx + heroPlay.js (verlet yarn/leash, cat layers head/body/tail/paw, puppy/kitten cursor, pounce + boop, yarn loops / paw prints fading 20s, Del clears, idle 8s yawn/sit, sniff lens S/+/-), lib/lofi.js WebAudio loop
 - Cut-outs in public/hero/*.webp (AI-generated, BiRefNet cut via /app/design/cutout_hero.py)
 - Reduced motion: static cat + puppy; loop pauses off-screen / hidden tab; DPR cap 1.5 on touch
+
+## 2026-12 Homepage hero redesign
+- Cobalt/navy full-screen hero, Sniffr wordmark, floating linked objects, lo-fi music card, cat/dog/sniff play modes, touch + reduced-motion variants (Hero.jsx, heroPlay.js, lofi.js). iteration_18: 26/27 pass; dog-mode invisible dog fixed (max-w-none).
+- Open: mobile cat can rest over headline; trail long straight lines after jumps; mode toggle pointer flings pet.
