@@ -73,7 +73,29 @@ const patch = (mat, U) => {
   };
 };
 
-export const addBeads = (g, features, ccOf, { count, bloom, dark }) => {
+const GLOW_V = `attribute float aPhase; attribute vec3 aCol; uniform float uTime, uScale, uSize; varying float vA; varying vec3 vC;
+void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); float tw = sin(uTime*(0.6+aPhase*0.9)+aPhase*31.4);
+ vA = 0.18 + 0.82*pow(max(tw,0.0),4.0); vC = aCol; gl_PointSize = uSize*uScale*(0.75+0.5*vA)/-mv.z; gl_Position = projectionMatrix*mv; }`;
+const GLOW_F = `uniform float uStr; varying float vA; varying vec3 vC;
+void main(){ float d = length(gl_PointCoord-0.5)*2.0; float a = pow(max(1.0-d,0.0),2.2)*vA*uStr; if(a<0.01) discard; gl_FragColor = vec4(mix(vC,vec3(1.0),0.35)*a, a); }`;
+// cheap alpha-safe halo sprites over a subset of land beads (no post-processing)
+const addGlow = (scene, camera, renderer, pts, size) => {
+  const n = pts.length / 6, pos = new Float32Array(n * 3), colA = new Float32Array(n * 3), ph = new Float32Array(n);
+  for (let i = 0; i < n; i++) { pos.set(pts.slice(i * 6, i * 6 + 3), i * 3); colA.set(pts.slice(i * 6 + 3, i * 6 + 6), i * 3); ph[i] = Math.random(); }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setAttribute("aCol", new THREE.BufferAttribute(colA, 3)); geo.setAttribute("aPhase", new THREE.BufferAttribute(ph, 1));
+  const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const U = { uTime: { value: 0 }, uScale: { value: 1 }, uSize: { value: size }, uStr: { value: 0.6 } };
+  const mat = new THREE.ShaderMaterial({ uniforms: U, vertexShader: GLOW_V, fragmentShader: GLOW_F, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, premultipliedAlpha: true });
+  const pts3 = new THREE.Points(geo, mat);
+  pts3.frustumCulled = false; pts3.renderOrder = 5;
+  const sz = new THREE.Vector2();
+  pts3.onBeforeRender = () => { if (!still) U.uTime.value = performance.now() / 1000; renderer.getDrawingBufferSize(sz); U.uScale.value = sz.y / 2 / Math.tan(((camera.fov || 50) * Math.PI) / 360); };
+  scene.add(pts3);
+  return { U, dispose() { scene.remove(pts3); geo.dispose(); mat.dispose(); } };
+};
+
+export const addBeads = (g, features, ccOf, { count, bloom, dark, glow = 0 }) => {
   const scene = g.scene(), renderer = g.renderer(), camera = g.camera(), R = g.getGlobeRadius();
   const n = features.length, px = idCanvas(features, ccOf), col = colourCountries(px, n);
   const U = { uHover: { value: -1 }, uSel: { value: -1 }, uTime: { value: 0 }, uInner: { value: 0 }, uSpark: { value: 1 } };
@@ -83,6 +105,7 @@ export const addBeads = (g, features, ccOf, { count, bloom, dark }) => {
   const mesh = new THREE.InstancedMesh(geom, mat, count);
   const cid = new Float32Array(count), phase = new Float32Array(count);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3(), c = new THREE.Color(), e = new THREE.Euler();
+  const gp = [], gRate = glow / count;
   const ga = Math.PI * (3 - Math.sqrt(5)), r0 = Math.sqrt((4 * Math.PI) / count) * R * 0.5;
   for (let i = 0; i < count; i++) {
     const y = 1 - (2 * (i + 0.5)) / count, rr = Math.sqrt(1 - y * y), th = i * ga;
@@ -98,6 +121,7 @@ export const addBeads = (g, features, ccOf, { count, bloom, dark }) => {
     c.offsetHSL(0, 0, (Math.random() - 0.5) * 0.1);
     mesh.setColorAt(i, c);
     cid[i] = id; phase[i] = Math.random();
+    if (id >= 0 && Math.random() < gRate * 1.6) { const k = (R * 1.012 + size) / v.length(); gp.push(v.x * k, v.y * k, v.z * k, c.r, c.g, c.b); }
   }
   geom.setAttribute("aCid", new THREE.InstancedBufferAttribute(cid, 1));
   geom.setAttribute("aPhase", new THREE.InstancedBufferAttribute(phase, 1));
@@ -113,6 +137,7 @@ export const addBeads = (g, features, ccOf, { count, bloom, dark }) => {
   if (!camera.parent) scene.add(camera);
   camera.add(sun);
 
+  const halo = gp.length ? addGlow(scene, camera, renderer, gp, r0 * 7) : null;
   let passes = [];
   if (bloom) {
     try {
@@ -124,11 +149,12 @@ export const addBeads = (g, features, ccOf, { count, bloom, dark }) => {
   const idx = Object.fromEntries(features.map((f, i) => [ccOf(f), i]));
   const api = {
     mesh,
-    setTheme(d) { const t = THEME[d ? "dark" : "light"]; U.uInner.value = t.inner; U.uSpark.value = t.spark; sun.intensity = t.light; mat.envMapIntensity = t.env; if (passes[0]) passes[0].strength = d ? 0.85 : 0.45; },
+    setTheme(d) { const t = THEME[d ? "dark" : "light"]; U.uInner.value = t.inner; U.uSpark.value = t.spark; sun.intensity = t.light; mat.envMapIntensity = t.env; if (passes[0]) passes[0].strength = d ? 0.85 : 0.45; if (halo) halo.U.uStr.value = d ? 0.95 : 0.55; },
+    glowCount: gp.length / 6,
     setHover(cc) { U.uHover.value = cc != null && idx[cc] != null ? idx[cc] : -1; },
     setSel(cc) { U.uSel.value = cc != null && idx[cc] != null ? idx[cc] : -1; },
     dispose() {
-      scene.remove(mesh); camera.remove(sun); geom.dispose(); mat.dispose(); env.dispose(); pmrem.dispose();
+      halo?.dispose(); scene.remove(mesh); camera.remove(sun); geom.dispose(); mat.dispose(); env.dispose(); pmrem.dispose();
       scene.environment = prevEnv;
       try { const comp = g.postProcessingComposer(); passes.forEach((p) => { comp.removePass(p); p.dispose?.(); }); } catch { /* gone */ }
     },

@@ -155,16 +155,17 @@ export const WorldGlobe = ({ stats, onPick, selected, globeRef, width, height })
     const el = box.current;
     el.addEventListener("pointerdown", stop); el.addEventListener("wheel", stop, { passive: true });
     const inst = g();
-    const build = (count, bloom) => { beads.current?.dispose(); beads.current = addBeads(inst, geo, ccOf, { count, bloom, dark: document.documentElement.dataset.theme === "dark" }); window.__beads = beads.current; };
+    const build = (count, glow) => { beads.current?.dispose(); beads.current = addBeads(inst, geo, ccOf, { count, bloom: false, glow, dark: document.documentElement.dataset.theme === "dark" }); window.__beads = beads.current; box.current?.setAttribute("data-glow", beads.current.glowCount ? "on" : "off"); };
     const soft = softwareGL(inst.renderer());
     if (soft) box.current?.setAttribute("data-beads", "low");
-    build(soft ? 6000 : MOBILE ? 12000 : 40000, false);
+    const forceGlow = /[?&]glow=1/.test(window.location.search);
+    build(soft ? 6000 : MOBILE ? 12000 : 40000, soft && !forceGlow ? 0 : MOBILE || soft ? 450 : 1400);
     setReady(true);
-    // low-end probe: if a frame costs too much, drop to 6k beads and no bloom
+    // low-end probe: if a frame costs too much, drop to 6k beads and no glow
     const probe = setTimeout(() => {
       const t0 = performance.now();
       for (let i = 0; i < 3; i++) { inst.resumeAnimation(); inst.pauseAnimation(); }
-      if (!soft && (performance.now() - t0) / 3 > 24) { build(6000, false); box.current?.setAttribute("data-beads", "low"); }
+      if (!soft && !forceGlow && (performance.now() - t0) / 3 > 24) { build(6000, 0); box.current?.setAttribute("data-beads", "low"); }
     }, 1800);
     const untrack = trackGlobe(inst);
     return () => { clearTimeout(probe); el.removeEventListener("pointerdown", stop); el.removeEventListener("wheel", stop); untrack(); beads.current?.dispose(); beads.current = null; release(inst, material); };

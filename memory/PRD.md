@@ -155,3 +155,5 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 ## DONE 2026-12: Modern UI pass (Geist type, flat/glass buttons, 18px hairline cards, quiet chips, ScoreRing in Report, bento homepage + how strip + mini footer, phone mockup, particles halved). iteration_26 40/41 (1 timing flake).
 - Then: richer below-hero backdrop (BelowDeco in Bento.jsx: sunset afterglow orbs/rays/petals light; indigo orbs + fireflies dark; meadow flowers at footer). Fixed dark chip contrast + opaque dark cards (glass only on bento tiles).
 - Open (optional): Report bars/flags still springy; SVG z glyphs not Geist; mobile theme toggle overlaps content at 390 on landing; how-it-works scroll room; globe bloom disabled.
+
+## DONE 2026-12: Globe glow restored as cheap additive halo sprites (addGlow in globeBeads.js), no post-processing so transparent bg kept. ~530 halos desktop / ~170 phone; off on software GL and when low-end probe trips; frozen under reduced motion; ?glow=1 forces on for testing; box[data-glow]=on|off. Share snapshot unchanged (no glow).
