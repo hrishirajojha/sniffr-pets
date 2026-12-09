@@ -152,6 +152,34 @@ async def cron_digest(request: Request):
     return {"ok": True}
 
 
+async def run_ratings_check(run_id: str):
+    from world import recompute_ratings
+    ids = await db.pets.distinct("id", {"country": {"$exists": True, "$ne": None}})
+    await recompute_ratings(ids)
+    await db.cron_runs.update_one({"run_id": run_id}, {"$set": {"done_at": now().isoformat(), "pets": len(ids)}})
+    logger.info("nightly ratings recompute: %d pets", len(ids))
+
+
+@router.post("/cron/ratings")
+async def cron_ratings(request: Request):
+    # Cron endpoints must ack 2xx immediately; enqueue/background the actual work.
+    auth = request.headers.get("authorization", "")
+    secret = os.environ.get("WEBHOOK_CRON_SECRET", "")
+    if not secret or not auth.startswith("Bearer ") or not hmac.compare_digest(auth[7:], secret):
+        raise HTTPException(401, "unauthorized")
+    try:
+        body = await request.json()
+    except Exception:
+        raise HTTPException(400, "invalid body")
+    run_id = "ratings:" + (request.headers.get("x-webhook-id") or (body or {}).get("run_id") or uuid.uuid4().hex)
+    try:
+        await db.cron_runs.insert_one({"run_id": run_id, "created_at": now().isoformat()})
+    except Exception:
+        return {"ok": True, "duplicate": True}
+    bg(run_ratings_check(run_id))
+    return {"ok": True}
+
+
 # ---------- link previews ----------
 _og_cache = {}
 

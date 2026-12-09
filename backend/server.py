@@ -23,7 +23,7 @@ from pydantic import BaseModel, Field  # noqa: E402
 
 import services  # noqa: E402
 from seed_data import seed_pets, Q  # noqa: E402
-from core import client, db, logger, track, PUBLIC  # noqa: E402
+from core import client, db, logger, track, PUBLIC, NOT_TEST  # noqa: E402
 from clerk_auth import clerk_router  # noqa: E402
 import chat  # noqa: E402
 import admin  # noqa: E402
@@ -344,7 +344,8 @@ async def deck(device_id: str, limit: int = Query(30, ge=1, le=60), pack: Option
     bl = await db.blocks.find({"$or": [{"blocker": device_id}, {"blocked": device_id}]}, {"_id": 0}).to_list(500)
     owners = [b["blocked"] if b["blocker"] == device_id else b["blocker"] for b in bl]
     pets_bl = [b.get("blocked_pet") for b in bl if b["blocker"] == device_id and b.get("blocked_pet")]
-    q = {"id": {"$nin": seen + pets_bl}, "owner_device": {"$nin": [device_id] + [o for o in owners if o]}, "hidden": {"$ne": True}, "country_pet": {"$ne": True}}
+    q = {"id": {"$nin": seen + pets_bl}, "owner_device": {"$nin": [device_id] + [o for o in owners if o]}, "hidden": {"$ne": True}, "country_pet": {"$ne": True},
+         "name": NOT_TEST}
     if pack:
         if pack not in PACKS:
             raise HTTPException(422, "unknown pack")
@@ -376,7 +377,7 @@ async def deck(device_id: str, limit: int = Query(30, ge=1, le=60), pack: Option
 async def pet_map(device_id: str, lat: float = Query(..., ge=-90, le=90), lon: float = Query(..., ge=-180, le=180),
                   radius: float = Query(geo.CITY_KM, gt=0, le=geo.CITY_KM), species: Optional[Literal["dog", "cat"]] = None):
     lat, lon = geo.r2(lat), geo.r2(lon)
-    q = {"hidden": {"$ne": True}, "country_pet": {"$ne": True}, "show_distance": {"$ne": False}, "owner_device": {"$ne": device_id}}
+    q = {"hidden": {"$ne": True}, "country_pet": {"$ne": True}, "show_distance": {"$ne": False}, "owner_device": {"$ne": device_id}, "name": NOT_TEST}
     if species:
         q["species"] = species
     pets = await db.pets.find(q, DECK_PROJ).to_list(400)
@@ -525,7 +526,7 @@ async def leaderboard():
     agg = await db.swipes.aggregate([{"$match": {"created_at": {"$gte": since}, "action": {"$in": ["sniff", "treat"]}}},
                                      {"$group": {"_id": "$target_pet_id", "n": {"$sum": 1}}}]).to_list(500)
     weekly = {a["_id"]: a["n"] for a in agg}
-    pets = await db.pets.find({"$or": [{"is_seed": True}, {"id": {"$in": list(weekly)}}], "hidden": {"$ne": True}}, PUBLIC).to_list(600)
+    pets = await db.pets.find({"$or": [{"is_seed": True}, {"id": {"$in": list(weekly)}}], "hidden": {"$ne": True}, "name": NOT_TEST}, PUBLIC).to_list(600)
     for p in pets:
         p["weekly_sniffs"] = p.get("seed_weekly", 0) + weekly.get(p["id"], 0)
     pets.sort(key=lambda p: -p["weekly_sniffs"])

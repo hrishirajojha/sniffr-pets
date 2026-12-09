@@ -3,6 +3,7 @@ import Globe from "react-globe.gl";
 import * as THREE from "three";
 import { useTheme } from "../lib/theme";
 import { imgSrc } from "../lib/api";
+import { startLoop, setLoop, stopLoop, trackGlobe } from "../lib/loops";
 
 const FIX = { France: "FR", Norway: "NO", Kosovo: "XK" };
 export const ccOf = (f) => (f.properties.ISO_A2 !== "-99" ? f.properties.ISO_A2 : FIX[f.properties.ADMIN] || f.properties.ISO_A3);
@@ -25,12 +26,21 @@ const lightOcean = () => new THREE.ShaderMaterial({
   fragmentShader: "uniform vec3 day; uniform vec3 night; varying vec3 vN; void main(){ float t = smoothstep(-0.2, 0.8, dot(vN, normalize(vec3(-0.45, 0.5, 0.75)))); gl_FragColor = vec4(mix(night, day, t), 1.0); }",
 });
 
+// free the GPU side once a globe leaves the page (kapsule's destructor already empties the scene)
+const release = (g, material) => {
+  try {
+    g.pauseAnimation();
+    material?.dispose();
+    const r = g.renderer();
+    setTimeout(() => { r.dispose(); r.forceContextLoss(); }, 0);
+  } catch { /* already destroyed */ }
+};
+
 // one cancellable camera flight; the newest call always wins
-let flight = null;
 export const activity = { until: 0 };
 const bump = (ms) => { activity.until = Math.max(activity.until, performance.now() + ms); };
 export const flyTo = (g, to, ms = 900) => {
-  if (flight) cancelAnimationFrame(flight);
+  stopLoop("globe-flight");
   if (!g) return;
   g.controls().autoRotate = false;
   const from = g.pointOfView();
@@ -40,9 +50,9 @@ export const flyTo = (g, to, ms = 900) => {
   const step = (now) => {
     const k = Math.min(1, (now - t0) / ms), e = 1 - (1 - k) ** 3;
     g.pointOfView({ lat: from.lat + (to.lat - from.lat) * e, lng: from.lng + dl * e, altitude: from.altitude + ((to.altitude ?? from.altitude) - from.altitude) * e }, 0);
-    flight = k < 1 ? requestAnimationFrame(step) : null;
+    setLoop("globe-flight", k < 1 ? requestAnimationFrame(step) : null);
   };
-  flight = requestAnimationFrame(step);
+  setLoop("globe-flight", requestAnimationFrame(step));
 };
 
 // merge country pins that would overlap at the current zoom into one cluster bubble
@@ -71,19 +81,22 @@ const useRenderBudget = (globeRef, box, ready) => {
     const wheel = () => bump(800);
     el.addEventListener("pointerdown", on); window.addEventListener("pointerup", off);
     el.addEventListener("pointermove", poke); el.addEventListener("wheel", wheel, { passive: true });
-    let raf;
     const loop = (now) => {
-      raf = requestAnimationFrame(loop);
-      if (document.hidden) { g.pauseAnimation(); return; }
       if (down || now < activity.until) { g.resumeAnimation(); return; }
       g.pauseAnimation();
       // slow GPUs: idle frames take at most ~20% of the time, so taps never queue behind renders
       const gap = c.autoRotate ? Math.max(33, cost * 4) : Math.max(500, cost * 4);
       if (now - last >= gap) { last = now; const t0 = performance.now(); g.resumeAnimation(); g.pauseAnimation(); cost = cost * 0.7 + (performance.now() - t0) * 0.3; }
     };
-    raf = requestAnimationFrame(loop);
-    return () => { cancelAnimationFrame(raf); el.removeEventListener("pointerdown", on); window.removeEventListener("pointerup", off); el.removeEventListener("pointermove", poke); el.removeEventListener("wheel", wheel);
-      if (flight) { cancelAnimationFrame(flight); flight = null; }
+    let stop = startLoop("globe-budget", loop);
+    // hidden tab: stop every loop (ours + the globe's own), restart when visible again
+    const vis = () => {
+      if (document.hidden) { stop(); stopLoop("globe-flight"); g.pauseAnimation(); }
+      else { stop(); stop = startLoop("globe-budget", loop); }
+    };
+    document.addEventListener("visibilitychange", vis);
+    return () => { stop(); document.removeEventListener("visibilitychange", vis); el.removeEventListener("pointerdown", on); window.removeEventListener("pointerup", off); el.removeEventListener("pointermove", poke); el.removeEventListener("wheel", wheel);
+      stopLoop("globe-flight");
       g.pauseAnimation(); };
   }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
 };
@@ -139,7 +152,9 @@ export const WorldGlobe = ({ stats, onPick, selected, globeRef, width, height })
     const el = box.current;
     el.addEventListener("pointerdown", stop); el.addEventListener("wheel", stop, { passive: true });
     setReady(true);
-    return () => { el.removeEventListener("pointerdown", stop); el.removeEventListener("wheel", stop); };
+    const untrack = trackGlobe(g());
+    const inst = g();
+    return () => { el.removeEventListener("pointerdown", stop); el.removeEventListener("wheel", stop); untrack(); release(inst, material); };
   }, [geo.length]); // eslint-disable-line react-hooks/exhaustive-deps
   useRenderBudget(globeRef, box, ready);
   useEffect(() => { bump(600); }, [hover, kbd, selected]);
@@ -191,18 +206,21 @@ export const SnapGlobe = ({ features, cc, onSnap }) => {
     return () => clearTimeout(t);
   }, []);
   const material = useMemo(lightOcean, []);
+  useEffect(() => () => material.dispose(), [material]);
   const f = features.find((x) => ccOf(x) === cc);
   useEffect(() => {
     if (!f) { onSnap(null); return undefined; }
-    let t;
+    let t, untrack, inst;
     const go = () => {
       const c = centroid(f);
       ref.current?.pointOfView({ ...c, altitude: 1.7 }, 0);
       t = setTimeout(() => { try { onSnap(ref.current.renderer().domElement.toDataURL("image/png")); } catch { onSnap(null); } }, 1200);
+      untrack = trackGlobe(ref.current);
+      inst = ref.current;
     };
     if (!mounted) return undefined;
     const wait = setInterval(() => { if (ref.current) { clearInterval(wait); go(); } }, 50);
-    return () => { clearInterval(wait); clearTimeout(t); };
+    return () => { clearInterval(wait); clearTimeout(t); untrack?.(); if (inst) release(inst); };
   }, [cc, mounted]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div aria-hidden="true" data-testid="share-globe-offscreen" style={{ position: "fixed", left: -10000, top: 0, width: 480, height: 480, pointerEvents: "none" }}>

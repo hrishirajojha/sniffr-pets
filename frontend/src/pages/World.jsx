@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useSearchParams, useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
@@ -130,10 +130,25 @@ const PawTrail = ({ className }) => (
   </div>
 );
 
+const SHORT = { "United Kingdom": "UK", "United States of America": "USA", "United States": "USA", "United Arab Emirates": "UAE", "Dem. Rep. Congo": "DR Congo", "Central African Rep.": "CAR" };
+
+// title fits in 2 lines: shrink from 24px down to 70% (16.8px) before ever wrapping a 3rd line
+const FitTitle = ({ text, ratio }) => {
+  const el = useRef(null);
+  const [size, setSize] = useState(24);
+  useLayoutEffect(() => { setSize(24); }, [text, ratio]);
+  useLayoutEffect(() => {
+    const e = el.current;
+    if (e && e.scrollHeight > Math.ceil(size * 1.25 * 2) + 1 && size > 24 * 0.7) setSize((x) => Math.max(24 * 0.7, x - 1));
+  }, [size, text, ratio]);
+  return <p ref={el} data-testid="country-share-title" className="f-display leading-[1.25] mt-2 shrink-0 line-clamp-2" style={{ fontSize: size }}>{text}</p>;
+};
+
 const ShareCountry = ({ row, snap, onClose }) => {
   const [ratio, setRatio] = useState("916");
   const node = useRef(null);
   const name = row.name;
+  const short = SHORT[name] || name;
   const dl = async () => {
     try { const url = await toPng(node.current, { pixelRatio: 2, cacheBust: true, skipFonts: true }); const a = document.createElement("a"); a.href = url; a.download = `sniffr-${row.cc}-${ratio}.png`; a.click(); ev("card_downloaded", "country"); }
     catch { toast.error("couldn't make the image. try again."); }
@@ -145,10 +160,10 @@ const ShareCountry = ({ row, snap, onClose }) => {
       <div className="flex justify-center">
         <div ref={node} data-testid="country-share-card" className={`force-light relative overflow-hidden rounded-[26px] bg-[#FFF8F0] p-5 flex flex-col items-center text-center ${ratio === "916" ? "w-[270px] h-[480px]" : "w-[320px] h-[320px]"}`}>
           <WordmarkText className="text-[26px]" />
-          <p className="f-display text-[24px] leading-tight mt-2">{name} has the cutest pets on sniffr</p>
-          {snap === undefined ? <PawTrail className={ratio === "916" ? "w-[180px] h-[180px] mt-3" : "w-[110px] h-[110px] mt-1"} />
-            : snap && <img data-testid="country-share-globe" src={snap} alt={`globe centred on ${name}`} className={`rounded-full ${ratio === "916" ? "w-[180px] h-[180px] mt-3" : "w-[110px] h-[110px] mt-1"} object-cover`} />}
-          <div className="flex -space-x-4 mt-2">{(row.top || []).map((p, k) => <Sticker key={p.id} pet={p} size={ratio === "916" ? 86 : 70} rotate={[-8, 4, 10][k]} bounce={false} />)}</div>
+          <FitTitle text={`${short} has the cutest pets on sniffr`} ratio={ratio} />
+          {snap === undefined ? <PawTrail className={`shrink-0 ${ratio === "916" ? "w-[180px] h-[180px] mt-3" : "w-[110px] h-[110px] mt-1"}`} />
+            : snap && <img data-testid="country-share-globe" src={snap} alt={`globe centred on ${name}`} className={`shrink-0 rounded-full ${ratio === "916" ? "w-[180px] h-[180px] mt-3" : "w-[110px] h-[110px] mt-1"} object-cover`} />}
+          <div className="flex -space-x-4 mt-2 shrink-0">{(row.top || []).map((p, k) => <Sticker key={p.id} pet={p} size={ratio === "916" ? 86 : 70} rotate={[-8, 4, 10][k]} bounce={false} />)}</div>
           <p className="text-[12px] font-black mt-auto">cutest score {fmt1(row.score)} · made with emergent</p>
         </div>
       </div>

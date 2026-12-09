@@ -14,6 +14,8 @@ client = AsyncIOMotorClient(os.environ['MONGO_URL'])
 db = client[os.environ['DB_NAME']]
 logger = logging.getLogger("sniffr")
 PUBLIC = {"_id": 0, "owner_device": 0, "loc": 0}
+# test fixtures are named TEST_*; they never appear in public lists
+NOT_TEST = {"$not": {"$regex": "^TEST_"}}
 
 ROLES = ["admin", "member"]
 DEFAULT_ROLE = "member"

@@ -7,3 +7,10 @@ crons:
     method: POST
     # Cron endpoints must ack 2xx immediately; enqueue/background the actual work.
     enabled: true
+  - name: ratings-recompute
+    description: "Nightly safety check: recalculates every pet and country rating average from scratch"
+    cron: "30 3 * * *"
+    endpoint: "{{BASE_URL}}/api/cron/ratings"
+    method: POST
+    # Cron endpoints must ack 2xx immediately; enqueue/background the actual work.
+    enabled: true

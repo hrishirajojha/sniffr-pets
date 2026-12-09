@@ -114,3 +114,15 @@ def test_averages_one_decimal():
     assert all(p["avg"] is None or round(p["avg"], 1) == p["avg"] for p in pets)
     for c in requests.get(f"{API}/world/countries", timeout=20).json():
         assert c["score"] is None or round(c["score"], 1) == c["score"]
+
+
+def test_parallel_ratings_never_lose_a_vote():
+    from concurrent.futures import ThreadPoolExecutor
+    pid = "wid03"
+    before = db.pets.find_one({"id": pid})["rating_n"]
+    devs = [dev() for _ in range(12)]
+    with ThreadPoolExecutor(12) as ex:
+        codes = list(ex.map(lambda d: requests.post(f"{API}/world/rate", json={"device_id": d, "pet_id": pid, "paws": 4}, timeout=30).status_code, devs))
+    assert codes == [200] * 12
+    assert db.pets.find_one({"id": pid})["rating_n"] == before + 12
+    assert db.ratings.count_documents({"pet_id": pid, "device_id": {"$in": devs}}) == 12

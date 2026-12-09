@@ -143,7 +143,7 @@ class TestMap:
 class TestSettings:
     def test_show_distance_flow(self):
         owner, other = dev(), dev()
-        r = requests.post(f"{API}/pets", json={"device_id": owner, "name": "TEST_geo", "species": "dog", "age": 2, "breed": "mutt",
+        r = requests.post(f"{API}/pets", json={"device_id": owner, "name": "Probe geo", "species": "dog", "age": 2, "breed": "mutt",
                                                "traits": ["zoomies at 3am", "steals socks", "professional napper"], "looking_for": "playdate",
                                                "photo_url": PHOTO, "owner_name": "Tester", "bio": "test", "prompts": [{"q": "a", "a": "b"}] * 3,
                                                "lat": 12.97321, "lon": 77.59123})

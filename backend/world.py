@@ -4,9 +4,9 @@ from typing import Optional
 
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
-from pymongo import ASCENDING
+from pymongo import ASCENDING, ReturnDocument
 
-from core import db, logger
+from core import db, logger, NOT_TEST
 
 router = APIRouter(prefix="/api/world")
 DAILY_LIMIT = 200
@@ -71,7 +71,7 @@ def pet_out(p):
 
 
 def country_q(cc=None):
-    q = {"country": {"$exists": True, "$ne": None}, "hidden": {"$ne": True}}
+    q = {"country": {"$exists": True, "$ne": None}, "hidden": {"$ne": True}, "name": NOT_TEST}
     if cc:
         q["country"] = cc
     return q
@@ -130,8 +130,9 @@ async def rate(body: RateIn):
         await db.ratings.insert_one({"device_id": body.device_id, "pet_id": body.pet_id, "paws": body.paws, "w": w, "day": day, "at": now().isoformat()})
     except Exception:
         raise HTTPException(409, "you already rated this pet")
-    await db.pets.update_one({"id": body.pet_id}, {"$inc": {"rating_sum": body.paws * w, "rating_w": w, "rating_n": 1}})
-    q = await db.pets.find_one({"id": body.pet_id}, {"_id": 0, "rating_sum": 1, "rating_w": 1, "rating_n": 1})
+    # one atomic update for sum + weight + count; the totals returned are exactly the ones this vote produced
+    q = await db.pets.find_one_and_update({"id": body.pet_id}, {"$inc": {"rating_sum": body.paws * w, "rating_w": w, "rating_n": 1}},
+                                          projection={"_id": 0, "rating_sum": 1, "rating_w": 1, "rating_n": 1}, return_document=ReturnDocument.AFTER)
     return {"avg": avg(q), "ratings": q.get("rating_n", 0), "weight": w}
 
 

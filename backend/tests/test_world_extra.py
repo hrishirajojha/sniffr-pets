@@ -22,7 +22,7 @@ def dev():
 def owner_pet():
     owner = dev()
     pid = "TEST_wp" + uuid.uuid4().hex[:8]
-    db.pets.insert_one({"id": pid, "name": "TEST_Owned", "species": "dog", "age": 3, "traits": ["goofy"], "bio": "test", "photo_url": "",
+    db.pets.insert_one({"id": pid, "name": "Probe Owned", "species": "dog", "age": 3, "traits": ["goofy"], "bio": "test", "photo_url": "",
                         "country": "BR", "owner_device": owner, "loc": {"lat": -23.5, "lon": -46.6}, "area": "Sao Paulo",
                         "rating_sum": 0, "rating_w": 0, "rating_n": 0})
     yield {"id": pid, "owner": owner}
@@ -36,7 +36,7 @@ def test_owner_gets_paw_notification(owner_pet):
     r = requests.post(f"{API}/world/paw", json={"device_id": d, "pet_id": owner_pet["id"], "from_country": "it"}, timeout=20)
     assert r.status_code == 200
     n = requests.get(f"{API}/world/notifications", params={"device_id": owner_pet["owner"]}, timeout=20).json()
-    assert any(x["pet_name"] == "TEST_Owned" and x["from_country"] == "IT" for x in n)
+    assert any(x["pet_name"] == "Probe Owned" and x["from_country"] == "IT" for x in n)
     assert requests.get(f"{API}/world/notifications", params={"device_id": owner_pet["owner"]}, timeout=20).json() == []
 
 
