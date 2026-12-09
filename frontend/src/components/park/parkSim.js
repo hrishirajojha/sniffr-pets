@@ -1,8 +1,25 @@
 // imperative 2D sim for the homepage pet park: React renders the pets once, this writes transforms each frame
-export const ROLE = { seed01: "dog", seed14: "dog", seed30: "dog", seed02: "bench", seed08: "tree", seed21: "rabbit", seed25: "parrot", seed03: "tortoise" };
-export const MOBILE_IDS = ["seed01", "seed30", "seed02", "seed25", "seed03"];
+export const CAST = [
+  { id: "biscuit", name: "Biscuit", kind: "golden", role: "dog", size: 132, line: "has never had a bad day. ever." },
+  { id: "toast", name: "Toast", kind: "corgi", role: "dog", size: 124, line: "tiny legs. huge ambition." },
+  { id: "pepper", name: "Pepper", kind: "beagle", role: "dog", size: 126, line: "my nose has a nose." },
+  { id: "mango", name: "Mango", kind: "cat", role: "bench", size: 116, line: "do not disturb. ever. thank you." },
+  { id: "mochi", name: "Mochi", kind: "kitten", role: "tree", size: 84, line: "i climbed up. i live here now." },
+  { id: "cotton", name: "Cotton", kind: "bunny", role: "rabbit", size: 84, line: "zoomies, but make it hoppy." },
+  { id: "kiwi", name: "Kiwi", kind: "parrot", role: "parrot", size: 82, line: "pretty bird. very pretty bird." },
+  { id: "shelly", name: "Shelly", kind: "tortoise", role: "tortoise", size: 100, line: "slow burner. worth the wait." },
+];
+export const MOBILE_IDS = ["biscuit", "toast", "mango", "kiwi", "shelly"];
+export const POSES = {
+  golden: ["run", "sniff", "jump", "sit"], corgi: ["run", "sniff", "jump", "sit"], beagle: ["run", "sniff", "jump", "sit"],
+  cat: ["sleep", "peek"], kitten: ["sleep", "sit"], bunny: ["sit", "hop"], parrot: ["stand", "flap"], tortoise: ["walk"],
+};
+export const poseSrc = (kind, pose) => `/park/${({
+  "cat:sleep": "pet_cat_sleep", "cat:peek": "pet_cat_peek", "kitten:sleep": "pet_kitten_sleep", "kitten:sit": "pet_cat_sit",
+  "bunny:sit": "pet_bunny", "bunny:hop": "pet_bunny_hop", "parrot:stand": "pet_parrot_stand", "parrot:flap": "pet_parrot_flap", "tortoise:walk": "pet_tortoise",
+})[`${kind}:${pose}`] || `pet_${kind}_${pose}`}.webp`;
 export const youRole = (s) => ({ dog: "dog", cat: "napper", reptile: "tortoise" }[s] || "rabbit");
-const BASE = { dog: 112, bench: 92, tree: 86, napper: 92, rabbit: 78, parrot: 70, tortoise: 84 };
+const YOU_SIZE = { dog: 112, napper: 92, rabbit: 84, tortoise: 90 };
 const NAPS = ["bench", "tree", "napper"];
 const G = 1600;
 const PAW = '<svg viewBox="0 0 32 32" width="100%" height="100%"><g fill="currentColor"><ellipse cx="16" cy="21" rx="7" ry="6"/><circle cx="8" cy="12" r="3.2"/><circle cx="13.5" cy="7.5" r="3.2"/><circle cx="19.5" cy="7.5" r="3.2"/><circle cx="25" cy="12" r="3.2"/></g></svg>';
@@ -14,15 +31,15 @@ const seeded = (id, k) => { let h = 7 + k * 131; for (const c of id) h = (h * 31
 export const layout = (W, H, mobile) => {
   const k = mobile ? clamp(W / 650, 0.5, 0.62) : clamp(H / 720, 0.8, 1.3);
   const L = mobile
-    ? { gTop: H * 0.72, gBot: H * 0.95, bench: { x: W * 0.2, base: H * 0.84, h: H * 0.085 }, tree: { x: W * 0.86, base: H * 0.76, h: H * 0.3 },
-      lamp: { x: W * 0.63, base: H * 0.75, h: H * 0.18 }, pond: { x: W * 0.45, y: H * 0.905, rx: W * 0.11, ry: H * 0.018 },
-      hydrant: { x: W * 0.94, base: H * 0.93, h: H * 0.05 }, extraTrees: [{ x: W * 0.05, base: H * 0.74, h: H * 0.18 }], frisbee: { x: W * 0.5, y: H * 0.925 } }
-    : { gTop: H * 0.665, gBot: H * 0.94, bench: { x: W * 0.17, base: H * 0.8, h: H * 0.105 }, tree: { x: W * 0.88, base: H * 0.71, h: H * 0.44 },
-      lamp: { x: W * 0.74, base: H * 0.7, h: H * 0.31 }, pond: { x: W * 0.42, y: H * 0.86, rx: W * 0.075, ry: H * 0.026 },
-      hydrant: { x: W * 0.955, base: H * 0.89, h: H * 0.07 }, extraTrees: [{ x: W * 0.05, base: H * 0.7, h: H * 0.3 }, { x: W * 0.32, base: H * 0.665, h: H * 0.17 }],
+    ? { gTop: H * 0.72, gBot: H * 0.95, bench: { x: W * 0.21, base: H * 0.85, h: H * 0.1 }, tree: { x: W * 0.84, base: H * 0.78, h: H * 0.36 },
+      lamp: { x: W * 0.62, base: H * 0.76, h: H * 0.2 }, pond: { x: W * 0.45, y: H * 0.905, rx: W * 0.11, ry: H * 0.018 },
+      hydrant: { x: W * 0.93, base: H * 0.93, h: H * 0.06 }, extraTrees: [{ x: W * 0.06, base: H * 0.775, h: H * 0.09 }], frisbee: { x: W * 0.5, y: H * 0.925 } }
+    : { gTop: H * 0.665, gBot: H * 0.94, bench: { x: W * 0.17, base: H * 0.82, h: H * 0.16 }, tree: { x: W * 0.87, base: H * 0.73, h: H * 0.56 },
+      lamp: { x: W * 0.74, base: H * 0.71, h: H * 0.36 }, pond: { x: W * 0.42, y: H * 0.86, rx: W * 0.075, ry: H * 0.026 },
+      hydrant: { x: W * 0.955, base: H * 0.9, h: H * 0.09 }, extraTrees: [{ x: W * 0.04, base: H * 0.73, h: H * 0.16 }, { x: W * 0.33, base: H * 0.685, h: H * 0.08 }, { x: W * 0.6, base: H * 0.69, h: H * 0.065 }],
       frisbee: { x: W * 0.56, y: H * 0.9 } };
-  return { ...L, W, H, mobile, k, seat: { x: L.bench.x, y: L.bench.base - L.bench.h * 0.52 },
-    branch: { x: L.tree.x - L.tree.h * 0.17, y: L.tree.base - L.tree.h * 0.46 }, perch: { x: L.lamp.x, y: L.lamp.base - L.lamp.h } };
+  return { ...L, W, H, mobile, k, seat: { x: L.bench.x, y: L.bench.base - L.bench.h * 0.46 },
+    branch: { x: L.tree.x - L.tree.h * 0.2, y: L.tree.base - L.tree.h * 0.235 }, perch: { x: L.lamp.x, y: L.lamp.base - L.lamp.h + L.lamp.h * 0.01 } };
 };
 
 export class ParkSim {
@@ -34,7 +51,7 @@ export class ParkSim {
 
   setLayout(L) {
     const first = !this.L; this.L = L;
-    this.pets.forEach((p) => { p.size = BASE[p.role] * L.k; this.place(p, !first); });
+    this.pets.forEach((p) => { p.size = p.base * L.k; this.place(p, !first); });
     if (first || this.fr.state === "rest") Object.assign(this.fr, { gx: L.frisbee.x, gy: L.frisbee.y, z: 0, state: "rest", loose: false, catcher: null });
     this.draw();
   }
@@ -45,11 +62,12 @@ export class ParkSim {
       const id = wrap.dataset.parkPet; seen.add(id);
       let p = this.pets.get(id);
       if (!p) {
-        p = { id, role: wrap.dataset.role, x: 0, y: 0, z: 0, vz: 0, face: seeded(id, 3) > 0.5 ? 1 : -1, state: "idle", t: rnd(0.5, 3), sayT: 0, yawnT: rnd(6, 16), hopT: rnd(2, 5), acc: 0, side: 1 };
+        p = { id, role: wrap.dataset.role, kind: wrap.dataset.kind, base: +wrap.dataset.size || YOU_SIZE[wrap.dataset.role] || 100, peekT: 0, x: 0, y: 0, z: 0, vz: 0, face: seeded(id, 3) > 0.5 ? 1 : -1, state: "idle", t: rnd(0.5, 3), sayT: 0, yawnT: rnd(6, 16), hopT: rnd(2, 5), acc: 0, side: 1 };
         this.pets.set(id, p);
-        if (this.L) { p.size = BASE[p.role] * this.L.k; this.place(p, false); }
+        if (this.L) { p.size = p.base * this.L.k; this.place(p, false); }
       }
-      Object.assign(p, { wrap, body: wrap.querySelector(".pp-body"), flip: wrap.querySelector(".pp-flip"), sayEl: wrap.querySelector(".pp-say"), shadow: wrap.querySelector(".pp-shadow") });
+      Object.assign(p, { wrap, body: wrap.querySelector(".pp-body"), flip: wrap.querySelector(".pp-flip"), sayEl: wrap.querySelector(".pp-say"), shadow: wrap.querySelector(".pp-shadow"),
+        imgs: Object.fromEntries([...wrap.querySelectorAll("img[data-pose]")].map((i) => [i.dataset.pose, i])), pose: null });
     });
     [...this.pets.keys()].forEach((id) => { if (!seen.has(id)) this.pets.delete(id); });
     this.draw();
@@ -104,6 +122,7 @@ export class ParkSim {
     this.tickFrisbee(dt);
     this.pets.forEach((p) => {
       if (p.sayT > 0 && (p.sayT -= dt) <= 0 && p.sayEl) p.sayEl.dataset.on = "0";
+      if (p.peekT > 0) p.peekT -= dt;
       if (p.drag) return;
       if ((p.z > 0 || p.vz > 0) && p.state !== "flyhome") { p.vz -= G * dt; p.z = Math.max(0, p.z + p.vz * dt); if (p.z === 0) p.vz = 0; }
       p.moving = false;
@@ -140,7 +159,7 @@ export class ParkSim {
       case "toSniff": {
         const o = p.other;
         if (!o || o.drag || o.state === "chase") { p.state = "idle"; p.t = 1; break; }
-        if (this.moveTo(p, o.x + (p.x < o.x ? -1 : 1) * o.size * 0.55, o.y, 95, dt)) {
+        if (this.moveTo(p, o.x + (p.x < o.x ? -1 : 1) * (o.size + p.size) * 0.4, o.y, 95, dt)) {
           p.state = "sniff"; p.t = 1.8; p.face = o.x > p.x ? 1 : -1; this.say(p, "sniff sniff", 1.6);
           if (["idle", "walk"].includes(o.state)) { o.state = "sniff"; o.t = 1.8; o.face = -p.face; }
         }
@@ -153,13 +172,20 @@ export class ParkSim {
       case "walk":
         if (this.moveTo(p, p.target.x, p.target.y, 70, dt)) { p.state = "idle"; p.t = rnd(1.5, 4); }
         break;
+      case "zoom":
+        if (this.moveTo(p, p.target.x, p.target.y, 240, dt)) {
+          if (--p.zn > 0) p.target = this.randGround(p); else { p.state = "idle"; p.t = rnd(2, 4); }
+        }
+        break;
       case "sniff":
         if ((p.t -= dt) <= 0) { p.state = "idle"; p.t = rnd(1, 3); }
         break;
       default: {
         if ((p.t -= dt) > 0) break;
         const mate = [...this.pets.values()].find((o) => o !== p && o.role === "dog" && ["idle", "walk"].includes(o.state) && !o.drag && !o.hover);
-        if (mate && Math.random() < 0.4) { p.state = "toSniff"; p.other = mate; }
+        const r = Math.random();
+        if (mate && r < 0.45) { p.state = "toSniff"; p.other = mate; }
+        else if (r < 0.6) { p.state = "zoom"; p.zn = 3; p.target = this.randGround(p); this.say(p, "zoomies!", 1.4); }
         else { p.state = "walk"; p.target = this.randGround(p); }
       }
     }
@@ -251,7 +277,7 @@ export class ParkSim {
     if (Math.hypot(vx, vy) < 150) { vx = (f.gx > this.L.W / 2 ? -1 : 1) * rnd(420, 620); vy = -rnd(600, 900); }
     Object.assign(f, { vx: clamp(vx * 0.85, -1300, 1300), vz: clamp(-vy * 0.75, 260, 950), vgy: clamp(vy * 0.1, -90, 90), state: "fly", loose: true, catcher: null });
     const cat = [...this.pets.values()].find((p) => NAPS.includes(p.role) && !p.drag);
-    if (cat) { this.say(cat, "*opens one eye*", 1.6); setTimeout(() => { if (this.pets.has(cat.id) && cat.sayT <= 0.1) this.say(cat, "…nope. zzz", 1.6); }, 1700); }
+    if (cat) { cat.peekT = 1.7; this.say(cat, "*opens one eye*", 1.6); setTimeout(() => { if (this.pets.has(cat.id) && cat.sayT <= 0.1) this.say(cat, "…nope. zzz", 1.6); }, 1700); }
     this.cb.onThrow?.();
   }
   keyThrow() { if (!this.reduced && this.fr.state !== "held") { this.fr.z = 0; this.throwF((Math.random() < 0.5 ? -1 : 1) * 600, -850); } }
@@ -262,7 +288,7 @@ export class ParkSim {
     if (s.y < L.gTop - 10) return;
     const spot = this.groundPt(s.x, s.y);
     this.print(spot.x, spot.y - 4, 0, "park-spot");
-    const dogs = [...this.pets.values()].filter((p) => p.role === "dog" && !p.drag && !p.hover && !["chase", "carry", "boop"].includes(p.state));
+    const dogs = [...this.pets.values()].filter((p) => p.role === "dog" && !p.drag && !p.hover && !["chase", "carry", "boop", "zoom"].includes(p.state));
     if (!dogs.length) return;
     const d = dogs.sort((a, b) => Math.hypot(a.x - spot.x, a.y - spot.y) - Math.hypot(b.x - spot.x, b.y - spot.y))[0];
     d.state = "goto"; d.spot = spot; d.acc = 0;
@@ -339,6 +365,7 @@ export class ParkSim {
     if (this.fr.catcher === b) Object.assign(this.fr, { state: "ground", catcher: null, z: 0, vx: 0 });
     this.draw();
     const top = Math.min(a.y - a.size * this.scale(a), b.y - b.size * this.scale(b));
+    this.say(a, "boop!", 1.6);
     this.cb.onBoop?.(a.id, b.id, (a.x + b.x) / 2, top);
   }
   afterBoop(p) {
@@ -364,6 +391,16 @@ export class ParkSim {
     if (p.moving) return p.role === "rabbit" ? "hop" : "trot";
     return p.role === "rabbit" ? "twitch" : p.role === "parrot" ? "perch" : "idle";
   }
+  pose(p) {
+    const up = p.z > 2, k = p.kind;
+    if (!k) return null;
+    if (["golden", "corgi", "beagle"].includes(k)) return p.drag || up ? "jump" : p.hover ? "sit" : ["sniff", "boop"].includes(p.state) ? "sniff" : p.moving || p.state === "carry" ? "run" : "sit";
+    if (k === "cat") return p.drag || p.hover || p.peekT > 0 || p.state === "boop" ? "peek" : "sleep";
+    if (k === "kitten") return p.drag || p.hover || p.peekT > 0 || p.state === "boop" ? "sit" : "sleep";
+    if (k === "bunny") return up || p.drag ? "hop" : "sit";
+    if (k === "parrot") return up || p.drag || p.state === "flyhome" || (p.sayT > 0 && p.sayEl?.textContent === "squawk!") ? "flap" : "stand";
+    return "walk";
+  }
   draw() {
     if (!this.L) return;
     this.pets.forEach((p) => {
@@ -378,6 +415,8 @@ export class ParkSim {
       const a = this.anim(p);
       if (p.wrap.dataset.anim !== a) p.wrap.dataset.anim = a;
       if (p.wrap.dataset.state !== p.state) p.wrap.dataset.state = p.state;
+      const ps = this.pose(p);
+      if (ps && ps !== p.pose && p.imgs?.[ps]) { if (p.pose && p.imgs[p.pose]) p.imgs[p.pose].dataset.on = "0"; p.imgs[ps].dataset.on = "1"; p.pose = ps; p.wrap.dataset.pose = ps; }
     });
     const f = this.fr, el = this.frEl;
     if (el) {

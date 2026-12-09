@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { X } from "lucide-react";
-import { http, imgSrc } from "../../lib/api";
+import { useNavigate } from "react-router-dom";
+import { imgSrc } from "../../lib/api";
 import { WordmarkText } from "../Frame";
 import { Heart } from "../Doodles";
-import { ParkScene } from "./ParkScene";
-import { ParkSim, layout, ROLE, MOBILE_IDS, youRole } from "./parkSim";
+import { ParkScene, ParkGrass } from "./ParkScene";
+import { ParkSim, layout, CAST, MOBILE_IDS, POSES, poseSrc, youRole } from "./parkSim";
 
 const OUTLINE = "drop-shadow(3px 0 0 #fff) drop-shadow(-3px 0 0 #fff) drop-shadow(0 3px 0 #fff) drop-shadow(0 -3px 0 #fff)";
 const HINT = "sniffr_frisbee_thrown";
@@ -17,12 +16,11 @@ const useReduced = () => {
   return r;
 };
 
-const Bubble = ({ pet, align, onEnter, onLeave }) => (
+const Bubble = ({ pet, align, you, onEnter, onLeave }) => (
   <div role="dialog" aria-label={`${pet.name} says`} data-testid={`park-bubble-${pet.id}`} onPointerEnter={onEnter} onPointerLeave={onLeave}
     className={`park-bubble ${align}`}>
-    <div className="f-display text-[16px] leading-tight">{pet.name}</div>
-    <p className="text-[13px] font-bold leading-snug mt-0.5 text-[var(--text-muted)]">{(pet.bio || "").split("\n")[0]}</p>
-    <Link to={`/pet/${pet.id}`} data-testid={`park-bubble-profile-${pet.id}`} className="inline-flex min-h-[36px] items-center text-[13px] font-black text-[var(--coral-ink)] underline underline-offset-4">see profile</Link>
+    <div className="f-display text-[17px] leading-tight">{pet.name}</div>
+    <p className="f-marker text-[18px] leading-snug mt-0.5 text-[var(--text-muted)]">{you ? "hi, it's me! i'm in the park!" : pet.line}</p>
   </div>
 );
 
@@ -34,7 +32,7 @@ const ParkPet = ({ entry, sim, open, setOpen }) => {
   useEffect(() => () => clearTimeout(closeT.current), []);
   const mouse = (e) => e.pointerType === "mouse";
   return (
-    <div data-park-pet={pet.id} data-role={role} className="park-pet" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) hide(); }}>
+    <div data-park-pet={pet.id} data-role={role} data-kind={you ? "" : pet.kind} data-size={you ? "" : pet.size} className="park-pet" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) hide(); }}>
       <span className="pp-shadow" />
       <button type="button" data-testid={`park-pet-${pet.id}`} aria-label={`${pet.name}${you ? " (your pet)" : ""}. press enter to say hi`} aria-expanded={open}
         className="pp-body" onContextMenu={(e) => e.preventDefault()}
@@ -44,31 +42,20 @@ const ParkPet = ({ entry, sim, open, setOpen }) => {
         onPointerCancel={() => sim.current?.petUp()}
         onPointerUp={(e) => { const dragged = sim.current?.petUp(); if (!dragged && !mouse(e)) (open ? setOpen(null) : show()); }}
         onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open ? setOpen(null) : show(); } if (e.key === "Escape") setOpen(null); }}>
-        <span className="pp-flip"><span className="pp-anim"><img src={imgSrc(pet.photo_url)} alt="" draggable={false} style={{ filter: OUTLINE }} /></span></span>
+        <span className="pp-flip"><span className="pp-anim">
+          {you ? <img src={imgSrc(pet.photo_url)} alt="" draggable={false} style={{ filter: OUTLINE }} />
+            : POSES[pet.kind].map((ps, i) => <img key={ps} data-pose={ps} data-on={i === 0 ? "1" : "0"} src={poseSrc(pet.kind, ps)} alt="" draggable={false} />)}
+        </span></span>
+        <span className="pp-puff" aria-hidden="true"><i /><i /><i /></span>
       </button>
       {NAP.has(role) && <span className="pp-zzz f-marker" aria-hidden="true">z z</span>}
       <span className="pp-say f-marker" aria-hidden="true" />
       {you && <span data-testid="park-you-tag" className="pp-you">you</span>}
-      {open && <Bubble pet={pet} align={open} onEnter={() => clearTimeout(closeT.current)} onLeave={hide} />}
+      {open && <Bubble pet={pet} you={you} align={open} onEnter={() => clearTimeout(closeT.current)} onLeave={hide} />}
     </div>
   );
 };
 const NAP = new Set(["bench", "tree", "napper"]);
-
-const BoopCard = ({ boop, names, me, onClose, L, minTop }) => {
-  const left = Math.max(12, Math.min(L.W - 272, boop.x - 130));
-  const top = Math.max(minTop, Math.min(L.H - 170, boop.y - 150));
-  return (
-    <div data-testid="park-boop-card" role="status" aria-live="polite" className="park-boop-card" style={{ left, top }}>
-      <button data-testid="park-boop-close" onClick={onClose} aria-label="close" className="absolute right-1.5 top-1.5 w-9 h-9 rounded-full flex items-center justify-center hover:bg-[var(--surface-2)]"><X size={16} /></button>
-      <div className="text-[12px] font-black text-[var(--text-muted)] pr-8 truncate">{names[0]} × {names[1]} booped noses</div>
-      <div data-testid="park-boop-score" className="f-display text-[19px] leading-tight mt-1">
-        {boop.data ? <>{boop.data.overall}% compatible.<br />zoomies sync {boop.data.zoomies_sync}</> : boop.err ? "they're shy. try again" : "sniffing…"}
-      </div>
-      <Link to={me ? "/swipe" : "/create"} data-testid="park-boop-report-link" className="inline-flex min-h-[40px] items-center text-[13px] font-black text-[var(--coral-ink)] underline underline-offset-4">get your own pet's report →</Link>
-    </div>
-  );
-};
 
 const Frisbee = ({ sim, reduced, frRef }) => (
   <>
@@ -96,10 +83,9 @@ const Banner = ({ mobile }) => (
 
 export const PetPark = ({ me }) => {
   const nav = useNavigate();
-  const copy = useRef(null), root = useRef(null), frRef = useRef(null), prints = useRef(null), sim = useRef(null);
+  const root = useRef(null), frRef = useRef(null), prints = useRef(null), sim = useRef(null);
   const reduced = useReduced();
   const [size, setSize] = useState(null);
-  const [cast, setCast] = useState([]);
   const [open, setOpenS] = useState(null);
   const [boop, setBoop] = useState(null);
   const [hint, setHint] = useState(() => !localStorage.getItem(HINT));
@@ -107,13 +93,11 @@ export const PetPark = ({ me }) => {
   const L = useMemo(() => size && layout(size.W, size.H, mobile), [size, mobile]);
   const setOpen = (v) => setOpenS((o) => { const n = typeof v === "function" ? v(o) : v; sim.current?.setOpen(n?.id); return n; });
 
-  useEffect(() => { http.get("/park/cast").then((r) => setCast(r.data)).catch(() => setCast([])); }, []);
   const entries = useMemo(() => {
-    const list = cast.filter((p) => !mobile || MOBILE_IDS.includes(p.id)).map((pet) => ({ pet, role: ROLE[pet.id] }));
+    const list = CAST.filter((p) => !mobile || MOBILE_IDS.includes(p.id)).map((pet) => ({ pet, role: pet.role }));
     if (me?.photo_url && !list.some((e) => e.pet.id === me.id)) list.push({ pet: me, role: youRole(me.species), you: true });
     return list;
-  }, [cast, mobile, me]);
-  const byId = useMemo(() => Object.fromEntries(entries.map((e) => [e.pet.id, e.pet])), [entries]);
+  }, [mobile, me]);
 
   useEffect(() => {
     const el = root.current, scroller = document.getElementById("frame-scroll");
@@ -131,11 +115,7 @@ export const PetPark = ({ me }) => {
     const s = new ParkSim({ root: root.current, frisbee: frRef.current, prints: prints.current, reduced, cb: {
       onThrow: () => { setHint(false); localStorage.setItem(HINT, "1"); },
       onDragStart: () => setOpen(null),
-      onBoop: (a, b, x, y) => {
-        const key = Date.now();
-        setBoop({ a, b, x, y, key, data: null });
-        http.get("/compat", { params: { a, b } }).then((r) => setBoop((o) => (o?.key === key ? { ...o, data: r.data } : o))).catch(() => setBoop((o) => (o?.key === key ? { ...o, err: true } : o)));
-      },
+      onBoop: (a, b, x, y) => setBoop({ x, y, key: Date.now() }),
     } });
     sim.current = s;
     let seen = true;
@@ -160,11 +140,12 @@ export const PetPark = ({ me }) => {
         {L && entries.map((e) => <ParkPet key={e.pet.id} entry={e} sim={sim} open={open?.id === e.pet.id ? open.align : false} setOpen={setOpen} />)}
         <Frisbee sim={sim} reduced={reduced} frRef={frRef} />
         {L && hint && !reduced && <span data-testid="park-frisbee-hint" className="park-hint f-marker" style={L.mobile ? { left: Math.min(L.frisbee.x - 40, L.W - 180), top: L.frisbee.y - 62 } : { left: L.frisbee.x + 34, top: L.frisbee.y - 46 }}>{L.mobile ? "throw the frisbee ↓" : "throw the frisbee ↙"}</span>}
-        {boop && <span key={boop.key} data-testid="park-boop-heart" className="park-heart" style={{ left: boop.x - 22, top: boop.y - 30 }}><Heart size={44} filled className="text-[#FF8A73]" /></span>}
+        {boop && <span key={boop.key} data-testid="park-boop-heart" className="park-heart" style={{ left: boop.x - 30, top: boop.y - 20 }} onAnimationEnd={() => setBoop(null)}>
+          <Heart size={56} filled className="text-[#FF6F8E]" /><Heart size={22} filled className="park-heart-mini text-[#FF8A73]" /><Heart size={18} filled className="park-heart-mini b text-[#FFB0C0]" /></span>}
       </div>
-      {boop && L && <BoopCard boop={boop} L={L} me={me} minTop={(copy.current?.offsetHeight || 0) + 8} names={[byId[boop.a]?.name, byId[boop.b]?.name]} onClose={() => setBoop(null)} />}
-      <div ref={copy} className="park-copy absolute inset-x-0 top-0 z-[40] flex flex-col items-center text-center px-5 pointer-events-none"
-        style={{ paddingTop: mobile ? 26 : Math.max(36, (size?.H || 700) * 0.08) }}>
+      <ParkGrass />
+      <div className="park-copy absolute inset-x-0 top-0 z-[40] flex flex-col items-center text-center px-5 pointer-events-none"
+        style={{ paddingTop: mobile ? 26 : Math.max(64, (size?.H || 700) * 0.1) }}>
         <Banner mobile={mobile} />
         <p data-testid="park-tagline" className="park-tag mt-3 lg:mt-4">swipe, match and plan playdates for your pet.</p>
         <div className="mt-4 flex flex-wrap justify-center gap-2.5 sm:gap-3 pointer-events-auto">
