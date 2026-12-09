@@ -123,3 +123,9 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 ## 2026-12 Homepage hero redesign
 - Cobalt/navy full-screen hero, Sniffr wordmark, floating linked objects, lo-fi music card, cat/dog/sniff play modes, touch + reduced-motion variants (Hero.jsx, heroPlay.js, lofi.js). iteration_18: 26/27 pass; dog-mode invisible dog fixed (max-w-none).
 - Open: mobile cat can rest over headline; trail long straight lines after jumps; mode toggle pointer flings pet.
+
+## 2026-12 Homepage = "The Pet Park"
+- Replaced cobalt hero with live pet park (components/park/*: PetPark, parkSim, ParkScene, ParkSections). Backend: GET /api/park/cast, GET /api/compat (deterministic score from traits/looking_for/species).
+- Below hero: pets near you row, how sniffr works, world peek mini globe, example share card, footer.
+- iteration_19: backend 7/7, frontend 38/41; fixed parrot bubble covered by CTA, boop card covering CTAs, dog freezing under cursor on grass click.
+- Open: two moons in dark mode; kite tip clipped; frisbee hint over dogs; header/park seam; cramped 390 header.

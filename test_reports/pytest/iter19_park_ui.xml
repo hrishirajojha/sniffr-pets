@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="6" skipped="0" tests="41" time="120.687" timestamp="2026-12-09T12:29:02.972367+00:00" hostname="agent-env-14349f7b-7032-48ff-9138-5f3276e701d3"><testcase classname="tests.park.test_park" name="test_hover_dog_freezes" time="11.037" /><testcase classname="tests.park.test_park" name="test_look[dark-1440]" time="11.040" /><testcase classname="tests.park.test_park" name="test_cta_nav[park-cta-create-/create]" time="9.732" /><testcase classname="tests.park.test_park" name="test_behaviours" time="16.834" /><testcase classname="tests.park.test_park" name="test_look[light-1920]" time="11.356" /><testcase classname="tests.park.test_park" name="test_look[light-390]" time="11.240" /><testcase classname="tests.park.test_park" name="test_cta_nav[park-cta-near-/swipe]" time="7.899" /><testcase classname="tests.park.test_park" name="test_drag_boop" time="11.609" /><testcase classname="tests.park.test_park" name="test_look[dark-1920]" time="9.009" /><testcase classname="tests.park.test_park" name="test_look[light-1440]" time="8.805" /><testcase classname="tests.park.test_park" name="test_look[dark-390]" time="9.696" /><testcase classname="tests.park.test_park" name="test_hover_bubble" time="12.492" /><testcase classname="tests.park.test_park" name="test_frisbee" time="30.295"><failure message="AssertionError: assert ('carried' == 'rest'&#10;  &#10;  - rest&#10;  + carried)">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/pw-browsers/chromium-1255/chrome-linux-arm64/chrome&gt; version=159.0.8154.6&gt;
+
+    def test_frisbee(browser):
+        ctx, page, errs = open_page(browser, 1440)
+        assert page.get_by_test_id("park-frisbee-hint").is_visible()
+        x, y = center(page, "park-frisbee")
+        page.mouse.move(x, y); page.mouse.down()
+        assert fr(page)["state"] == "held"
+        for i in range(1, 7):
+            page.mouse.move(x - 40 * i, y - 30 * i); page.wait_for_timeout(16)
+        page.mouse.up()
+        f = fr(page); print("after release", f)
+        assert f["state"] == "fly" and f["loose"]
+        page.wait_for_timeout(250)
+        states = page.evaluate("['seed01','seed14','seed30'].map(i=&gt;window.__park.pets.get(i).state)")
+        assert states.count("chase") &gt;= 2, states
+        say = page.evaluate("[...document.querySelectorAll('.pp-say[data-on=\"1\"]')].map(e=&gt;e.textContent)")
+        assert "*opens one eye*" in say, say
+        page.wait_for_timeout(300)
+        assert page.get_by_test_id("park-frisbee-hint").count() == 0
+        assert page.evaluate("localStorage.getItem('sniffr_frisbee_thrown')") == "1"
+        seen = set(); jumped = False
+        end = time.time() + 20
+        page.mouse.move(700, 760)
+        while time.time() &lt; end:
+            f = fr(page); seen.add(f["state"])
+            if f["catcher"]:
+                jumped = jumped or sim(page, f["catcher"])["z"] &gt; 5
+            if "carried" in seen and f["state"] == "rest":
+                break
+            page.wait_for_timeout(100)
+        print("states seen", seen, "jump", jumped, "final", f)
+        assert "carried" in seen
+&gt;       assert f["state"] == "rest" and not f["loose"]
+E       AssertionError: assert ('carried' == 'rest'
+E         
+E         - rest
+E         + carried)
+
+tests/park/test_park.py:254: AssertionError</failure></testcase><testcase classname="tests.park.test_park" name="test_grass_mouse_stays" time="22.198"><failure message="AssertionError: dog seed01 never sniffed with cursor resting at click point: {'state': 'goto', 'hover': True, 'x': 121.75263948756356, 'y': 537.0145280539643, 'spot': {'x': 72, 'y': 534.75}}, bubble open=1&#10;assert False">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/pw-browsers/chromium-1255/chrome-linux-arm64/chrome&gt; version=159.0.8154.6&gt;
+
+    def test_grass_mouse_stays(browser):
+        """realistic: mouse stays where the user clicked. dog should still reach the spot and sniff (not freeze in hover/look)"""
+        ctx, page, errs = open_page(browser, 1440)
+        tx, ty = far_grass_point(page)
+        page.mouse.click(tx, ty)
+        page.wait_for_timeout(60)
+        gd = [i for i in ['seed01', 'seed14', 'seed30'] if page.evaluate(f"window.__park.pets.get('{i}').state") == 'goto'][0]
+        ok = False
+        for _ in range(60):
+            page.wait_for_timeout(200)
+            if page.evaluate("[...document.querySelectorAll('.pp-say[data-on=\"1\"]')].some(e=&gt;e.textContent==='sniff sniff')"):
+                ok = True; break
+        info = page.evaluate(f"(()=&gt;{{const p=window.__park.pets.get('{gd}');return {{state:p.state,hover:!!p.hover,x:p.x,y:p.y,spot:p.spot}}}})()")
+        bubble = page.get_by_test_id(f"park-bubble-{gd}").count()
+&gt;       assert ok, f"dog {gd} never sniffed with cursor resting at click point: {info}, bubble open={bubble}"
+E       AssertionError: dog seed01 never sniffed with cursor resting at click point: {'state': 'goto', 'hover': True, 'x': 121.75263948756356, 'y': 537.0145280539643, 'spot': {'x': 72, 'y': 534.75}}, bubble open=1
+E       assert False
+
+tests/park/test_park.py:309: AssertionError</failure></testcase><testcase classname="tests.park.test_park" name="test_grass_mouse_moved_away" time="15.006" /><testcase classname="tests.park.test_park" name="test_grass_near_dog_mouse_stays" time="9.198" /><testcase classname="tests.park.test_park" name="test_frisbee_keyboard_and_hint_persist" time="12.894" /><testcase classname="tests.park.test_park" name="test_keyboard" time="9.507" /><testcase classname="tests.park.test_park" name="test_visitor_pet" time="10.695" /><testcase classname="tests.park.test_park" name="test_pause_offscreen" time="9.887" /><testcase classname="tests.park.test_park" name="test_mobile_touch[light]" time="16.990" /><testcase classname="tests.park.test_park" name="test_mobile_touch[dark]" time="19.904" /><testcase classname="tests.park.test_park" name="test_near_row_no_area" time="10.098" /><testcase classname="tests.park.test_park" name="test_reduced[1440]" time="12.601" /><testcase classname="tests.park.test_park" name="test_near_row_with_area[390]" time="10.494" /><testcase classname="tests.park.test_park" name="test_reduced[390]" time="13.201" /><testcase classname="tests.park.test_park" name="test_intro_plays" time="9.900" /><testcase classname="tests.park.test_park" name="test_near_row_with_area[1440]" time="9.509" /><testcase classname="tests.park.test_park" name="test_contrast[light-390]" time="22.001" /><testcase classname="tests.park.test_park" name="test_contrast[light-1440]" time="21.001" /><testcase classname="tests.park.test_park" name="test_sections" time="17.796" /><testcase classname="tests.park.test_park" name="test_contrast[dark-1440]" time="22.390" /><testcase classname="tests.park.test_park" name="test_contrast[dark-390]" time="22.598" /><testcase classname="tests.park.test_park" name="test_frisbee_midair_catch_rate" time="52.214"><failure message="playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 25000ms exceeded.">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/pw-browsers/chromium-1255/chrome-linux-arm64/chrome&gt; version=159.0.8154.6&gt;
+
+    def test_frisbee_midair_catch_rate(browser):
+        """throw 5 times (mouse fling); record whether the catch happened mid-air (catchBy delay&gt;0 =&gt; jump)"""
+        ctx, page, errs = open_page(browser, 1440)
+        page.evaluate("(()=&gt;{const P=window.__park;window.__catches=[];const o=P.catchBy.bind(P);P.catchBy=(p,d)=&gt;{window.__catches.push({id:p.id,d,fz:P.fr.z,st:P.fr.state});o(p,d)}})()")
+        for n in range(5):
+&gt;           page.wait_for_function("window.__park.fr.state==='rest'", timeout=25000)
+
+tests/park/test_park.py:538: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/root/pwenv/lib/python3.11/site-packages/playwright/sync_api/_generated.py:21268: in wait_for_function
+    self._sync(
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/page.py:1609: in wait_for_function
+    return await self._main_frame.wait_for_function(
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/frame.py:1209: in wait_for_function
+    result = await self._channel.waitForFunction(
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/channel_owner.py:398: in _mapped
+    return mapper(await awaitable)
+                  ^^^^^^^^^^^^^^^
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/channel_owner.py:387: in finish
+    raise e from None
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/channel_owner.py:352: in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;playwright._impl.utils.zones.Zone object at 0xfe9e8bfe3110&gt;
+func = &lt;function ChannelOwner._wrap_api_call.&lt;locals&gt;.finish.&lt;locals&gt;.&lt;lambda&gt; at 0xfe9e8bfc76a0&gt;
+
+    async def run_async(self, func: Callable[[], Awaitable[R]]) -&gt; R:
+        # Python: run() of an async function. The coroutine runs when it is awaited,
+        # so the zone must be current while it is awaited, not while it is created.
+        token = _async_local_storage.set(self)
+        try:
+&gt;           return await func()
+                   ^^^^^^^^^^^^
+E           playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 25000ms exceeded.
+
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/utils/zones.py:58: TimeoutError</failure></testcase><testcase classname="tests.park.test_park" name="test_nav_and_pages[1440]" time="29.113" /><testcase classname="tests.park.test_park" name="test_parrot_bubble_not_covered[390]" time="10.901"><failure message="AssertionError: &lt;button data-testid=&quot;park-cta-near&quot; class=&quot;btn btn-paper text-[15px] sm:text-[16px]&quot; x-file-name=&quot;PetPark&quot; x-line-number=&quot;172&quot; x-column=&quot;10&quot;&#10;assert '&lt;button data...x-column=&quot;10&quot;' == 'ok'&#10;  &#10;  - ok&#10;  + &lt;button data-testid=&quot;park-cta-near&quot; class=&quot;btn btn-paper text-[15px] sm:text-[16px]&quot; x-file-name=&quot;PetPark&quot; x-line-number=&quot;172&quot; x-column=&quot;10&quot;">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/pw-browsers/chromium-1255/chrome-linux-arm64/chrome&gt; version=159.0.8154.6&gt;
+width = 390
+
+    @pytest.mark.parametrize("width", [390, 1440, 1920])
+    def test_parrot_bubble_not_covered(browser, width):
+        """parrot perches high on the lamp; its bubble + see-profile link must be visible/clickable (not under the copy layer)"""
+        m = width == 390
+        ctx, page, _ = open_page(browser, width, mobile=m, height=1080 if width == 1920 else None)
+        if m:
+            page.get_by_test_id("park-pet-seed25").tap()
+        else:
+            page.get_by_test_id("park-pet-seed25").focus(); page.keyboard.press("Enter")
+        page.wait_for_selector("[data-testid=park-bubble-seed25]", timeout=3000)
+        page.wait_for_timeout(400)
+        r = page.get_by_test_id("park-bubble-seed25").bounding_box()
+        print(width, "parrot bubble", r, "ctas", page.get_by_test_id("park-cta-near").bounding_box())
+&gt;       assert hit_ok(page, "park-bubble-profile-seed25") == "ok", hit_ok(page, "park-bubble-profile-seed25")
+E       AssertionError: &lt;button data-testid="park-cta-near" class="btn btn-paper text-[15px] sm:text-[16px]" x-file-name="PetPark" x-line-number="172" x-column="10"
+E       assert '&lt;button data...x-column="10"' == 'ok'
+E         
+E         - ok
+E         + &lt;button data-testid="park-cta-near" class="btn btn-paper text-[15px] sm:text-[16px]" x-file-name="PetPark" x-line-number="172" x-column="10"
+
+tests/park/test_park.py:588: AssertionError</failure></testcase><testcase classname="tests.park.test_park" name="test_nav_and_pages[390]" time="18.008"><failure message="AssertionError: /world&#10;assert 50 &gt; 50">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/pw-browsers/chromium-1255/chrome-linux-arm64/chrome&gt; version=159.0.8154.6&gt;
+width = 390
+
+    @pytest.mark.parametrize("width", [390, 1440])
+    def test_nav_and_pages(browser, width):
+        m = width == 390
+        ctx, page, errs = open_page(browser, width, mobile=m)
+        links = page.evaluate("[...document.querySelectorAll('nav a')].filter(a=&gt;{const r=a.getBoundingClientRect();return r.width&gt;0&amp;&amp;r.height&gt;0&amp;&amp;r.y&lt;window.innerHeight}).map(a=&gt;a.getAttribute('href'))")
+        print(width, "nav links", links)
+        for want in ["/swipe", "/world", "/inbox"]:
+            assert want in links, (want, links)
+        for path, tid in [("/swipe", None), ("/world", None), ("/top", None), ("/pet/seed01", None), ("/create", None)]:
+            page.goto(BASE + path, wait_until="domcontentloaded"); page.wait_for_timeout(2500)
+            txt = page.evaluate("document.body.innerText.length")
+&gt;           assert txt &gt; 50, path
+E           AssertionError: /world
+E           assert 50 &gt; 50
+
+tests/park/test_park.py:566: AssertionError</failure></testcase><testcase classname="tests.park.test_park" name="test_parrot_bubble_not_covered[1440]" time="11.809" /><testcase classname="tests.park.test_park" name="test_parrot_bubble_not_covered[1920]" time="10.598" /><testcase classname="tests.park.test_park" name="test_boop_card_never_covers_ctas[1440]" time="4.505" /><testcase classname="tests.park.test_park" name="test_boop_card_never_covers_ctas[390]" time="5.005"><failure message="AssertionError: ('park-cta-create', '&lt;div data-testid=&quot;park-boop-score&quot; class=&quot;f-display text-[19px] leading-tight mt-1&quot; x-file-name=&quot;PetPark&quot; x-line-number=&quot;65&quot; x-column=&quot;6&quot; x-')&#10;assert '&lt;div data-te...column=&quot;6&quot; x-' == 'ok'&#10;  &#10;  - ok&#10;  + &lt;div data-testid=&quot;park-boop-score&quot; class=&quot;f-display text-[19px] leading-tight mt-1&quot; x-file-name=&quot;PetPark&quot; x-line-number=&quot;65&quot; x-column=&quot;6&quot; x-">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/pw-browsers/chromium-1255/chrome-linux-arm64/chrome&gt; version=159.0.8154.6&gt;
+width = 390
+
+    @pytest.mark.parametrize("width", [390, 1440])
+    def test_boop_card_never_covers_ctas(browser, width):
+        """boop the parrot (highest pet): the boop card (z 45) must not cover the CTAs (z 40)"""
+        m = width == 390
+        ctx, page, _ = open_page(browser, width, mobile=m)
+        s = center(page, "park-pet-seed03"); t = center(page, "park-pet-seed25")
+        if m:
+            pts = [s] + [(s[0] + (t[0] - s[0]) * k / 14, s[1] + (t[1] + 8 - s[1]) * k / 14) for k in range(1, 15)]
+            touch(page, pts, hold=500)
+        else:
+            drag(page, s, (t[0], t[1] + 8), steps=16)
+        page.wait_for_selector("[data-testid=park-boop-card]", timeout=3000)
+        page.wait_for_timeout(500)
+        page.screenshot(path=f"{SHOTS}/boop_parrot_{width}.jpg", quality=40, type="jpeg")
+        print(width, "card", page.get_by_test_id("park-boop-card").bounding_box())
+        for c in ["park-cta-create", "park-cta-near"]:
+&gt;           assert hit_ok(page, c) == "ok", (c, hit_ok(page, c))
+E           AssertionError: ('park-cta-create', '&lt;div data-testid="park-boop-score" class="f-display text-[19px] leading-tight mt-1" x-file-name="PetPark" x-line-number="65" x-column="6" x-')
+E           assert '&lt;div data-te...column="6" x-' == 'ok'
+E             
+E             - ok
+E             + &lt;div data-testid="park-boop-score" class="f-display text-[19px] leading-tight mt-1" x-file-name="PetPark" x-line-number="65" x-column="6" x-
+
+tests/park/test_park.py:608: AssertionError</failure></testcase></testsuite></testsuites>

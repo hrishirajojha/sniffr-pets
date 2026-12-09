@@ -38,7 +38,7 @@ const ParkPet = ({ entry, sim, open, setOpen }) => {
       <span className="pp-shadow" />
       <button type="button" data-testid={`park-pet-${pet.id}`} aria-label={`${pet.name}${you ? " (your pet)" : ""}. press enter to say hi`} aria-expanded={open}
         className="pp-body" onContextMenu={(e) => e.preventDefault()}
-        onPointerEnter={(e) => { if (mouse(e)) { sim.current?.hover(pet.id, true); show(); } }}
+        onPointerEnter={(e) => { if (mouse(e) && sim.current?.hover(pet.id, true)) show(); }}
         onPointerLeave={(e) => { if (mouse(e)) { sim.current?.hover(pet.id, false); hide(); } }}
         onPointerDown={(e) => sim.current?.petDown(pet.id, e)} onPointerMove={(e) => sim.current?.petMove(e)}
         onPointerCancel={() => sim.current?.petUp()}
@@ -55,9 +55,9 @@ const ParkPet = ({ entry, sim, open, setOpen }) => {
 };
 const NAP = new Set(["bench", "tree", "napper"]);
 
-const BoopCard = ({ boop, names, me, onClose, L }) => {
+const BoopCard = ({ boop, names, me, onClose, L, minTop }) => {
   const left = Math.max(12, Math.min(L.W - 272, boop.x - 130));
-  const top = Math.max(8, Math.min(L.H - 170, boop.y - 150));
+  const top = Math.max(minTop, Math.min(L.H - 170, boop.y - 150));
   return (
     <div data-testid="park-boop-card" role="status" aria-live="polite" className="park-boop-card" style={{ left, top }}>
       <button data-testid="park-boop-close" onClick={onClose} aria-label="close" className="absolute right-1.5 top-1.5 w-9 h-9 rounded-full flex items-center justify-center hover:bg-[var(--surface-2)]"><X size={16} /></button>
@@ -96,7 +96,7 @@ const Banner = ({ mobile }) => (
 
 export const PetPark = ({ me }) => {
   const nav = useNavigate();
-  const root = useRef(null), frRef = useRef(null), prints = useRef(null), sim = useRef(null);
+  const copy = useRef(null), root = useRef(null), frRef = useRef(null), prints = useRef(null), sim = useRef(null);
   const reduced = useReduced();
   const [size, setSize] = useState(null);
   const [cast, setCast] = useState([]);
@@ -156,14 +156,14 @@ export const PetPark = ({ me }) => {
       {L && <ParkScene L={L} />}
       {L && <div data-testid="park-grass" className="absolute left-0 right-0 bottom-0 z-[5]" style={{ top: L.gTop - 10 }} onPointerDown={(e) => sim.current?.grass(e)} />}
       <div ref={prints} className="absolute inset-0 z-[6] pointer-events-none text-[var(--park-print)]" aria-hidden="true" />
-      <div className="absolute inset-0 z-[10] pointer-events-none" data-testid="park-pets" role="group" aria-label="pets in the park">
+      <div className={`absolute inset-0 ${open ? "z-[50]" : "z-[10]"} pointer-events-none`} data-testid="park-pets" role="group" aria-label="pets in the park">
         {L && entries.map((e) => <ParkPet key={e.pet.id} entry={e} sim={sim} open={open?.id === e.pet.id ? open.align : false} setOpen={setOpen} />)}
         <Frisbee sim={sim} reduced={reduced} frRef={frRef} />
         {L && hint && !reduced && <span data-testid="park-frisbee-hint" className="park-hint f-marker" style={L.mobile ? { left: Math.min(L.frisbee.x - 40, L.W - 180), top: L.frisbee.y - 62 } : { left: L.frisbee.x + 34, top: L.frisbee.y - 46 }}>{L.mobile ? "throw the frisbee ↓" : "throw the frisbee ↙"}</span>}
         {boop && <span key={boop.key} data-testid="park-boop-heart" className="park-heart" style={{ left: boop.x - 22, top: boop.y - 30 }}><Heart size={44} filled className="text-[#FF8A73]" /></span>}
       </div>
-      {boop && L && <BoopCard boop={boop} L={L} me={me} names={[byId[boop.a]?.name, byId[boop.b]?.name]} onClose={() => setBoop(null)} />}
-      <div className="park-copy absolute inset-x-0 top-0 z-[40] flex flex-col items-center text-center px-5 pointer-events-none"
+      {boop && L && <BoopCard boop={boop} L={L} me={me} minTop={(copy.current?.offsetHeight || 0) + 8} names={[byId[boop.a]?.name, byId[boop.b]?.name]} onClose={() => setBoop(null)} />}
+      <div ref={copy} className="park-copy absolute inset-x-0 top-0 z-[40] flex flex-col items-center text-center px-5 pointer-events-none"
         style={{ paddingTop: mobile ? 26 : Math.max(36, (size?.H || 700) * 0.08) }}>
         <Banner mobile={mobile} />
         <p data-testid="park-tagline" className="park-tag mt-3 lg:mt-4">swipe, match and plan playdates for your pet.</p>

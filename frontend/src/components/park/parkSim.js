@@ -88,7 +88,7 @@ export class ParkSim {
   pos(id) { const p = this.pets.get(id); return p ? { x: p.x, y: p.y - p.size * this.scale(p), W: this.L.W } : null; }
   say(p, text, dur) { if (!p.sayEl) return; p.sayEl.textContent = text; p.sayEl.dataset.on = "1"; p.sayT = dur; }
   setOpen(id) { this.pets.forEach((p) => { p.open = p.id === id; }); this.draw(); }
-  hover(id, on) { const p = this.pets.get(id); if (p) p.hover = on; }
+  hover(id, on) { const p = this.pets.get(id); if (!p || (on && ["goto", "chase", "carry"].includes(p.state))) return false; p.hover = on; return true; }
   isGround(p) { return !["bench", "tree", "parrot"].includes(p.role) || p.home?.ground; }
 
   moveTo(p, tx, ty, speed, dt) {
