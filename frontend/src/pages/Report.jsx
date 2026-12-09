@@ -6,7 +6,7 @@ import { motion } from "framer-motion";
 import Frame, { BackButton } from "../components/Frame";
 import { Sticker } from "../components/Sticker";
 import { ShareCard } from "../components/ShareCard";
-import { HeartScore } from "../components/HeartScore";
+import { ScoreRing } from "../components/ScoreRing";
 import { Paw, Heart } from "../components/Doodles";
 import { toast } from "sonner";
 import { http, api, deviceId, errMsg, packParam, ev } from "../lib/api";
@@ -83,11 +83,11 @@ export default function Report() {
             <span className="f-mono text-[10px] text-[var(--text-muted)]">compatibility report · no. {id.slice(0, 6)}</span>
           </div>
           <div className="flex items-center justify-center -space-x-4 mt-4">
-            <Sticker pet={data.my_pet} size={110} rotate={-7} /><Heart size={30} filled className="text-[var(--coral-ink)] z-10 wiggle" /><Sticker pet={data.pet} size={110} rotate={7} />
+            <Sticker pet={data.my_pet} size={110} rotate={-7} /><span className="z-10 text-[13px] font-medium text-[var(--text-muted)]">×</span><Sticker pet={data.pet} size={110} rotate={7} />
           </div>
           <div className="text-center font-extrabold mt-2">{data.my_pet.name} × {data.pet.name}</div>
           <div className="relative flex flex-col items-center mt-3">
-            <HeartScore testId="report-score-percentage" value={rep.overall} size={230} />
+            <ScoreRing testId="report-score-percentage" value={rep.overall} size={210} />
             <p data-testid="report-verdict-handwritten" className="f-marker text-[28px] leading-tight -rotate-2 mt-2 text-center px-4">{rep.verdict.split(".")[0]}.</p>
           </div>
           <div className="text-[12px] font-extrabold text-center text-[var(--text-muted)] mt-1">overall compatibility</div>

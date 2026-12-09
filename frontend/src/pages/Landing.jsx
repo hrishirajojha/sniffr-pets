@@ -3,7 +3,7 @@ import { LayoutGroup } from "framer-motion";
 import Frame from "../components/Frame";
 import { Intro, shouldPlayIntro } from "../components/Intro";
 import { Meadow } from "../components/park/Meadow";
-import { NearRow, HowSniffr, WorldPeek, ShareExample, PageFooter } from "../components/park/ParkSections";
+import { Bento, HowStrip, MiniFooter } from "../components/park/Bento";
 import { prefetchDeck, getActivePet, ev } from "../lib/api";
 
 export default function Landing() {
@@ -20,11 +20,9 @@ export default function Landing() {
                 <Meadow />
               </div>
               <div id="landing-near-you-anchor" />
-              <NearRow />
-              <HowSniffr />
-              <WorldPeek />
-              <ShareExample />
-              <PageFooter />
+              <Bento />
+              <HowStrip />
+              <MiniFooter />
             </>
           )}
         </div>

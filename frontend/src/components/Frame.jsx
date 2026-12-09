@@ -40,7 +40,7 @@ export const BottomNav = () => {
 };
 
 export const WordmarkText = ({ className = "" }) => (
-  <span className={`f-display lowercase inline-flex items-baseline text-[var(--text)] ${className}`} style={{ letterSpacing: "-0.03em" }}>
+  <span className={`f-wm lowercase inline-flex items-baseline text-[var(--text)] ${className}`} style={{ letterSpacing: "-0.03em" }}>
     sn<span className="relative inline-block">ı<span className="absolute left-1/2 -translate-x-1/2 text-[var(--accent)]" style={{ top: "-0.04em", width: ".36em" }}><Paw size="100%" /></span></span>ffr
   </span>
 );

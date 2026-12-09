@@ -26,7 +26,7 @@ const useParticles = (canvas, root, reduced, mobile) => {
     const size = () => { W = el.clientWidth; H = el.clientHeight; cv.width = W * dpr; cv.height = H * dpr; cv.style.width = `${W}px`; cv.style.height = `${H}px`; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
     const add = (o) => { if (ps.length < 220) ps.push({ r: Math.random() * 6.28, vr: (Math.random() - 0.5) * 2, life: 0, ...o }); };
     const ambient = () => { const seed = Math.random() < 0.4; add({ kind: dark() ? "fly" : seed ? "seed" : "petal", x: -20, y: H * (0.15 + Math.random() * 0.6), vx: 18 + Math.random() * 26, vy: (Math.random() - 0.5) * 8, max: 30 }); };
-    for (let i = 0; i < (mobile ? 4 : 10); i++) { ambient(); ps[ps.length - 1].x = Math.random() * 1200; }
+    for (let i = 0; i < (mobile ? 2 : 5); i++) { ambient(); ps[ps.length - 1].x = Math.random() * 1200; }
     api.current.trail = (x, y) => add({ kind: dark() ? "fly" : "petal", x, y, vx: (Math.random() - 0.5) * 30, vy: 10 + Math.random() * 20, max: 2.4, s: 0.7 });
     api.current.burst = (x, y) => { for (let i = 0; i < 18; i++) { const a = (i / 18) * 6.28; add({ kind: "seed", x, y, vx: Math.cos(a) * (40 + Math.random() * 50), vy: Math.sin(a) * (30 + Math.random() * 40) - 10, max: 7, drag: true }); } };
     const draw = (p, t) => {
@@ -41,7 +41,7 @@ const useParticles = (canvas, root, reduced, mobile) => {
     const step = (t) => {
       const dt = Math.min(0.05, (t - last) / 1000); last = t;
       ctx.clearRect(0, 0, W, H);
-      if (t > next) { ambient(); next = t + (mobile ? 2600 : 1100); }
+      if (t > next) { ambient(); next = t + (mobile ? 5200 : 2200); }
       for (let i = ps.length - 1; i >= 0; i--) {
         const p = ps[i]; p.life += dt;
         if (p.drag) { p.vx *= 1 - dt * 0.8; p.vy = p.vy * (1 - dt * 0.8) + 6 * dt; }
@@ -100,7 +100,7 @@ export const Meadow = () => {
     if (reduced) return;
     const r = root.current.getBoundingClientRect(), mx = (e.clientX - r.left) / r.width * 2 - 1, my = (e.clientY - r.top) / r.height * 2 - 1;
     root.current.style.setProperty("--mx", mx.toFixed(3)); root.current.style.setProperty("--my", my.toFixed(3));
-    if (e.pointerType === "mouse" && Math.random() < 0.35) parts.current.trail(e.clientX - r.left, e.clientY - r.top);
+    if (e.pointerType === "mouse" && Math.random() < 0.18) parts.current.trail(e.clientX - r.left, e.clientY - r.top);
   };
   const sky = (e) => {
     if (reduced || e.target.closest("button,a")) return;
@@ -160,7 +160,8 @@ export const Meadow = () => {
       {flower && <img key={flower.k} src={M("m_flower")} alt="" data-testid="meadow-flower" className="m-flower-fly" style={{ "--tx": `${flower.x}px`, "--ty": `${flower.y}px` }} />}
       <div className="m-copy">
         <div className="m-scrim" aria-hidden="true" />
-        <h1 data-testid="meadow-wordmark" aria-label="sniffr" className="m-wordmark"><WordmarkText className="f-hero" /></h1>
+        <div data-testid="meadow-wordmark" aria-label="sniffr" className="m-wordmark"><WordmarkText className="f-hero" /></div>
+        <h1 data-testid="meadow-headline" className="m-headline">playdates for pets who sniff first.</h1>
         <p data-testid="meadow-tagline" className="m-tagline">where good boys meet good girls (and that one weird lizard)</p>
         <div className="m-ctas" data-testid="meadow-cta-bar">
           <button ref={cta} data-testid="meadow-cta-create" onClick={() => nav("/create")} className="btn btn-red text-[15px] sm:text-[16px]">make my pet's profile</button>
@@ -168,6 +169,7 @@ export const Meadow = () => {
         </div>
       </div>
       <a data-testid="meadow-emergent-link" href={EMERGENT_URL} target="_blank" rel="noopener noreferrer" onClick={() => ev("emergent_clicked")} className="m-emergent">made with emergent ↗</a>
+      <div className="m-phone" data-testid="meadow-phone" aria-hidden="true"><img src={M("phone_swipe")} alt="" /></div>
       <button type="button" data-testid="meadow-scroll-cue" aria-label="scroll down" className="m-cue" onClick={() => document.getElementById("landing-near-you-anchor")?.scrollIntoView({ behavior: "smooth" })}><Paw size={26} /></button>
     </section>
   );
