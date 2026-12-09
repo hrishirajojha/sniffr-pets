@@ -17,8 +17,10 @@ export const centroid = (f) => {
 
 // light ocean: pastel day side #BFDDF5 fading to #A9CFEE on the night side, never grey
 const hex = (h) => new THREE.Vector3(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255);
+const OCEAN = { light: ["#BFDDF5", "#A9CFEE"], dark: ["#22335C", "#131C38"] };
+const ATMO = { light: "#FFD3C2", dark: "#7FA8FF" };
 const lightOcean = () => new THREE.ShaderMaterial({
-  uniforms: { day: { value: hex("#BFDDF5") }, night: { value: hex("#A9CFEE") } },
+  uniforms: { day: { value: hex(OCEAN.light[0]) }, night: { value: hex(OCEAN.light[1]) } },
   vertexShader: "varying vec3 vN; void main(){ vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
   fragmentShader: "uniform vec3 day; uniform vec3 night; varying vec3 vN; void main(){ float t = smoothstep(-0.2, 0.8, dot(vN, normalize(vec3(-0.45, 0.5, 0.75)))); gl_FragColor = vec4(mix(night, day, t), 1.0); }",
 });
@@ -112,7 +114,15 @@ export const WorldGlobe = ({ stats, onPick, selected, globeRef, width, height })
   const [alt, setAlt] = useState(2.5);
   const base = useMemo(() => geo.filter((f) => byCc[ccOf(f)]?.pin).map((f) => ({ ...centroid(f), f, s: byCc[ccOf(f)] })), [geo, byCc]);
   const pins = useMemo(() => cluster(base, 4.6 * alt * Math.max(1, 620 / Math.min(width, height))), [base, alt, width, height]);
-  const material = useMemo(() => (dark ? new THREE.MeshPhongMaterial({ color: "#16223F", shininess: 6 }) : lightOcean()), [dark]);
+  // one material + one atmosphere for both themes: a theme switch only swaps colours, nothing is rebuilt or recompiled
+  const material = useMemo(lightOcean, []);
+  const [atmo0] = useState(() => ATMO[dark ? "dark" : "light"]);
+  useEffect(() => {
+    const k = dark ? "dark" : "light";
+    material.uniforms.day.value.copy(hex(OCEAN[k][0])); material.uniforms.night.value.copy(hex(OCEAN[k][1]));
+    g()?.scene().traverse((o) => { if (o.__globeObjType === "atmosphere") o.material.uniforms.color.value.set(ATMO[k]); });
+    bump(300);
+  }, [dark, ready]); // eslint-disable-line react-hooks/exhaustive-deps
   const g = () => globeRef.current;
 
   useEffect(() => {
@@ -152,7 +162,7 @@ export const WorldGlobe = ({ stats, onPick, selected, globeRef, width, height })
   return (
     <div ref={box} data-testid="world-globe" tabIndex={0} role="application" aria-label={`world globe. arrow keys rotate, enter opens ${kbd ? kbd.properties.NAME : "the country in view"}`} onKeyDown={onKey}
       className="globe-box relative rounded-[30px]" style={{ width, height }}>
-      <Globe ref={globeRef} width={width} height={height} backgroundColor="rgba(0,0,0,0)" globeMaterial={material} showAtmosphere atmosphereColor={dark ? "#7FA8FF" : "#FFD3C2"} atmosphereAltitude={0.16}
+      <Globe ref={globeRef} width={width} height={height} backgroundColor="rgba(0,0,0,0)" globeMaterial={material} showAtmosphere atmosphereColor={atmo0} atmosphereAltitude={0.16}
         rendererConfig={{ antialias: !MOBILE, powerPreference: "high-performance" }}
         polygonsData={geo} polygonsTransitionDuration={MOBILE ? 0 : 250} polygonCapCurvatureResolution={MOBILE ? 12 : 5}
         polygonAltitude={(f) => (lit(f) ? 0.05 : 0.008)}

@@ -12,7 +12,11 @@ ENV = dotenv_values("/app/backend/.env")
 db = MongoClient(ENV["MONGO_URL"])[ENV["DB_NAME"]]
 
 
-def cleanup_test_ratings(prefix="^TESTw"):
+# every run gets its own id (set in conftest); test devices carry it so cleanup only touches this run
+RUN = "TEST" + os.environ["SNIFFR_TEST_RUN"]
+
+
+def cleanup_test_ratings(prefix=f"^{RUN}w"):
     # undo every rating made by a test device so demo scores never drift between runs
     for r in db.ratings.find({"device_id": {"$regex": prefix}}):
         db.pets.update_one({"id": r["pet_id"]}, {"$inc": {"rating_sum": -r["paws"] * r["w"], "rating_w": -r["w"], "rating_n": -1}})
@@ -28,7 +32,7 @@ def _clean():
 
 
 def dev():
-    return "TESTw" + uuid.uuid4().hex[:16]
+    return RUN + "w" + uuid.uuid4().hex[:12]
 
 
 def test_countries_seeded():

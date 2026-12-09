@@ -13,7 +13,7 @@ db = MongoClient(ENV["MONGO_URL"])[ENV["DB_NAME"]]
 
 
 def dev():
-    return "TESTx" + uuid.uuid4().hex[:16]
+    return "TEST" + os.environ["SNIFFR_TEST_RUN"] + "x" + uuid.uuid4().hex[:12]
 
 
 @pytest.fixture(scope="module")

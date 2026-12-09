@@ -9,7 +9,8 @@ import { MatchScreen } from "../components/MatchScreen";
 import { Sticker } from "../components/Sticker";
 import { maybeEmergentToast } from "../components/EmergentToast";
 import { Paw } from "../components/Doodles";
-import { SlidersHorizontal, MessageCircle, MapPin, Map as MapIcon, List } from "lucide-react";
+import { SlidersHorizontal, MessageCircle, MapPin, Map as MapIcon, List, X } from "lucide-react";
+import { ThemeToggle } from "../components/ThemeToggle";
 import { LocationCard } from "../components/Location";
 import { useDialogFocus } from "../components/Modal";
 import { useArea, getFilters, setFilters as saveFilters, RADII, deckGeoParams } from "../lib/theme";
@@ -135,9 +136,17 @@ const SwipingAs = ({ me }) => me ? (
 // long area names truncate inside a pill; tap shows the full name (wraps to two lines at most)
 const AreaName = ({ area }) => {
   const [full, setFull] = useState(false);
+  const box = useRef(null);
+  useEffect(() => {
+    if (!full) return undefined;
+    const out = (e) => { if (!box.current?.contains(e.target)) setFull(false); };
+    const esc = (e) => { if (e.key === "Escape") { e.stopPropagation(); setFull(false); } };
+    document.addEventListener("pointerdown", out); window.addEventListener("keydown", esc, true);
+    return () => { document.removeEventListener("pointerdown", out); window.removeEventListener("keydown", esc, true); };
+  }, [full]);
   const name = area && !["your area", "near you", "unknown"].includes(area.area) ? area.area : "";
   return (
-    <span data-testid="near-you-area" className="min-w-0 flex items-center gap-1 text-[14px] font-black">
+    <span ref={box} data-testid="near-you-area" className="min-w-0 flex items-center gap-1 text-[14px] font-black">
       <span className="shrink-0">near you</span>
       {name && <button type="button" data-testid="near-you-area-name" title={name} aria-label={`area: ${name}`} aria-expanded={full} onClick={(e) => setFull((x) => !x && e.currentTarget.scrollWidth > e.currentTarget.clientWidth)}
         className="min-w-0 max-w-[150px] sm:max-w-[220px] px-2.5 py-0.5 rounded-full bg-[var(--card)] shadow-soft text-left leading-tight truncate">{name}</button>}
@@ -209,6 +218,8 @@ export default function Swipe() {
   const [drawer, setDrawer] = useState(false);
   const closeChat = useCallback(() => (mode === "tab" ? setDrawer(false) : setChat(null)), [mode]);
   const drawerRef = useRef(null);
+  // while the tablet drawer is open its own header carries the theme toggle
+  useEffect(() => { document.body.toggleAttribute("data-drawer-open", drawer); return () => document.body.removeAttribute("data-drawer-open"); }, [drawer]);
   useDialogFocus(drawer, drawerRef, () => setDrawer(false));
   const openChat = (id) => { if (!allowed) return setGate(id); if (mode === "phone") return nav(`/chat/${id}`); setChat(id); if (mode === "tab") setDrawer(true); };
   const openInbox = () => (!allowed ? setGate(true) : mode === "phone" ? nav("/inbox") : mode === "tab" ? setDrawer(true) : null);
@@ -305,6 +316,10 @@ export default function Swipe() {
             <button aria-label="close chats" tabIndex={-1} className="modal-backdrop absolute inset-0" onClick={() => setDrawer(false)} />
             <motion.aside ref={drawerRef} role="dialog" aria-modal="true" aria-label="chats" tabIndex={-1} data-testid="chat-drawer" className="absolute right-3 top-3 bottom-3 w-[420px] bg-[var(--paper)] rounded-[30px] shadow-soft overflow-hidden flex flex-col"
               initial={{ x: 460 }} animate={{ x: 0 }} exit={{ x: 460 }} transition={{ type: "spring", stiffness: 320, damping: 30 }}>
+              <div data-testid="chat-drawer-header" className="flex items-center justify-between gap-2 px-4 pt-3 pb-1 shrink-0">
+                <span className="f-display text-[22px]">chats</span>
+                <div className="flex items-center gap-2"><ThemeToggle /><button data-testid="chat-drawer-close" aria-label="close chats" onClick={() => setDrawer(false)} className="min-tap rounded-full flex items-center justify-center hover:bg-[var(--desk)]"><X size={20} /></button></div>
+              </div>
               <S>{chat ? <div className="flex-1 min-h-0">{chatPane}</div> : <div className="flex-1 overflow-y-auto hide-scroll pt-2"><Inbox embedded onOpen={openChat} /></div>}</S>
               {chat && <button data-testid="drawer-back-to-list" onClick={() => setChat(null)} className="pill m-3">all chats</button>}
             </motion.aside>

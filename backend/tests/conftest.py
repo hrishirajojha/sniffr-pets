@@ -1,6 +1,7 @@
 # Shared fixtures: seed park/geo caches so tests never depend on live Overpass/Nominatim/open-meteo
 import os
 import sys
+import uuid
 from datetime import datetime, timezone
 
 import pytest
@@ -54,13 +55,20 @@ def seeded_caches():
     yield  # kept after the run: parallel workers share these docs; they only cover an empty ocean cell + real-looking geo answers
 
 
+def pytest_configure(config):
+    # one id per run, inherited by xdist workers through the environment
+    if not hasattr(config, "workerinput"):
+        os.environ["SNIFFR_TEST_RUN"] = uuid.uuid4().hex[:8]
+
+
 def pytest_sessionfinish(session, exitstatus):
-    # controller only (not xdist workers): revert any ratings/paws left by TEST* devices, incl. UI test runs
+    # controller only: revert ratings/paws made by THIS run's devices; parallel runs keep their data
     if hasattr(session.config, "workerinput"):
         return
+    run = "^TEST" + os.environ["SNIFFR_TEST_RUN"]
     db = MongoClient(ENV["MONGO_URL"])[ENV["DB_NAME"]]
-    for r in db.ratings.find({"device_id": {"$regex": "^TEST"}}):
+    for r in db.ratings.find({"device_id": {"$regex": run}}):
         db.pets.update_one({"id": r["pet_id"]}, {"$inc": {"rating_sum": -r["paws"] * r.get("w", 1), "rating_w": -r.get("w", 1), "rating_n": -1}})
-    db.ratings.delete_many({"device_id": {"$regex": "^TEST"}})
-    db.paws.delete_many({"device_id": {"$regex": "^TEST"}})
-    db.devices.delete_many({"id": {"$regex": "^TEST"}})
+    db.ratings.delete_many({"device_id": {"$regex": run}})
+    db.paws.delete_many({"device_id": {"$regex": run}})
+    db.devices.delete_many({"id": {"$regex": run}})
