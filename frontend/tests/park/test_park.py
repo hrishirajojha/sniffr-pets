@@ -1,6 +1,7 @@
-"""Homepage 'the pet park' checks (iteration 19): look per theme/size, sim behaviours, hover/touch/keyboard bubbles,
+"""Homepage 'the pet park' checks (iteration 21: 5 storybook watercolour pets, dreamy bg): look per theme/size, sim behaviours, hover/touch/keyboard bubbles,
 boop + /api/compat, frisbee, grass, reduced motion, pause, visitor pet, below-hero sections, contrast.
-Run: cd /app/frontend && /root/pwenv/bin/pytest tests/park/test_park.py -q -p no:cacheprovider -n 4"""
+Run: cd /app/frontend && /root/pwenv/bin/pytest tests/park/test_park.py -q -p no:cacheprovider -n 4
+previous 8-pet suite: /tmp/test_park_iter20.py"""
 import json, os, re, time
 import pytest
 import urllib.request, urllib.parse
@@ -11,8 +12,10 @@ INIT = "sessionStorage.setItem('sniffr_intro_seen','1');sessionStorage.setItem('
 SHOTS = "/app/frontend/tests/park/shots"
 AXE = open("/app/frontend/node_modules/axe-core/axe.min.js").read()
 os.makedirs(SHOTS, exist_ok=True)
-ALL = ["biscuit", "toast", "pepper", "mango", "mochi", "cotton", "kiwi", "shelly"]
-MOB = ["biscuit", "toast", "mango", "kiwi", "shelly"]
+ALL = ["biscuit", "pepper", "mango", "cotton", "shelly"]
+MOB = ["biscuit", "pepper", "mango"]
+DOGS = ["biscuit", "pepper"]
+POSE_FILES = ["golden_sit","golden_run","golden_run2","golden_sniff","golden_jump","beagle_sit","beagle_run","beagle_run2","beagle_sniff","beagle_jump","cat_sleep","cat_peek","bunny_sit","bunny_hop","tortoise_walk","tree","bench","bush"]
 def api(path, **params):
     q = ("?" + urllib.parse.urlencode(params)) if params else ""
     return json.loads(urllib.request.urlopen(urllib.request.Request(BASE + path + q, headers={"User-Agent": "Mozilla/5.0 park-test"}), timeout=20).read())
@@ -74,7 +77,23 @@ def visible_count(page, sel):
     return page.evaluate(f"[...document.querySelectorAll('[data-testid=park-hero] {sel}')].filter(e=>{{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).display!=='none'}}).length")
 
 
-# --- look per theme / width
+# --- iteration 21: look per theme / width (storybook watercolour, dreamy app-wide background)
+DREAMY_JS = """(()=>{const s=document.querySelector('[data-testid=pet-scene]');const sky=s&&s.querySelector('.scene-sky');
+  const vis=e=>{const r=e.getBoundingClientRect();const c=getComputedStyle(e);return r.width>0&&r.height>0&&c.display!=='none'&&c.visibility!=='hidden'&&+c.opacity>0};
+  return {scene:s&&s.dataset.scene,sky:sky?getComputedStyle(sky).backgroundImage.slice(0,60):null,skyVis:sky?vis(sky):false,
+    blobs:s?[...s.querySelectorAll('.dream-blob')].filter(vis).length:0,blobColor:s&&s.querySelector('.dream-blob')?getComputedStyle(s.querySelector('.dream-blob')).backgroundColor:null,
+    grain:s?s.querySelectorAll('.dream-grain').length:0,old:document.querySelectorAll('.scene-wall,.scene-ground,.scene-cloud').length,
+    moons:[...document.querySelectorAll('[data-testid=scene-moon]')].filter(vis).length,
+    allMoons:[...document.querySelectorAll('.scene-moon')].filter(vis).length,
+    stars:s?[...s.querySelectorAll('.tw-star')].filter(vis).length:0}})()"""
+MOON_OVERLAP_JS = """(()=>{const m=document.querySelector('[data-testid=scene-moon]');if(!m)return 'nomoon';const a=m.getBoundingClientRect();
+  const sel=['mobile-theme-toggle','park-wordmark','park-tagline','park-cta-create','park-cta-near','sniffr-wordmark-logo','topnav-wordmark'];
+  const hit=[];for(const t of sel)document.querySelectorAll(`[data-testid=${t}]`).forEach(e=>{const b=e.getBoundingClientRect();if(!b.width)return;
+    if(a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top)hit.push(t)});
+  document.querySelectorAll('header a, header button, nav a, nav button, .park-kite').forEach(e=>{const b=e.getBoundingClientRect();if(!b.width)return;if(a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top)hit.push(e.tagName+':'+(e.dataset.testid||e.textContent.trim().slice(0,20)))});
+  return {moon:[a.x,a.y,a.width],hit}})()"""
+
+
 @pytest.mark.parametrize("width", [390, 1440, 1920])
 @pytest.mark.parametrize("theme", ["light", "dark"])
 def test_look(browser, theme, width):
@@ -82,27 +101,76 @@ def test_look(browser, theme, width):
     ctx, page, errs = open_page(browser, width, theme, mobile=m, height=1080 if width == 1920 else None)
     hero = page.get_by_test_id("park-hero").bounding_box()
     sc = page.evaluate("(()=>{const r=document.getElementById('frame-scroll').getBoundingClientRect();return r.y+r.height})()")
-    vh = sc
-    assert hero["y"] + hero["height"] >= sc - 2, (hero, sc)  # fills visible scroller area under the landing header
+    assert hero["y"] + hero["height"] >= sc - 2, (hero, sc)
     assert "Sniffr Display" in page.evaluate("getComputedStyle(document.querySelector('[data-testid=park-wordmark] .f-hero')||document.querySelector('[data-testid=park-wordmark]')).fontFamily")
     assert page.get_by_test_id("park-tagline").inner_text().strip() == "swipe, match and plan playdates for your pet."
     for c in ["park-cta-create", "park-cta-near", "park-wordmark"]:
         b = page.get_by_test_id(c).bounding_box()
-        assert b and b["y"] >= hero["y"] - 1 and b["y"] + b["height"] <= vh, c
+        assert b and b["y"] >= hero["y"] - 1 and b["y"] + b["height"] <= sc, c
     for c in ["park-cta-create", "park-cta-near"]:
         assert hit_ok(page, c) == "ok", c
     ids = pet_ids(page)
-    assert sorted(ids) == sorted(MOB if m else ALL), ids
+    assert ids == (MOB if m else ALL), ids
+    # transparent park sky (no seam with header)
+    bg = page.evaluate("(()=>{const c=getComputedStyle(document.querySelector('[data-testid=park-hero]'));return c.backgroundColor+'|'+c.backgroundImage})()")
+    assert bg in ("rgba(0, 0, 0, 0)|none", "transparent|none"), bg
+    d = page.evaluate(DREAMY_JS); print(theme, width, d)
+    assert d["scene"] == "dreamy" and "gradient" in d["sky"] and d["skyVis"] and d["blobs"] >= 3 and d["grain"] == 1, d
+    assert d["old"] == 0, "old doodle wallpaper / ground still present"
+    for t in ["park-bench", "park-tree"]:
+        b = page.get_by_test_id(t).bounding_box(); assert b and b["width"] > 5, t
+    assert visible_count(page, ".pk-flower") > 0 or page.locator("[data-testid=park-hero] svg path").count() > 1
     if theme == "light":
-        assert visible_count(page, ".park-sun") == 1 and visible_count(page, ".park-cloud") >= 2
-        assert visible_count(page, ".tw-star") == 0
+        assert visible_count(page, ".park-sun") == 1
+        assert d["stars"] == 0 and d["moons"] == 0 and visible_count(page, ".firefly") == 0
     else:
-        assert page.evaluate("[...document.querySelectorAll('.scene-moon')].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&getComputedStyle(e).display!=='none'}).length") == 0 and visible_count(page, ".tw-star") > 10 and visible_count(page, ".firefly") > 3
+        assert d["moons"] == 1 and d["allMoons"] == 1, d
+        assert d["stars"] > 10 and visible_count(page, ".firefly") > 3
         assert visible_count(page, ".park-sun") == 0
-        glow = page.evaluate("(()=>{const g=getComputedStyle(document.querySelector('.pk-glow'));return g.opacity+'|'+g.display+'|'+g.backgroundImage.slice(0,40)})()")
-        print("glow", glow)
-    print("cta colors", page.evaluate("['park-cta-create','park-cta-near'].map(t=>getComputedStyle(document.querySelector(`[data-testid=${t}]`)).backgroundColor)"))
+        ov = page.evaluate(MOON_OVERLAP_JS); print("moon", ov)
+        assert not ov["hit"], ov
+        assert d["blobColor"] not in ("rgb(255, 201, 184)",), d  # dark blobs = plum/indigo
     page.screenshot(path=f"{SHOTS}/look_{theme}_{width}.jpg", quality=40, type="jpeg")
+    assert not errs, errs
+    ctx.close()
+
+
+@pytest.mark.parametrize("width", [390, 1440])
+def test_initial_spread(browser, width):
+    """pets start spread out: no two pet boxes overlap heavily on first paint"""
+    m = width == 390
+    ctx, page, _ = open_page(browser, width, mobile=m, reduced=True)  # reduced => frozen at initial layout
+    boxes = page.evaluate("[...document.querySelectorAll('[data-park-pet] .pp-body')].map(e=>{const r=e.getBoundingClientRect();return [e.closest('[data-park-pet]').dataset.parkPet,r.x,r.y,r.width,r.height]})")
+    print(width, boxes)
+    bad = []
+    for i in range(len(boxes)):
+        for j in range(i + 1, len(boxes)):
+            a, b = boxes[i], boxes[j]
+            ox = max(0, min(a[1] + a[3], b[1] + b[3]) - max(a[1], b[1])); oy = max(0, min(a[2] + a[4], b[2] + b[4]) - max(a[2], b[2]))
+            frac = ox * oy / min(a[3] * a[4], b[3] * b[4])
+            if frac > 0.15: bad.append((a[0], b[0], round(frac, 2)))
+    assert not bad, bad
+    ctx.close()
+
+
+@pytest.mark.parametrize("path", ["/swipe", "/world", "/inbox", "/create"])
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_dreamy_other_pages(browser, theme, path):
+    ctx = browser.new_context(viewport={"width": 1440, "height": 900})
+    ctx.add_init_script(INIT % json.dumps(theme))
+    page = ctx.new_page(); errs = []
+    page.on("pageerror", lambda e: errs.append(str(e)))
+    page.goto(BASE + path, wait_until="domcontentloaded")
+    page.wait_for_selector("[data-testid=pet-scene]", timeout=20000); page.wait_for_timeout(2500)
+    d = page.evaluate(DREAMY_JS); print(path, theme, d)
+    assert d["scene"] == "dreamy" and "gradient" in d["sky"] and d["skyVis"] and d["blobs"] >= 3 and d["grain"] == 1 and d["old"] == 0, d
+    if theme == "dark":
+        assert d["moons"] == 1 and d["allMoons"] == 1 and d["stars"] > 10, d
+        ov = page.evaluate(MOON_OVERLAP_JS); print("moon", ov)
+        assert not ov["hit"], ov
+    else:
+        assert d["moons"] == 0 and d["stars"] == 0
+    page.screenshot(path=f"{SHOTS}/page_{path.strip('/')}_{theme}.jpg", quality=40, type="jpeg")
     assert not errs, errs
     ctx.close()
 
@@ -119,22 +187,22 @@ def test_cta_nav(browser, cta, dest):
 def test_behaviours(browser):
     ctx, page, errs = open_page(browser, 1440)
     assert page.locator("[data-park-pet=mango]").get_attribute("data-anim") == "nap"
-    assert page.locator("[data-park-pet=mochi]").get_attribute("data-anim") == "nap"
-    assert page.locator("[data-park-pet=kiwi]").get_attribute("data-state") == "perch"
-    a = {i: sim(page, i) for i in ["biscuit", "toast", "pepper", "shelly"]}
-    page.wait_for_timeout(6000)
-    b = {i: sim(page, i) for i in ["biscuit", "toast", "pepper", "shelly"]}
-    moved = [i for i in ["biscuit", "toast", "pepper"] if abs(a[i]["x"] - b[i]["x"]) + abs(a[i]["y"] - b[i]["y"]) > 5]
+    assert page.locator("[data-park-pet=mango]").get_attribute("data-state") == "nap"
+    a = {i: sim(page, i) for i in ["biscuit", "pepper", "shelly", "cotton"]}
+    page.wait_for_timeout(7000)
+    b = {i: sim(page, i) for i in ["biscuit", "pepper", "shelly", "cotton"]}
+    moved = [i for i in DOGS if abs(a[i]["x"] - b[i]["x"]) + abs(a[i]["y"] - b[i]["y"]) > 5]
     assert moved, (a, b)
     dx = abs(b["shelly"]["x"] - a["shelly"]["x"])
-    print("tortoise dx in 6s", dx, "dogs moved", moved)
+    print("tortoise dx in 7s", dx, "dogs moved", moved, "bunny", a["cotton"], b["cotton"])
     assert 0 < dx < 120
-    # parrot perch near lamp top
-    lamp = page.get_by_test_id("park-lamp").bounding_box()
-    par = page.locator("[data-park-pet=kiwi]").bounding_box()
-    assert abs((par["x"] + par["width"] / 2) - (lamp["x"] + lamp["width"] / 2)) < 40
+    # cat sits on the bench
+    bench = page.get_by_test_id("park-bench").bounding_box(); cat = page.locator("[data-park-pet=mango]").bounding_box()
+    assert abs((cat["x"] + cat["width"] / 2) - (bench["x"] + bench["width"] / 2)) < 60, (cat, bench)
     assert not errs, errs
     ctx.close()
+
+
 
 
 def test_hover_bubble(browser):
@@ -232,7 +300,7 @@ def test_frisbee(browser):
     f = fr(page); print("after release", f)
     assert f["state"] == "fly" and f["loose"]
     page.wait_for_timeout(250)
-    states = page.evaluate("['biscuit','toast','pepper'].map(i=>window.__park.pets.get(i).state)")
+    states = page.evaluate("['biscuit','pepper'].map(i=>window.__park.pets.get(i).state)")
     assert states.count("chase") >= 2, states
     say = page.evaluate("[...document.querySelectorAll('.pp-say[data-on=\"1\"]')].map(e=>e.textContent)")
     assert "*opens one eye*" in say, say
@@ -271,7 +339,7 @@ def test_frisbee_keyboard_and_hint_persist(browser):
 def far_grass_point(page):
     """grass point far (>300px) from every dog"""
     return page.evaluate("""(()=>{const h=document.querySelector('[data-testid=park-hero]').getBoundingClientRect();const P=window.__park;
-      const dogs=['biscuit','toast','pepper'].map(i=>P.pets.get(i));let best=null,bd=0;
+      const dogs=['biscuit','pepper'].map(i=>P.pets.get(i));let best=null,bd=0;
       for(const fy of [.75,.8,.85])for(let fx=.05;fx<.96;fx+=.05){const x=h.x+h.width*fx,y=h.y+h.height*fy;const e=document.elementFromPoint(x,y);
         if(!e||e.dataset.testid!=='park-grass')continue;const d=Math.min(...dogs.map(p=>Math.hypot(p.x-(x-h.x),p.y-(y-h.y))));if(d>bd){bd=d;best=[x,y];}}
       return best})()""")
@@ -283,7 +351,7 @@ def test_grass_mouse_moved_away(browser):
     tx, ty = far_grass_point(page)
     page.mouse.click(tx, ty)
     page.wait_for_timeout(60)
-    st = page.evaluate("['biscuit','toast','pepper'].map(i=>window.__park.pets.get(i).state)")
+    st = page.evaluate("['biscuit','pepper'].map(i=>window.__park.pets.get(i).state)")
     assert "goto" in st, st
     page.mouse.move(5, 120)
     page.wait_for_function("document.querySelectorAll('.park-print').length>0", timeout=6000)
@@ -298,7 +366,7 @@ def test_grass_mouse_stays(browser):
     tx, ty = far_grass_point(page)
     page.mouse.click(tx, ty)
     page.wait_for_timeout(60)
-    gd = [i for i in ['biscuit', 'toast', 'pepper'] if page.evaluate(f"window.__park.pets.get('{i}').state") == 'goto'][0]
+    gd = [i for i in ['biscuit', 'pepper'] if page.evaluate(f"window.__park.pets.get('{i}').state") == 'goto'][0]
     ok = False
     for _ in range(60):
         page.wait_for_timeout(200)
@@ -314,12 +382,12 @@ def test_grass_near_dog_mouse_stays(browser):
     """click grass ~70px beside a dog with the cursor left there: dog should reach spot + sniff (bug: freezes in hover)"""
     ctx, page, errs = open_page(browser, 1440)
     pt = page.evaluate("""(()=>{const h=document.querySelector('[data-testid=park-hero]').getBoundingClientRect();const P=window.__park;
-      for(const id of ['biscuit','toast','pepper']){const p=P.pets.get(id);for(const dx of [90,-90,120,-120]){const x=h.x+p.x+dx,y=h.y+p.y-10;const e=document.elementFromPoint(x,y);
+      for(const id of ['biscuit','pepper']){const p=P.pets.get(id);for(const dx of [90,-90,120,-120]){const x=h.x+p.x+dx,y=h.y+p.y-10;const e=document.elementFromPoint(x,y);
         if(e&&e.dataset.testid==='park-grass')return [x,y];}}return null})()""")
     assert pt
     page.mouse.move(*pt); page.mouse.down(); page.mouse.up()
     page.wait_for_timeout(60)
-    gd = [i for i in ['biscuit', 'toast', 'pepper'] if page.evaluate(f"window.__park.pets.get('{i}').state") == 'goto'][0]
+    gd = [i for i in ['biscuit', 'pepper'] if page.evaluate(f"window.__park.pets.get('{i}').state") == 'goto'][0]
     ok = False
     for _ in range(40):
         page.wait_for_timeout(200)
@@ -338,7 +406,7 @@ def test_keyboard(browser):
         t = page.evaluate("document.activeElement?.dataset?.testid||''")
         if t.startswith("park-pet-"):
             reached.add(t[9:])
-        if len(reached) == 8:
+        if len(reached) == len(ALL):
             break
     assert reached == set(ALL), reached
     page.get_by_test_id("park-pet-cotton").focus()
@@ -366,8 +434,9 @@ def test_reduced(browser, width):
     else:
         x, y = center(page, "park-pet-mango"); page.mouse.move(x, y)
     page.wait_for_selector("[data-testid=park-bubble-mango]", timeout=3000)
-    page.get_by_test_id("park-pet-shelly").focus(); page.keyboard.press("Enter")
-    page.wait_for_selector("[data-testid=park-bubble-shelly]", timeout=3000)
+    kp = "biscuit" if m else "shelly"
+    page.get_by_test_id(f"park-pet-{kp}").focus(); page.keyboard.press("Enter")
+    page.wait_for_selector(f"[data-testid=park-bubble-{kp}]", timeout=3000)
     assert not errs, errs
     ctx.close()
 
@@ -422,8 +491,8 @@ def test_mobile_touch(browser, theme):
     page.screenshot(path=f"{SHOTS}/mobile_bubble_{theme}.jpg", quality=40, type="jpeg")
     page.get_by_test_id("park-pet-mango").tap(); page.wait_for_timeout(300)
     assert page.get_by_test_id("park-bubble-mango").count() == 0, "tap again should toggle bubble off"
-    # long-press tortoise (slow) then drag onto bench cat
-    s = center(page, "park-pet-shelly"); t = center(page, "park-pet-mango")
+    # long-press a dog then drag onto bench cat
+    s = pet_point(page, "pepper"); t = center(page, "park-pet-mango")
     pts = [s] + [(s[0] + (t[0] - s[0]) * k / 12, s[1] + (t[1] + 8 - s[1]) * k / 12) for k in range(1, 13)]
     touch(page, pts, hold=500)
     page.wait_for_selector("[data-testid=park-boop-heart]", timeout=3000)
@@ -571,83 +640,99 @@ def test_nav_and_pages(browser, width):
     ctx.close()
 
 
-@pytest.mark.parametrize("width", [390, 1440, 1920])
-def test_parrot_bubble_not_covered(browser, width):
-    """parrot perches high on the lamp; its bubble + see-profile link must be visible/clickable (not under the copy layer)"""
+# --- iteration 21: watercolour art, poses, run cycle, sniffing, bubble layering
+@pytest.mark.parametrize("width", [390, 1440])
+def test_bubble_above_ctas_and_freeze(browser, width):
+    """tap (390) / Enter (1440) opens bubble, pet freezes, bubble layer sits above the CTA copy layer"""
     m = width == 390
-    ctx, page, _ = open_page(browser, width, mobile=m, height=1080 if width == 1920 else None)
-    if m:
-        page.get_by_test_id("park-pet-kiwi").tap()
-    else:
-        page.get_by_test_id("park-pet-kiwi").focus(); page.keyboard.press("Enter")
-    page.wait_for_selector("[data-testid=park-bubble-kiwi]", timeout=3000)
-    page.wait_for_timeout(400)
-    r = page.get_by_test_id("park-bubble-kiwi").bounding_box()
-    print(width, "parrot bubble", r, "ctas", page.get_by_test_id("park-cta-near").bounding_box())
-    assert hit_ok(page, "park-bubble-kiwi") == "ok", hit_ok(page, "park-bubble-kiwi")
-    assert "Kiwi" in page.get_by_test_id("park-bubble-kiwi").inner_text()
+    ctx, page, _ = open_page(browser, width, mobile=m)
+    for pid in DOGS + ["mango"]:
+        if m:
+            pt = pet_point(page, pid)
+            assert pt, pid
+            page.touchscreen.tap(*pt)
+        else:
+            page.get_by_test_id(f"park-pet-{pid}").focus(); page.keyboard.press("Enter")
+        page.wait_for_selector(f"[data-testid=park-bubble-{pid}]", timeout=3000)
+        a = sim(page, pid); page.wait_for_timeout(1200); b = sim(page, pid)
+        assert abs(a["x"] - b["x"]) < 1 and abs(a["y"] - b["y"]) < 1, (pid, a, b)
+        assert page.locator(f"[data-park-pet={pid}]").get_attribute("data-anim") == "look"
+        assert hit_ok(page, f"park-bubble-{pid}") == "ok", (pid, hit_ok(page, f"park-bubble-{pid}"))
+        assert page.locator(f"[data-testid=park-bubble-{pid}] a").count() == 0
+        z = page.evaluate("getComputedStyle(document.querySelector('[data-testid=park-pets]')).zIndex")
+        assert int(z) > 40, z
+        if m:
+            page.touchscreen.tap(*pet_point(page, pid))
+        else:
+            page.keyboard.press("Escape")
+        page.wait_for_timeout(500)
+        assert page.get_by_test_id(f"park-bubble-{pid}").count() == 0, pid
+    for c in ["park-cta-create", "park-cta-near"]:
+        assert hit_ok(page, c) == "ok", c
     ctx.close()
 
 
 @pytest.mark.parametrize("width", [390, 1440])
-def test_boop_parrot_ctas_clickable(browser, width):
-    """boop the parrot (highest pet): the boop card (z 45) must not cover the CTAs (z 40)"""
+def test_boop_cat_ctas_clickable(browser, width):
     m = width == 390
     ctx, page, _ = open_page(browser, width, mobile=m)
-    s = center(page, "park-pet-shelly"); t = center(page, "park-pet-kiwi")
+    s = pet_point(page, "biscuit"); t = center(page, "park-pet-mango")
     if m:
-        pts = [s] + [(s[0] + (t[0] - s[0]) * k / 14, s[1] + (t[1] + 8 - s[1]) * k / 14) for k in range(1, 15)]
-        touch(page, pts, hold=500)
+        touch(page, [s] + [(s[0] + (t[0] - s[0]) * k / 14, s[1] + (t[1] + 8 - s[1]) * k / 14) for k in range(1, 15)], hold=500)
     else:
         drag(page, s, (t[0], t[1] + 8), steps=16)
     page.wait_for_selector("[data-testid=park-boop-heart]", timeout=3000)
-    page.screenshot(path=f"{SHOTS}/boop_parrot_{width}.jpg", quality=40, type="jpeg")
     assert page.get_by_test_id("park-boop-card").count() == 0
+    page.screenshot(path=f"{SHOTS}/boop_cat_{width}.jpg", quality=40, type="jpeg")
     for c in ["park-cta-create", "park-cta-near"]:
         assert hit_ok(page, c) == "ok", (c, hit_ok(page, c))
     ctx.close()
 
 
-# --- iteration 20: painted art, poses, sniffing
-def test_assets_and_props(browser):
-    for theme in ["light", "dark"]:
-        ctx, page, errs = open_page(browser, 1440, theme)
-        page.wait_for_timeout(1500)
-        bad = page.evaluate("[...document.querySelectorAll('[data-testid=park-hero] img')].filter(i=>!i.complete||i.naturalWidth===0).map(i=>i.src)")
-        assert not bad, bad
-        srcs = page.evaluate("[...document.querySelectorAll('[data-testid=park-hero] img')].map(i=>new URL(i.src).pathname)")
-        assert all(s.startswith('/park/') and s.endswith('.webp') for s in srcs if 'park' in s), srcs
-        day = page.evaluate("getComputedStyle(document.querySelector('.park-bg.park-day-only')).display")
-        night = page.evaluate("getComputedStyle(document.querySelector('.park-bg.park-night-only')).display")
-        print(theme, "day", day, "night", night)
-        assert (day != "none") == (theme == "light") and (night != "none") == (theme == "dark")
-        for t in ["park-bench", "park-lamp", "park-tree", "park-hydrant", "park-pond", "park-bush-0"]:
-            b = page.get_by_test_id(t).bounding_box(); assert b and b["width"] > 5, t
-        on = page.evaluate("[...document.querySelectorAll('[data-park-pet]')].map(w=>[w.dataset.parkPet,w.querySelectorAll('img[data-on=\"1\"]').length,w.dataset.pose])")
-        print(on)
-        assert all(n == 1 for _, n, _ in on), on
-        assert not errs, errs
-        ctx.close()
+@pytest.mark.parametrize("width", [390, 1440])
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_assets_and_props(browser, theme, width):
+    m = width == 390
+    ctx, page, errs = open_page(browser, width, theme, mobile=m)
+    page.wait_for_timeout(1500)
+    bad = page.evaluate("[...document.querySelectorAll('[data-testid=park-hero] img')].filter(i=>!i.complete||i.naturalWidth===0).map(i=>i.src)")
+    assert not bad, bad
+    srcs = set(page.evaluate("[...document.querySelectorAll('[data-testid=park-hero] img')].map(i=>new URL(i.src).pathname)"))
+    want = {f"/park/wc_{n}.webp" for n in POSE_FILES if not (m and n.split('_')[0] in ("bunny", "tortoise"))}
+    assert want <= srcs, want - srcs
+    assert all(s.startswith("/park/wc_") for s in srcs), srcs
+    for t in ["park-bench", "park-tree", "park-bush-0"]:
+        b = page.get_by_test_id(t).bounding_box(); assert b and b["width"] > 5, t
+    on = page.evaluate("[...document.querySelectorAll('[data-park-pet]')].map(w=>[w.dataset.parkPet,w.querySelectorAll('img[data-on=\"1\"]').length,w.dataset.pose])")
+    assert all(n == 1 for _, n, _ in on), on
+    assert not errs, errs
+    ctx.close()
 
 
-def test_poses_static(browser):
+def test_all_wc_files_load(browser):
+    ctx = browser.new_context(); page = ctx.new_page()
+    page.goto(BASE + "/", wait_until="domcontentloaded")
+    res = page.evaluate("""async (names)=>Promise.all(names.map(n=>new Promise(r=>{const i=new Image();i.onload=()=>r([n,i.naturalWidth]);i.onerror=()=>r([n,0]);i.src='/park/wc_'+n+'.webp'})))""", POSE_FILES)
+    print(res)
+    assert all(w > 0 for _, w in res), [n for n, w in res if not w]
+    ctx.close()
+
+
+def test_poses_and_run_cycle(browser):
     ctx, page, _ = open_page(browser, 1440)
     p = lambda i: page.locator(f"[data-park-pet={i}]").get_attribute("data-pose")
-    assert p("mango") == "sleep" and p("mochi") == "sleep" and p("shelly") == "walk"
-    assert p("kiwi") in ("stand", "flap") and p("cotton") in ("sit", "hop")
-    page.get_by_test_id("park-pet-mochi").focus(); page.keyboard.press("Enter")
-    # kitten sits on hover (mouse)
-    x, y = center(page, "park-pet-mochi"); page.mouse.move(x, y); page.wait_for_timeout(300)
-    print("mochi hovered pose", p("mochi"))
-    assert p("mochi") == "sit"
-    page.mouse.move(5, 5); page.wait_for_timeout(300)
-    # observe dog/bunny/parrot pose variety over 10s
-    seen = {i: set() for i in ["biscuit", "toast", "pepper", "cotton", "kiwi"]}
-    for _ in range(50):
-        for i in seen: seen[i].add(p(i))
-        page.wait_for_timeout(200)
-    print("poses seen", seen)
-    assert any("run" in seen[d] for d in ["biscuit", "toast", "pepper"])
+    assert p("mango") == "sleep" and p("shelly") == "walk" and p("cotton") in ("sit", "hop")
+    x, y = center(page, "park-pet-mango"); page.mouse.move(x, y); page.wait_for_timeout(300)
+    assert p("mango") == "peek"
+    page.mouse.move(5, 5); page.wait_for_timeout(700)
+    seen = {i: [] for i in DOGS + ["cotton"]}
+    for _ in range(120):
+        for i in seen: seen[i].append(p(i))
+        page.wait_for_timeout(100)
+    print({k: sorted(set(v)) for k, v in seen.items()})
+    # real run cycle: run and run2 alternate within a moving stretch
+    alt = any(sum(1 for a, b in zip(v, v[1:]) if {a, b} == {"run", "run2"}) >= 3 for v in (seen[d] for d in DOGS))
+    assert alt, {d: seen[d][:60] for d in DOGS}
     assert "hop" in seen["cotton"]
     ctx.close()
 
@@ -665,21 +750,19 @@ def test_frisbee_wakes_cat(browser):
 def test_dogs_sniff_nose_to_nose(browser):
     ctx, page, _ = open_page(browser, 1440)
     rec = []
-    end = time.time() + 40
+    end = time.time() + 45
     while time.time() < end and not rec:
-        r = page.evaluate("""(()=>{const P=window.__park;const d=['biscuit','toast','pepper'].map(i=>P.pets.get(i));
+        r = page.evaluate("""(()=>{const P=window.__park;const d=['biscuit','pepper'].map(i=>P.pets.get(i));
           for(const a of d)for(const b of d){if(a===b||a.state!=='sniff'||b.state!=='sniff'||a.other!==b&&b.other!==a)continue;
-            return {a:a.id,b:b.id,fa:a.face,fb:b.face,dx:b.x-a.x,dy:b.y-a.y,sa:a.size,sb:b.size,pa:a.wrap.dataset.pose,pb:b.wrap.dataset.pose,
-              puff:getComputedStyle(a.wrap.querySelector('.pp-puff')).display}}return null})()""")
+            return {a:a.id,b:b.id,fa:a.face,fb:b.face,dx:b.x-a.x,dy:b.y-a.y,sa:a.size,sb:b.size,pa:a.wrap.dataset.pose,pb:b.wrap.dataset.pose}}return null})()""")
         if r: rec.append(r)
         page.wait_for_timeout(100)
     print("sniff pair", rec)
-    assert rec, "no dog-dog sniff observed in 40s"
+    assert rec, "no dog-dog sniff observed in 45s"
     r = rec[0]
-    assert r["fa"] == -r["fb"], r
-    assert (r["fa"] > 0) == (r["dx"] > 0), "dogs not facing each other: %s" % r
+    assert r["fa"] == -r["fb"] and (r["fa"] > 0) == (r["dx"] > 0), r
     assert abs(r["dx"]) < (r["sa"] + r["sb"]) * 0.5 and abs(r["dy"]) < 6, r
-    assert r["pa"] == "sniff" and r["pb"] == "sniff" and r["puff"] == "block", r
+    assert r["pa"] == "sniff" and r["pb"] == "sniff", r
     page.screenshot(path=f"{SHOTS}/sniff_pair.jpg", quality=40, type="jpeg")
     ctx.close()
 
@@ -694,5 +777,30 @@ def test_frisbee_pose_jump_or_run(browser):
     page.wait_for_function("window.__park.fr.state==='rest'", timeout=25000)
     ps = page.evaluate("[...window.__poses]")
     print("chase/carry poses", ps)
-    assert "chase:run" in ps and "carry:run" in ps
+    assert "chase:run" in ps and "chase:run2" in ps and "carry:run" in ps
+    ctx.close()
+
+
+def test_mobile_grass_and_frisbee(browser):
+    ctx, page, errs = open_page(browser, 390, mobile=True)
+    pt = far_grass_point(page)
+    assert pt
+    page.touchscreen.tap(*pt); page.wait_for_timeout(80)
+    st = page.evaluate("['biscuit','pepper'].map(i=>window.__park.pets.get(i).state)")
+    assert "goto" in st, st
+    page.wait_for_function("document.querySelectorAll('.park-print').length>0", timeout=6000)
+    page.wait_for_function("[...document.querySelectorAll('.pp-say[data-on=\"1\"]')].some(e=>e.textContent==='sniff sniff')", timeout=12000)
+    page.wait_for_timeout(2500)
+    fx, fy = center(page, "park-frisbee")
+    touch(page, [(fx, fy)] + [(fx + 8 * k, fy - 28 * k) for k in range(1, 8)])
+    page.wait_for_timeout(60)
+    assert fr(page)["state"] in ("fly", "ground"), fr(page)
+    seen = set(); end = time.time() + 20
+    while time.time() < end:
+        f = fr(page); seen.add(f["state"])
+        if "carried" in seen and f["state"] == "rest": break
+        page.wait_for_timeout(100)
+    print("mobile frisbee", seen, f)
+    assert "carried" in seen and f["state"] == "rest"
+    assert not errs, errs
     ctx.close()

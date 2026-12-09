@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { motion, LayoutGroup } from "framer-motion";
 import Frame, { WordmarkText } from "../components/Frame";
 import { Intro, shouldPlayIntro } from "../components/Intro";
-import { PetPark } from "../components/park/PetPark";
+import { Meadow } from "../components/park/Meadow";
 import { NearRow, HowSniffr, WorldPeek, ShareExample, PageFooter } from "../components/park/ParkSections";
 import { prefetchDeck, getActivePet, ev } from "../lib/api";
 
@@ -29,8 +29,9 @@ export default function Landing() {
           {!intro && (
             <>
               <div className="-mx-5 md:-mx-12 mt-3 lg:mt-4 lg:mx-[calc(50%-50vw)]">
-                <PetPark me={me} />
+                <Meadow />
               </div>
+              <div id="landing-near-you-anchor" />
               <NearRow />
               <HowSniffr />
               <WorldPeek />

@@ -1,0 +1,250 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="9" skipped="0" tests="21" time="46.026" timestamp="2026-12-09T13:21:34.655762+00:00" hostname="agent-env-14349f7b-7032-48ff-9138-5f3276e701d3"><testcase classname="tests.park.test_park" name="test_look[light-1920]" time="7.543" /><testcase classname="tests.park.test_park" name="test_look[dark-1440]" time="7.346"><failure message="AssertionError: {'moon': [259.1875, 63, 100.796875], 'hit': ['desktop-top-nav', 'HEADER.hidden lg:block rela', 'HEADER.flex items-center ju']}&#10;assert not ['desktop-top-nav', 'HEADER.hidden lg:block rela', 'HEADER.flex items-center ju']">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/pw-browsers/chromium-1255/chrome-linux-arm64/chrome&gt; version=159.0.8154.6&gt;
+theme = 'dark', width = 1440
+
+    @pytest.mark.parametrize("width", [390, 1440, 1920])
+    @pytest.mark.parametrize("theme", ["light", "dark"])
+    def test_look(browser, theme, width):
+        m = width == 390
+        ctx, page, errs = open_page(browser, width, theme, mobile=m, height=1080 if width == 1920 else None)
+        hero = page.get_by_test_id("park-hero").bounding_box()
+        sc = page.evaluate("(()=&gt;{const r=document.getElementById('frame-scroll').getBoundingClientRect();return r.y+r.height})()")
+        assert hero["y"] + hero["height"] &gt;= sc - 2, (hero, sc)
+        assert "Sniffr Display" in page.evaluate("getComputedStyle(document.querySelector('[data-testid=park-wordmark] .f-hero')||document.querySelector('[data-testid=park-wordmark]')).fontFamily")
+        assert page.get_by_test_id("park-tagline").inner_text().strip() == "swipe, match and plan playdates for your pet."
+        for c in ["park-cta-create", "park-cta-near", "park-wordmark"]:
+            b = page.get_by_test_id(c).bounding_box()
+            assert b and b["y"] &gt;= hero["y"] - 1 and b["y"] + b["height"] &lt;= sc, c
+        for c in ["park-cta-create", "park-cta-near"]:
+            assert hit_ok(page, c) == "ok", c
+        ids = pet_ids(page)
+        assert ids == (MOB if m else ALL), ids
+        # transparent park sky (no seam with header)
+        bg = page.evaluate("(()=&gt;{const c=getComputedStyle(document.querySelector('[data-testid=park-hero]'));return c.backgroundColor+'|'+c.backgroundImage})()")
+        assert bg in ("rgba(0, 0, 0, 0)|none", "transparent|none"), bg
+        d = page.evaluate(DREAMY_JS); print(theme, width, d)
+        assert d["scene"] == "dreamy" and "gradient" in d["sky"] and d["skyVis"] and d["blobs"] &gt;= 3 and d["grain"] == 1, d
+        assert d["old"] == 0, "old doodle wallpaper / ground still present"
+        for t in ["park-bench", "park-tree"]:
+            b = page.get_by_test_id(t).bounding_box(); assert b and b["width"] &gt; 5, t
+        assert visible_count(page, ".pk-flower") &gt; 0 or page.locator("[data-testid=park-hero] svg path").count() &gt; 1
+        if theme == "light":
+            assert visible_count(page, ".park-sun") == 1
+            assert d["stars"] == 0 and d["moons"] == 0 and visible_count(page, ".firefly") == 0
+        else:
+            assert d["moons"] == 1 and d["allMoons"] == 1, d
+            assert d["stars"] &gt; 10 and visible_count(page, ".firefly") &gt; 3
+            assert visible_count(page, ".park-sun") == 0
+            ov = page.evaluate(MOON_OVERLAP_JS); print("moon", ov)
+&gt;           assert not ov["hit"], ov
+E           AssertionError: {'moon': [259.1875, 63, 100.796875], 'hit': ['desktop-top-nav', 'HEADER.hidden lg:block rela', 'HEADER.flex items-center ju']}
+E           assert not ['desktop-top-nav', 'HEADER.hidden lg:block rela', 'HEADER.flex items-center ju']
+
+tests/park/test_park.py:131: AssertionError</failure></testcase><testcase classname="tests.park.test_park" name="test_initial_spread[390]" time="6.537"><failure message="AssertionError: [('biscuit', 'pepper', 0.51), ('biscuit', 'mango', 0.4), ('pepper', 'mango', 0.77)]&#10;assert not [('biscuit', 'pepper', 0.51), ('biscuit', 'mango', 0.4), ('pepper', 'mango', 0.77)]">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/pw-browsers/chromium-1255/chrome-linux-arm64/chrome&gt; version=159.0.8154.6&gt;
+width = 390
+
+    @pytest.mark.parametrize("width", [390, 1440])
+    def test_initial_spread(browser, width):
+        """pets start spread out: no two pet boxes overlap heavily on first paint"""
+        m = width == 390
+        ctx, page, _ = open_page(browser, width, mobile=m, reduced=True)  # reduced =&gt; frozen at initial layout
+        boxes = page.evaluate("[...document.querySelectorAll('[data-park-pet] .pp-body')].map(e=&gt;{const r=e.getBoundingClientRect();return [e.closest('[data-park-pet]').dataset.parkPet,r.x,r.y,r.width,r.height]})")
+        print(width, boxes)
+        bad = []
+        for i in range(len(boxes)):
+            for j in range(i + 1, len(boxes)):
+                a, b = boxes[i], boxes[j]
+                ox = max(0, min(a[1] + a[3], b[1] + b[3]) - max(a[1], b[1])); oy = max(0, min(a[2] + a[4], b[2] + b[4]) - max(a[2], b[2]))
+                frac = ox * oy / min(a[3] * a[4], b[3] * b[4])
+                if frac &gt; 0.15: bad.append((a[0], b[0], round(frac, 2)))
+&gt;       assert not bad, bad
+E       AssertionError: [('biscuit', 'pepper', 0.51), ('biscuit', 'mango', 0.4), ('pepper', 'mango', 0.77)]
+E       assert not [('biscuit', 'pepper', 0.51), ('biscuit', 'mango', 0.4), ('pepper', 'mango', 0.77)]
+
+tests/park/test_park.py:152: AssertionError</failure></testcase><testcase classname="tests.park.test_park" name="test_look[light-390]" time="8.131" /><testcase classname="tests.park.test_park" name="test_initial_spread[1440]" time="5.892"><failure message="AssertionError: [('biscuit', 'pepper', 0.64), ('biscuit', 'cotton', 1.0), ('pepper', 'cotton', 0.32)]&#10;assert not [('biscuit', 'pepper', 0.64), ('biscuit', 'cotton', 1.0), ('pepper', 'cotton', 0.32)]">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/pw-browsers/chromium-1255/chrome-linux-arm64/chrome&gt; version=159.0.8154.6&gt;
+width = 1440
+
+    @pytest.mark.parametrize("width", [390, 1440])
+    def test_initial_spread(browser, width):
+        """pets start spread out: no two pet boxes overlap heavily on first paint"""
+        m = width == 390
+        ctx, page, _ = open_page(browser, width, mobile=m, reduced=True)  # reduced =&gt; frozen at initial layout
+        boxes = page.evaluate("[...document.querySelectorAll('[data-park-pet] .pp-body')].map(e=&gt;{const r=e.getBoundingClientRect();return [e.closest('[data-park-pet]').dataset.parkPet,r.x,r.y,r.width,r.height]})")
+        print(width, boxes)
+        bad = []
+        for i in range(len(boxes)):
+            for j in range(i + 1, len(boxes)):
+                a, b = boxes[i], boxes[j]
+                ox = max(0, min(a[1] + a[3], b[1] + b[3]) - max(a[1], b[1])); oy = max(0, min(a[2] + a[4], b[2] + b[4]) - max(a[2], b[2]))
+                frac = ox * oy / min(a[3] * a[4], b[3] * b[4])
+                if frac &gt; 0.15: bad.append((a[0], b[0], round(frac, 2)))
+&gt;       assert not bad, bad
+E       AssertionError: [('biscuit', 'pepper', 0.64), ('biscuit', 'cotton', 1.0), ('pepper', 'cotton', 0.32)]
+E       assert not [('biscuit', 'pepper', 0.64), ('biscuit', 'cotton', 1.0), ('pepper', 'cotton', 0.32)]
+
+tests/park/test_park.py:152: AssertionError</failure></testcase><testcase classname="tests.park.test_park" name="test_look[dark-1920]" time="6.891"><failure message="AssertionError: {'moon': [345.59375, 75.59375, 110], 'hit': ['HEADER.flex items-center ju']}&#10;assert not ['HEADER.flex items-center ju']">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/pw-browsers/chromium-1255/chrome-linux-arm64/chrome&gt; version=159.0.8154.6&gt;
+theme = 'dark', width = 1920
+
+    @pytest.mark.parametrize("width", [390, 1440, 1920])
+    @pytest.mark.parametrize("theme", ["light", "dark"])
+    def test_look(browser, theme, width):
+        m = width == 390
+        ctx, page, errs = open_page(browser, width, theme, mobile=m, height=1080 if width == 1920 else None)
+        hero = page.get_by_test_id("park-hero").bounding_box()
+        sc = page.evaluate("(()=&gt;{const r=document.getElementById('frame-scroll').getBoundingClientRect();return r.y+r.height})()")
+        assert hero["y"] + hero["height"] &gt;= sc - 2, (hero, sc)
+        assert "Sniffr Display" in page.evaluate("getComputedStyle(document.querySelector('[data-testid=park-wordmark] .f-hero')||document.querySelector('[data-testid=park-wordmark]')).fontFamily")
+        assert page.get_by_test_id("park-tagline").inner_text().strip() == "swipe, match and plan playdates for your pet."
+        for c in ["park-cta-create", "park-cta-near", "park-wordmark"]:
+            b = page.get_by_test_id(c).bounding_box()
+            assert b and b["y"] &gt;= hero["y"] - 1 and b["y"] + b["height"] &lt;= sc, c
+        for c in ["park-cta-create", "park-cta-near"]:
+            assert hit_ok(page, c) == "ok", c
+        ids = pet_ids(page)
+        assert ids == (MOB if m else ALL), ids
+        # transparent park sky (no seam with header)
+        bg = page.evaluate("(()=&gt;{const c=getComputedStyle(document.querySelector('[data-testid=park-hero]'));return c.backgroundColor+'|'+c.backgroundImage})()")
+        assert bg in ("rgba(0, 0, 0, 0)|none", "transparent|none"), bg
+        d = page.evaluate(DREAMY_JS); print(theme, width, d)
+        assert d["scene"] == "dreamy" and "gradient" in d["sky"] and d["skyVis"] and d["blobs"] &gt;= 3 and d["grain"] == 1, d
+        assert d["old"] == 0, "old doodle wallpaper / ground still present"
+        for t in ["park-bench", "park-tree"]:
+            b = page.get_by_test_id(t).bounding_box(); assert b and b["width"] &gt; 5, t
+        assert visible_count(page, ".pk-flower") &gt; 0 or page.locator("[data-testid=park-hero] svg path").count() &gt; 1
+        if theme == "light":
+            assert visible_count(page, ".park-sun") == 1
+            assert d["stars"] == 0 and d["moons"] == 0 and visible_count(page, ".firefly") == 0
+        else:
+            assert d["moons"] == 1 and d["allMoons"] == 1, d
+            assert d["stars"] &gt; 10 and visible_count(page, ".firefly") &gt; 3
+            assert visible_count(page, ".park-sun") == 0
+            ov = page.evaluate(MOON_OVERLAP_JS); print("moon", ov)
+&gt;           assert not ov["hit"], ov
+E           AssertionError: {'moon': [345.59375, 75.59375, 110], 'hit': ['HEADER.flex items-center ju']}
+E           assert not ['HEADER.flex items-center ju']
+
+tests/park/test_park.py:131: AssertionError</failure></testcase><testcase classname="tests.park.test_park" name="test_look[dark-390]" time="7.107"><failure message="AssertionError: {'moon': [70.1875, 59.078125, 56], 'hit': ['park-wordmark', 'HEADER.flex items-center ju']}&#10;assert not ['park-wordmark', 'HEADER.flex items-center ju']">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/pw-browsers/chromium-1255/chrome-linux-arm64/chrome&gt; version=159.0.8154.6&gt;
+theme = 'dark', width = 390
+
+    @pytest.mark.parametrize("width", [390, 1440, 1920])
+    @pytest.mark.parametrize("theme", ["light", "dark"])
+    def test_look(browser, theme, width):
+        m = width == 390
+        ctx, page, errs = open_page(browser, width, theme, mobile=m, height=1080 if width == 1920 else None)
+        hero = page.get_by_test_id("park-hero").bounding_box()
+        sc = page.evaluate("(()=&gt;{const r=document.getElementById('frame-scroll').getBoundingClientRect();return r.y+r.height})()")
+        assert hero["y"] + hero["height"] &gt;= sc - 2, (hero, sc)
+        assert "Sniffr Display" in page.evaluate("getComputedStyle(document.querySelector('[data-testid=park-wordmark] .f-hero')||document.querySelector('[data-testid=park-wordmark]')).fontFamily")
+        assert page.get_by_test_id("park-tagline").inner_text().strip() == "swipe, match and plan playdates for your pet."
+        for c in ["park-cta-create", "park-cta-near", "park-wordmark"]:
+            b = page.get_by_test_id(c).bounding_box()
+            assert b and b["y"] &gt;= hero["y"] - 1 and b["y"] + b["height"] &lt;= sc, c
+        for c in ["park-cta-create", "park-cta-near"]:
+            assert hit_ok(page, c) == "ok", c
+        ids = pet_ids(page)
+        assert ids == (MOB if m else ALL), ids
+        # transparent park sky (no seam with header)
+        bg = page.evaluate("(()=&gt;{const c=getComputedStyle(document.querySelector('[data-testid=park-hero]'));return c.backgroundColor+'|'+c.backgroundImage})()")
+        assert bg in ("rgba(0, 0, 0, 0)|none", "transparent|none"), bg
+        d = page.evaluate(DREAMY_JS); print(theme, width, d)
+        assert d["scene"] == "dreamy" and "gradient" in d["sky"] and d["skyVis"] and d["blobs"] &gt;= 3 and d["grain"] == 1, d
+        assert d["old"] == 0, "old doodle wallpaper / ground still present"
+        for t in ["park-bench", "park-tree"]:
+            b = page.get_by_test_id(t).bounding_box(); assert b and b["width"] &gt; 5, t
+        assert visible_count(page, ".pk-flower") &gt; 0 or page.locator("[data-testid=park-hero] svg path").count() &gt; 1
+        if theme == "light":
+            assert visible_count(page, ".park-sun") == 1
+            assert d["stars"] == 0 and d["moons"] == 0 and visible_count(page, ".firefly") == 0
+        else:
+            assert d["moons"] == 1 and d["allMoons"] == 1, d
+            assert d["stars"] &gt; 10 and visible_count(page, ".firefly") &gt; 3
+            assert visible_count(page, ".park-sun") == 0
+            ov = page.evaluate(MOON_OVERLAP_JS); print("moon", ov)
+&gt;           assert not ov["hit"], ov
+E           AssertionError: {'moon': [70.1875, 59.078125, 56], 'hit': ['park-wordmark', 'HEADER.flex items-center ju']}
+E           assert not ['park-wordmark', 'HEADER.flex items-center ju']
+
+tests/park/test_park.py:131: AssertionError</failure></testcase><testcase classname="tests.park.test_park" name="test_look[light-1440]" time="8.309" /><testcase classname="tests.park.test_park" name="test_dreamy_other_pages[light-/swipe]" time="9.005" /><testcase classname="tests.park.test_park" name="test_dreamy_other_pages[light-/world]" time="14.396" /><testcase classname="tests.park.test_park" name="test_dreamy_other_pages[light-/inbox]" time="7.993" /><testcase classname="tests.park.test_park" name="test_dreamy_other_pages[light-/create]" time="8.094" /><testcase classname="tests.park.test_park" name="test_dreamy_other_pages[dark-/swipe]" time="7.093"><failure message="AssertionError: {'moon': [259.1875, 63, 100.796875], 'hit': ['desktop-top-nav', 'HEADER.hidden lg:block rela', 'NAV.px-3 pt-3 pb-3 flex ']}&#10;assert not ['desktop-top-nav', 'HEADER.hidden lg:block rela', 'NAV.px-3 pt-3 pb-3 flex ']">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/pw-browsers/chromium-1255/chrome-linux-arm64/chrome&gt; version=159.0.8154.6&gt;
+theme = 'dark', path = '/swipe'
+
+    @pytest.mark.parametrize("path", ["/swipe", "/world", "/inbox", "/create"])
+    @pytest.mark.parametrize("theme", ["light", "dark"])
+    def test_dreamy_other_pages(browser, theme, path):
+        ctx = browser.new_context(viewport={"width": 1440, "height": 900})
+        ctx.add_init_script(INIT % json.dumps(theme))
+        page = ctx.new_page(); errs = []
+        page.on("pageerror", lambda e: errs.append(str(e)))
+        page.goto(BASE + path, wait_until="domcontentloaded")
+        page.wait_for_selector("[data-testid=pet-scene]", timeout=20000); page.wait_for_timeout(2500)
+        d = page.evaluate(DREAMY_JS); print(path, theme, d)
+        assert d["scene"] == "dreamy" and "gradient" in d["sky"] and d["skyVis"] and d["blobs"] &gt;= 3 and d["grain"] == 1 and d["old"] == 0, d
+        if theme == "dark":
+            assert d["moons"] == 1 and d["allMoons"] == 1 and d["stars"] &gt; 10, d
+            ov = page.evaluate(MOON_OVERLAP_JS); print("moon", ov)
+&gt;           assert not ov["hit"], ov
+E           AssertionError: {'moon': [259.1875, 63, 100.796875], 'hit': ['desktop-top-nav', 'HEADER.hidden lg:block rela', 'NAV.px-3 pt-3 pb-3 flex ']}
+E           assert not ['desktop-top-nav', 'HEADER.hidden lg:block rela', 'NAV.px-3 pt-3 pb-3 flex ']
+
+tests/park/test_park.py:170: AssertionError</failure></testcase><testcase classname="tests.park.test_park" name="test_dreamy_other_pages[dark-/inbox]" time="6.303"><failure message="AssertionError: {'moon': [259.1875, 63, 100.796875], 'hit': ['desktop-top-nav', 'HEADER.hidden lg:block rela']}&#10;assert not ['desktop-top-nav', 'HEADER.hidden lg:block rela']">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/pw-browsers/chromium-1255/chrome-linux-arm64/chrome&gt; version=159.0.8154.6&gt;
+theme = 'dark', path = '/inbox'
+
+    @pytest.mark.parametrize("path", ["/swipe", "/world", "/inbox", "/create"])
+    @pytest.mark.parametrize("theme", ["light", "dark"])
+    def test_dreamy_other_pages(browser, theme, path):
+        ctx = browser.new_context(viewport={"width": 1440, "height": 900})
+        ctx.add_init_script(INIT % json.dumps(theme))
+        page = ctx.new_page(); errs = []
+        page.on("pageerror", lambda e: errs.append(str(e)))
+        page.goto(BASE + path, wait_until="domcontentloaded")
+        page.wait_for_selector("[data-testid=pet-scene]", timeout=20000); page.wait_for_timeout(2500)
+        d = page.evaluate(DREAMY_JS); print(path, theme, d)
+        assert d["scene"] == "dreamy" and "gradient" in d["sky"] and d["skyVis"] and d["blobs"] &gt;= 3 and d["grain"] == 1 and d["old"] == 0, d
+        if theme == "dark":
+            assert d["moons"] == 1 and d["allMoons"] == 1 and d["stars"] &gt; 10, d
+            ov = page.evaluate(MOON_OVERLAP_JS); print("moon", ov)
+&gt;           assert not ov["hit"], ov
+E           AssertionError: {'moon': [259.1875, 63, 100.796875], 'hit': ['desktop-top-nav', 'HEADER.hidden lg:block rela']}
+E           assert not ['desktop-top-nav', 'HEADER.hidden lg:block rela']
+
+tests/park/test_park.py:170: AssertionError</failure></testcase><testcase classname="tests.park.test_park" name="test_dreamy_other_pages[dark-/create]" time="7.310"><failure message="AssertionError: {'moon': [259.1875, 63, 100.796875], 'hit': ['desktop-top-nav', 'HEADER.hidden lg:block rela']}&#10;assert not ['desktop-top-nav', 'HEADER.hidden lg:block rela']">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/pw-browsers/chromium-1255/chrome-linux-arm64/chrome&gt; version=159.0.8154.6&gt;
+theme = 'dark', path = '/create'
+
+    @pytest.mark.parametrize("path", ["/swipe", "/world", "/inbox", "/create"])
+    @pytest.mark.parametrize("theme", ["light", "dark"])
+    def test_dreamy_other_pages(browser, theme, path):
+        ctx = browser.new_context(viewport={"width": 1440, "height": 900})
+        ctx.add_init_script(INIT % json.dumps(theme))
+        page = ctx.new_page(); errs = []
+        page.on("pageerror", lambda e: errs.append(str(e)))
+        page.goto(BASE + path, wait_until="domcontentloaded")
+        page.wait_for_selector("[data-testid=pet-scene]", timeout=20000); page.wait_for_timeout(2500)
+        d = page.evaluate(DREAMY_JS); print(path, theme, d)
+        assert d["scene"] == "dreamy" and "gradient" in d["sky"] and d["skyVis"] and d["blobs"] &gt;= 3 and d["grain"] == 1 and d["old"] == 0, d
+        if theme == "dark":
+            assert d["moons"] == 1 and d["allMoons"] == 1 and d["stars"] &gt; 10, d
+            ov = page.evaluate(MOON_OVERLAP_JS); print("moon", ov)
+&gt;           assert not ov["hit"], ov
+E           AssertionError: {'moon': [259.1875, 63, 100.796875], 'hit': ['desktop-top-nav', 'HEADER.hidden lg:block rela']}
+E           assert not ['desktop-top-nav', 'HEADER.hidden lg:block rela']
+
+tests/park/test_park.py:170: AssertionError</failure></testcase><testcase classname="tests.park.test_park" name="test_dreamy_other_pages[dark-/world]" time="7.402"><failure message="AssertionError: {'moon': [259.1875, 63, 100.796875], 'hit': ['desktop-top-nav', 'HEADER.hidden lg:block rela']}&#10;assert not ['desktop-top-nav', 'HEADER.hidden lg:block rela']">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/pw-browsers/chromium-1255/chrome-linux-arm64/chrome&gt; version=159.0.8154.6&gt;
+theme = 'dark', path = '/world'
+
+    @pytest.mark.parametrize("path", ["/swipe", "/world", "/inbox", "/create"])
+    @pytest.mark.parametrize("theme", ["light", "dark"])
+    def test_dreamy_other_pages(browser, theme, path):
+        ctx = browser.new_context(viewport={"width": 1440, "height": 900})
+        ctx.add_init_script(INIT % json.dumps(theme))
+        page = ctx.new_page(); errs = []
+        page.on("pageerror", lambda e: errs.append(str(e)))
+        page.goto(BASE + path, wait_until="domcontentloaded")
+        page.wait_for_selector("[data-testid=pet-scene]", timeout=20000); page.wait_for_timeout(2500)
+        d = page.evaluate(DREAMY_JS); print(path, theme, d)
+        assert d["scene"] == "dreamy" and "gradient" in d["sky"] and d["skyVis"] and d["blobs"] &gt;= 3 and d["grain"] == 1 and d["old"] == 0, d
+        if theme == "dark":
+            assert d["moons"] == 1 and d["allMoons"] == 1 and d["stars"] &gt; 10, d
+            ov = page.evaluate(MOON_OVERLAP_JS); print("moon", ov)
+&gt;           assert not ov["hit"], ov
+E           AssertionError: {'moon': [259.1875, 63, 100.796875], 'hit': ['desktop-top-nav', 'HEADER.hidden lg:block rela']}
+E           assert not ['desktop-top-nav', 'HEADER.hidden lg:block rela']
+
+tests/park/test_park.py:170: AssertionError</failure></testcase><testcase classname="tests.park.test_park" name="test_assets_and_props[light-390]" time="10.093" /><testcase classname="tests.park.test_park" name="test_assets_and_props[light-1440]" time="9.913" /><testcase classname="tests.park.test_park" name="test_assets_and_props[dark-390]" time="9.994" /><testcase classname="tests.park.test_park" name="test_assets_and_props[dark-1440]" time="9.014" /><testcase classname="tests.park.test_park" name="test_all_wc_files_load" time="3.610" /></testsuite></testsuites>

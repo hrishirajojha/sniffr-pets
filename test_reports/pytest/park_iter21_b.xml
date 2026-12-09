@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="6" skipped="0" tests="27" time="116.588" timestamp="2026-12-09T13:23:09.018252+00:00" hostname="agent-env-14349f7b-7032-48ff-9138-5f3276e701d3"><testcase classname="tests.park.test_park" name="test_hover_dog_freezes" time="8.309" /><testcase classname="tests.park.test_park" name="test_frisbee" time="22.306" /><testcase classname="tests.park.test_park" name="test_cta_nav[park-cta-create-/create]" time="8.692" /><testcase classname="tests.park.test_park" name="test_behaviours" time="13.103" /><testcase classname="tests.park.test_park" name="test_drag_boop" time="8.977" /><testcase classname="tests.park.test_park" name="test_cta_nav[park-cta-near-/swipe]" time="4.915" /><testcase classname="tests.park.test_park" name="test_hover_bubble" time="8.901" /><testcase classname="tests.park.test_park" name="test_grass_mouse_stays" time="18.199"><failure message="AssertionError: dog biscuit never sniffed with cursor resting at click point: {'state': 'goto', 'hover': False, 'x': 1221.0962430857426, 'y': 573.7331615497367, 'spot': {'x': 1368, 'y': 570.4000244140625}}, bubble open=0&#10;assert False">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/pw-browsers/chromium-1255/chrome-linux-arm64/chrome&gt; version=159.0.8154.6&gt;
+
+    def test_grass_mouse_stays(browser):
+        """realistic: mouse stays where the user clicked. dog should still reach the spot and sniff (not freeze in hover/look)"""
+        ctx, page, errs = open_page(browser, 1440)
+        tx, ty = far_grass_point(page)
+        page.mouse.click(tx, ty)
+        page.wait_for_timeout(60)
+        gd = [i for i in ['biscuit', 'pepper'] if page.evaluate(f"window.__park.pets.get('{i}').state") == 'goto'][0]
+        ok = False
+        for _ in range(60):
+            page.wait_for_timeout(200)
+            if page.evaluate("[...document.querySelectorAll('.pp-say[data-on=\"1\"]')].some(e=&gt;e.textContent==='sniff sniff')"):
+                ok = True; break
+        info = page.evaluate(f"(()=&gt;{{const p=window.__park.pets.get('{gd}');return {{state:p.state,hover:!!p.hover,x:p.x,y:p.y,spot:p.spot}}}})()")
+        bubble = page.get_by_test_id(f"park-bubble-{gd}").count()
+&gt;       assert ok, f"dog {gd} never sniffed with cursor resting at click point: {info}, bubble open={bubble}"
+E       AssertionError: dog biscuit never sniffed with cursor resting at click point: {'state': 'goto', 'hover': False, 'x': 1221.0962430857426, 'y': 573.7331615497367, 'spot': {'x': 1368, 'y': 570.4000244140625}}, bubble open=0
+E       assert False
+
+tests/park/test_park.py:377: AssertionError</failure></testcase><testcase classname="tests.park.test_park" name="test_grass_mouse_moved_away" time="17.199"><failure message="playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 12000ms exceeded.">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/pw-browsers/chromium-1255/chrome-linux-arm64/chrome&gt; version=159.0.8154.6&gt;
+
+    def test_grass_mouse_moved_away(browser):
+        """click grass then move the mouse off the scene: dog runs over with paw prints and says sniff sniff"""
+        ctx, page, errs = open_page(browser, 1440)
+        tx, ty = far_grass_point(page)
+        page.mouse.click(tx, ty)
+        page.wait_for_timeout(60)
+        st = page.evaluate("['biscuit','pepper'].map(i=&gt;window.__park.pets.get(i).state)")
+        assert "goto" in st, st
+        page.mouse.move(5, 120)
+        page.wait_for_function("document.querySelectorAll('.park-print').length&gt;0", timeout=6000)
+&gt;       page.wait_for_function("[...document.querySelectorAll('.pp-say[data-on=\"1\"]')].some(e=&gt;e.textContent==='sniff sniff')", timeout=12000)
+
+tests/park/test_park.py:358: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/root/pwenv/lib/python3.11/site-packages/playwright/sync_api/_generated.py:21268: in wait_for_function
+    self._sync(
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/page.py:1609: in wait_for_function
+    return await self._main_frame.wait_for_function(
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/frame.py:1209: in wait_for_function
+    result = await self._channel.waitForFunction(
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/channel_owner.py:398: in _mapped
+    return mapper(await awaitable)
+                  ^^^^^^^^^^^^^^^
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/channel_owner.py:387: in finish
+    raise e from None
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/channel_owner.py:352: in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;playwright._impl.utils.zones.Zone object at 0xfe8086510110&gt;
+func = &lt;function ChannelOwner._wrap_api_call.&lt;locals&gt;.finish.&lt;locals&gt;.&lt;lambda&gt; at 0xfe8086509760&gt;
+
+    async def run_async(self, func: Callable[[], Awaitable[R]]) -&gt; R:
+        # Python: run() of an async function. The coroutine runs when it is awaited,
+        # so the zone must be current while it is awaited, not while it is created.
+        token = _async_local_storage.set(self)
+        try:
+&gt;           return await func()
+                   ^^^^^^^^^^^^
+E           playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 12000ms exceeded.
+
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/utils/zones.py:58: TimeoutError</failure></testcase><testcase classname="tests.park.test_park" name="test_grass_near_dog_mouse_stays" time="6.011" /><testcase classname="tests.park.test_park" name="test_frisbee_keyboard_and_hint_persist" time="7.614" /><testcase classname="tests.park.test_park" name="test_reduced[1440]" time="7.711" /><testcase classname="tests.park.test_park" name="test_pause_offscreen" time="6.601" /><testcase classname="tests.park.test_park" name="test_keyboard" time="5.395" /><testcase classname="tests.park.test_park" name="test_reduced[390]" time="37.398"><failure message="playwright._impl._errors.TimeoutError: Locator.tap: Timeout 30000ms exceeded.&#10;Call log:&#10;  - waiting for get_by_test_id(&quot;park-pet-mango&quot;)&#10;    - locator resolved to &lt;button x-column=&quot;6&quot; type=&quot;button&quot; class=&quot;pp-body&quot; x-dynamic=&quot;false&quot; x-line-number=&quot;37&quot; x-id=&quot;PetPark_37_6&quot; x-component=&quot;button&quot; aria-expanded=&quot;false&quot; x-file-name=&quot;PetPark&quot; data-testid=&quot;park-pet-mango&quot; aria-label=&quot;Mango. press enter to say hi&quot;&gt;…&lt;/button&gt;&#10;  - attempting tap action&#10;[+22 more lines; full report in element text]">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/pw-browsers/chromium-1255/chrome-linux-arm64/chrome&gt; version=159.0.8154.6&gt;
+width = 390
+
+    @pytest.mark.parametrize("width", [390, 1440])
+    def test_reduced(browser, width):
+        m = width == 390
+        ctx, page, errs = open_page(browser, width, mobile=m, reduced=True)
+        assert page.get_by_test_id("park-hero").get_attribute("data-reduced") == "true"
+        assert page.evaluate("window.__park.raf") == 0
+        ids = pet_ids(page)
+        a = {i: sim(page, i) for i in ids}; page.wait_for_timeout(2500); b = {i: sim(page, i) for i in ids}
+        assert all(abs(a[i]["x"] - b[i]["x"]) &lt; 0.5 for i in ids)
+        assert page.get_by_test_id("park-frisbee").is_disabled()
+        assert page.get_by_test_id("park-frisbee-hint").count() == 0
+        if m:
+&gt;           page.get_by_test_id("park-pet-mango").tap()
+
+tests/park/test_park.py:433: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/root/pwenv/lib/python3.11/site-packages/playwright/sync_api/_generated.py:13445: in tap
+    self._sync(
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/locator.py:859: in tap
+    return await self._frame.tap(
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/frame.py:716: in tap
+    return await self._channel.tap(
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/channel_owner.py:387: in finish
+    raise e from None
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/channel_owner.py:352: in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;playwright._impl.utils.zones.Zone object at 0xfe8085361110&gt;
+func = &lt;function ChannelOwner._wrap_api_call.&lt;locals&gt;.finish.&lt;locals&gt;.&lt;lambda&gt; at 0xfe8085944900&gt;
+
+    async def run_async(self, func: Callable[[], Awaitable[R]]) -&gt; R:
+        # Python: run() of an async function. The coroutine runs when it is awaited,
+        # so the zone must be current while it is awaited, not while it is created.
+        token = _async_local_storage.set(self)
+        try:
+&gt;           return await func()
+                   ^^^^^^^^^^^^
+E           playwright._impl._errors.TimeoutError: Locator.tap: Timeout 30000ms exceeded.
+E           Call log:
+E             - waiting for get_by_test_id("park-pet-mango")
+E               - locator resolved to &lt;button x-column="6" type="button" class="pp-body" x-dynamic="false" x-line-number="37" x-id="PetPark_37_6" x-component="button" aria-expanded="false" x-file-name="PetPark" data-testid="park-pet-mango" aria-label="Mango. press enter to say hi"&gt;…&lt;/button&gt;
+E             - attempting tap action
+E               2 × waiting for element to be visible, enabled and stable
+E                 - element is visible, enabled and stable
+E                 - scrolling into view if needed
+E                 - done scrolling
+E                 - &lt;span x-column="34" class="pp-anim" x-dynamic="true" x-line-number="45" x-component="span" x-id="PetPark_45_34" x-file-name="PetPark" x-source-type="computed" x-source-editable="false"&gt;…&lt;/span&gt; from &lt;div data-idx="1" x-column="4" data-role="dog" data-size="128" data-pose="sit" class="park-pet" x-dynamic="true" data-anim="idle" x-component="div" data-state="idle" data-kind="beagle" x-line-number="35" x-id="PetPark_35_4" x-file-name="PetPark" data-park-pet="pepper" x-source-type="computed" x-source-editable="false"&gt;…&lt;/div&gt; subtree intercepts pointer events
+E               - retrying tap action
+E               - waiting 20ms
+E               2 × waiting for element to be visible, enabled and stable
+E                 - element is visible, enabled and stable
+E                 - scrolling into view if needed
+E                 - done scrolling
+E                 - &lt;span x-column="34" class="pp-anim" x-dynamic="true" x-line-number="45" x-component="span" x-id="PetPark_45_34" x-file-name="PetPark" x-source-type="computed" x-source-editable="false"&gt;…&lt;/span&gt; from &lt;div data-idx="1" x-column="4" data-role="dog" data-size="128" data-pose="sit" class="park-pet" x-dynamic="true" data-anim="idle" x-component="div" data-state="idle" data-kind="beagle" x-line-number="35" x-id="PetPark_35_4" x-file-name="PetPark" data-park-pet="pepper" x-source-type="computed" x-source-editable="false"&gt;…&lt;/div&gt; subtree intercepts pointer events
+E               - retrying tap action
+E                 - waiting 100ms
+E               37 × waiting for element to be visible, enabled and stable
+E                  - element is visible, enabled and stable
+E                  - scrolling into view if needed
+E                  - done scrolling
+E                  - &lt;span x-column="34" class="pp-anim" x-dynamic="true" x-line-number="45" x-component="span" x-id="PetPark_45_34" x-file-name="PetPark" x-source-type="computed" x-source-editable="false"&gt;…&lt;/span&gt; from &lt;div data-idx="1" x-column="4" data-role="dog" data-size="128" data-pose="sit" class="park-pet" x-dynamic="true" data-anim="idle" x-component="div" data-state="idle" data-kind="beagle" x-line-number="35" x-id="PetPark_35_4" x-file-name="PetPark" data-park-pet="pepper" x-source-type="computed" x-source-editable="false"&gt;…&lt;/div&gt; subtree intercepts pointer events
+E                - retrying tap action
+E                  - waiting 500ms
+E               - waiting for element to be visible, enabled and stable
+
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/utils/zones.py:58: TimeoutError</failure></testcase><testcase classname="tests.park.test_park" name="test_visitor_pet" time="8.899" /><testcase classname="tests.park.test_park" name="test_mobile_touch[light]" time="13.909" /><testcase classname="tests.park.test_park" name="test_mobile_touch[dark]" time="27.406" /><testcase classname="tests.park.test_park" name="test_bubble_above_ctas_and_freeze[1440]" time="10.315" /><testcase classname="tests.park.test_park" name="test_boop_cat_ctas_clickable[390]" time="8.889" /><testcase classname="tests.park.test_park" name="test_poses_and_run_cycle" time="21.810" /><testcase classname="tests.park.test_park" name="test_frisbee_wakes_cat" time="6.602"><failure message="AssertionError: assert 'peek' == 'sleep'&#10;  &#10;  - sleep&#10;  + peek">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/pw-browsers/chromium-1255/chrome-linux-arm64/chrome&gt; version=159.0.8154.6&gt;
+
+    def test_frisbee_wakes_cat(browser):
+        ctx, page, _ = open_page(browser, 1440)
+        page.get_by_test_id("park-frisbee").focus(); page.keyboard.press("Enter")
+        page.wait_for_timeout(150)
+        assert page.locator("[data-park-pet=mango]").get_attribute("data-pose") == "peek"
+        page.wait_for_timeout(2300)
+&gt;       assert page.locator("[data-park-pet=mango]").get_attribute("data-pose") == "sleep"
+E       AssertionError: assert 'peek' == 'sleep'
+E         
+E         - sleep
+E         + peek
+
+tests/park/test_park.py:746: AssertionError</failure></testcase><testcase classname="tests.park.test_park" name="test_boop_cat_ctas_clickable[1440]" time="17.094" /><testcase classname="tests.park.test_park" name="test_frisbee_pose_jump_or_run" time="29.734" /><testcase classname="tests.park.test_park" name="test_bubble_above_ctas_and_freeze[390]" time="9.792"><failure message="AssertionError: mango&#10;assert None">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/pw-browsers/chromium-1255/chrome-linux-arm64/chrome&gt; version=159.0.8154.6&gt;
+width = 390
+
+    @pytest.mark.parametrize("width", [390, 1440])
+    def test_bubble_above_ctas_and_freeze(browser, width):
+        """tap (390) / Enter (1440) opens bubble, pet freezes, bubble layer sits above the CTA copy layer"""
+        m = width == 390
+        ctx, page, _ = open_page(browser, width, mobile=m)
+        for pid in DOGS + ["mango"]:
+            if m:
+                pt = pet_point(page, pid)
+&gt;               assert pt, pid
+E               AssertionError: mango
+E               assert None
+
+tests/park/test_park.py:652: AssertionError</failure></testcase><testcase classname="tests.park.test_park" name="test_dogs_sniff_nose_to_nose" time="9.822" /><testcase classname="tests.park.test_park" name="test_mobile_grass_and_frisbee" time="34.219"><failure message="AssertionError: assert ('carried' in {'carried', 'fly'} and 'carried' == 'rest'&#10;  &#10;  - rest&#10;  + carried)">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/pw-browsers/chromium-1255/chrome-linux-arm64/chrome&gt; version=159.0.8154.6&gt;
+
+    def test_mobile_grass_and_frisbee(browser):
+        ctx, page, errs = open_page(browser, 390, mobile=True)
+        pt = far_grass_point(page)
+        assert pt
+        page.touchscreen.tap(*pt); page.wait_for_timeout(80)
+        st = page.evaluate("['biscuit','pepper'].map(i=&gt;window.__park.pets.get(i).state)")
+        assert "goto" in st, st
+        page.wait_for_function("document.querySelectorAll('.park-print').length&gt;0", timeout=6000)
+        page.wait_for_function("[...document.querySelectorAll('.pp-say[data-on=\"1\"]')].some(e=&gt;e.textContent==='sniff sniff')", timeout=12000)
+        page.wait_for_timeout(2500)
+        fx, fy = center(page, "park-frisbee")
+        touch(page, [(fx, fy)] + [(fx + 8 * k, fy - 28 * k) for k in range(1, 8)])
+        page.wait_for_timeout(60)
+        assert fr(page)["state"] in ("fly", "ground"), fr(page)
+        seen = set(); end = time.time() + 20
+        while time.time() &lt; end:
+            f = fr(page); seen.add(f["state"])
+            if "carried" in seen and f["state"] == "rest": break
+            page.wait_for_timeout(100)
+        print("mobile frisbee", seen, f)
+&gt;       assert "carried" in seen and f["state"] == "rest"
+E       AssertionError: assert ('carried' in {'carried', 'fly'} and 'carried' == 'rest'
+E         
+E         - rest
+E         + carried)
+
+tests/park/test_park.py:804: AssertionError</failure></testcase></testsuite></testsuites>
