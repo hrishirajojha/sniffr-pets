@@ -134,3 +134,10 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 - Replaced real-pet stickers with local animated cast (CAST in parkSim.js; pose images in /frontend/public/park, AI-generated + bg removed via scripts/park_cutouts.py). Painted day/night backgrounds + image props. Bubbles = cute lines, boop = heart only.
 - iteration_20: 40/46 (5 timing flakes). Fixed: missing beagle jump image, dark-mode moon, tap/Enter now freezes pet + looks.
 - Open: frisbee hint covers pets on mobile; ground pets crowd at 390; open bubble can sit over the CTA briefly.
+
+## 2026-12 Dreamy Meadow homepage (current)
+- components/park/Meadow.jsx + /public/meadow/*.webp (5 parallax layers day/night, dog/cat sprites w/ expression swaps, canvas particles). Old park removed. App-wide bg: peach->cream / deep indigo + stars (Scene.jsx Dreamy). iteration_22: 34/35; fixed moon behind text (bg moon hidden), cat bubble clamp on mobile, scroll cue moved off dog.
+- Open: hills/meadow seam strip; flower glow in dark; find-pets CTA dark in dark mode (brief wants white); bunny sprite style.
+
+## NEXT (requested, not started): /world "RHINESTONE GLOBE" restyle
+- Look only (keep all globe features): no stand; floating sphere with soft shadow/glow. ~40k (desktop)/12k (mobile)/6k (low-end) bead InstancedMesh, Fibonacci sphere, colours from country-ID texture (Natural Earth): ocean turquoise mix #3EC6D8/#6FE0E8/#A8F0F2, countries candy/jewel palette with neighbours different, seams, per-bead brightness/size jitter, specular glints + half-res bloom. Light = sunlit top-left; dark = inner glow, turquoise halo, stars. Hover country beads rise+glow, others dim; selected = coral-gold shimmer wave; pins stay stickers on top; slow auto-rotate; DPR cap 1.5; frame-time low-end fallback; no WebGL/reduced motion -> prerendered still (light/dark) + clickable country list; share snapshots use beaded globe (wait for render). Test 390/1440/1920 both themes.

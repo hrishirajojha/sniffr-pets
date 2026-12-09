@@ -1,0 +1,60 @@
+{
+  "summary": "Frontend-only test of the new 'dreamy meadow' homepage hero and the app-wide background. The obsolete tests/park/test_park.py (and probe20.py) is deleted and replaced by tests/meadow/test_meadow.py: 35 tests, 34 pass. PASS: (1) All 6 layers load in both themes at 390 and 1440 (sky day/night, clouds, hills, meadow, fore), and so do all 15 /meadow/*.webp files. No broken images. The sky crossfades by theme: in dark, night opacity is 1 and day is 0, and the reverse in light. The theme switch uses an 800ms view transition. (2) Wordmark, Dancing Script tagline and both CTAs are visible, inside the viewport and not covered at 5 hit points each, at 390, 1440 and 1920 in both themes. The dog never overlaps the CTA bar or the tagline. axe color-contrast on .m-copy finds 0 violations. 'make my pet's profile' goes to /create and 'find pets near me' goes to /swipe. (3) Dog hover: the image switches to m_dog_wide, the section gets class is-hover, and the tail wags faster (0.22s vs 0.9s). The dog blinks periodically (m_dog_blink). Click or Enter sets data-dog=none and shows m_dog_noflower. meadow-flower flies and ends within 80px of the create CTA centre, and the flight is continuous (max frame jump under 200px). The CTA gets m-cta-pop, which is then removed. Clicks are ignored while the flower is gone, and the dog grins again after about 7s. (4) Cat click or Enter: pounce, then the butterfly gets class flee, then lick with the '…i meant to do that' bubble, then curl again by about 3.6s. (5) Bunny (mBunny) and bird (mBird) animations run, and the bird moves. (6) Particles: mouse trail and the sky-click burst cause no errors. The canvas DPR is at most 2 on desktop and at most 1.5 on mobile. data-paused becomes true when the hero is scrolled off-screen and when document.hidden is true, and resumes after. (7) --mx and --my change sign as the pointer moves, and --sy is above 0 on scroll. (8) Reduced motion at 390 and 1440: data-reduced=true, the canvas is never sized, bunny and bird are display:none, layers have no animations, --mx is not set, and dog/cat clicks still work. (9) The scroll cue brings #landing-near-you-anchor into view. Below-hero sections render. No console errors. (10) /swipe, /world, /inbox and /create use the peach-to-cream gradient in light (no stars) and deep indigo with stars and the moon in dark. tests/contrast/test_contrast.py: 79/82 passed; the 3 country-share failures passed when rerun, same known load flake as iteration 21. FAIL / ISSUES: (A) At 390 the cat's '…i meant to do that' bubble is cut off the left edge (x=-27px). (B) In dark mode the app-wide moon (.dream-moon at left 18%, top 13%) sits behind page text. On /world at 390 and 1440 the cream-white 'explore the world' heading over the cream moon is unreadable, and the 'drag to spin… + enter' subtitle is lost. At 390 it also overlaps the header wordmark on /, 'near you / set location' on /swipe, and the 'most sniffed' heading and subtitle on /top. axe does not catch this because the moon is a separate background element. (C) Design issues; see below.",
+  "backend_issues": { "critical": [], "minor": [] },
+  "frontend_issues": {
+    "ui_bugs": [
+      { "component": "Meadow cat bubble (mobile)", "issue": "At 390px the '…i meant to do that' bubble overflows the left edge of the screen (bounding x=-27.6, width 181). .m-say is centred on the cat with translate -50%, but at mobile size the cat sits at left 2%. Clamp it, or anchor the bubble left/right on mobile.", "selector": "[data-testid=meadow-cat-say]", "priority": "MEDIUM" },
+      { "component": "Scene dream-moon (dark, app-wide)", "issue": "The moon overlaps page text. /world at 390 and 1440: the 'explore the world' H1 and its subtitle are unreadable (cream text on the cream moon). 390: also overlaps the landing header wordmark, /swipe 'near you'/'set location' and the /top 'most sniffed' heading. Move the moon to an empty area (for example right side, below the header), shrink it on mobile, or hide it on /world.", "selector": "[data-testid=scene-moon] .dream-moon", "priority": "HIGH" }
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      { "screen": "Landing hero 1440/1920, both themes", "issues": [
+        "Visible hard torn seam where the meadow layer meets the hills (y≈560–590), with a thin orange/pink strip of sky showing through between the two layers. It reads as a gap, not a horizon.",
+        "The scroll-cue paw (centre-bottom, z-index 8) sits on top of the dog's feet and legs on every size. The dog spans x 811–1128, y 723–1040 at 1920 and the cue is at 938,984. It covers the hero animal, and taps on the dog's feet hit the cue. Move the cue below or to the side of the dog.",
+        "The 'how it works / start swiping' row is on a second line under the nav and right-aligned to the 1280px container, not the page edge. At 1440 and 1920 it floats around x≈1090–1310 under 'sign in' and leaves a 120–150px band of plain app background above the hero.",
+        "The bunny sprite is /park/wc_bunny_hop.webp, from the old park art set, not a /meadow painted sprite; it is small and its style differs slightly."
+      ] },
+      { "screen": "Landing hero dark", "issues": [
+        "Two moons: the app-background full moon in the header band, plus the crescent painted into m_sky_night. At 1920 the crescent is cut off by the hero's top edge (≈1230,120).",
+        "The 'flowers glowing pink' effect is barely visible: the meadow and fore layers just look dimmed brown/olive. The drop-shadow glow at 0.25 alpha is too weak. The orange horizon is also very faint.",
+        "In dark mode the 'find pets near me' button renders as the dark btn-paper style, not white as the brief asks. Contrast passes either way.",
+        ".m-chars brightness(.72) makes the white dog look grey."
+      ] }
+    ]
+  },
+  "test_report_links": [
+    "/app/frontend/tests/meadow/test_meadow.py",
+    "/app/frontend/tests/meadow/probe22.py",
+    "/app/frontend/tests/meadow/probe_moon.py",
+    "/app/frontend/tests/contrast/test_contrast.py",
+    "/app/test_reports/pytest/meadow_iter22.xml",
+    "/app/test_reports/pytest/contrast_iter22.xml"
+  ],
+  "action_items": [
+    "HIGH: move or resize the dark-mode .dream-moon so it does not sit behind text on any page (/world H1 and subtitle at 390 and 1440; at 390 also the landing header wordmark, /swipe 'near you/set location' and the /top heading).",
+    "Clamp the cat '…i meant to do that' bubble inside the viewport on mobile (at 390 it currently starts at x=-27).",
+    "Move the meadow scroll-cue so it doesn't sit on the dog's feet.",
+    "Hide the seam between the hills and meadow layers (overlap them more, or extend the mask) so no sky strip shows.",
+    "Dark: pick a single moon (the background moon or the sky-image crescent) and keep the crescent inside the hero. Make the pink flower glow stronger.",
+    "Optional: keep the 'find pets near me' CTA white in dark mode, as the brief asks. Use a /meadow-style bunny sprite."
+  ],
+  "critical_code_review_comments": [
+    "Meadow.jsx: `mobile` is computed from root.current at render time and never updates on resize or rotation, so the particle count and DPR cap can be stale until the next re-render.",
+    "mFlowerFly keyframes animate from `bottom: 22%` to `top: var(--ty); bottom: auto`. top and bottom are not interpolable from auto, so the flower snaps vertically partway through. A jump of about 244px in ~140ms was measured at 1920. Use transform-only translate with the computed dx/dy for a smooth arc.",
+    "The blink interval is recreated on every dog state change and uses a raw setTimeout that is not cleared on unmount. This is minor, but it can call setDog after unmount.",
+    "useParticles reads document.documentElement.dataset.theme on every spawn, which works. Existing particles keep their kind after a theme switch, so petals linger in dark (cosmetic).",
+    "In reduced motion data-paused is never set because the effect returns early. That is fine, but tests should not expect it."
+  ],
+  "updated_files": [
+    "/app/frontend/tests/meadow/test_meadow.py (new, replaces the old park suite)",
+    "/app/frontend/tests/meadow/probe22.py (new)",
+    "/app/frontend/tests/meadow/probe_moon.py (new)",
+    "/app/frontend/tests/park/test_park.py (deleted, obsolete)",
+    "/app/frontend/tests/park/probe20.py (deleted, obsolete)"
+  ],
+  "success_rate": { "backend": "N/A (frontend only)", "frontend": "97% meadow suite (34/35); contrast 82/82 after rerunning the 3 country-share load flakes; plus 1 HIGH visual moon/text overlap not covered by axe" },
+  "seed_data_creation": "none",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: cd /app/frontend && /root/pwenv/bin/pytest tests/meadow/test_meadow.py -q -p no:cacheprovider -n 3 (35 tests, ~80s). Setup: sessionStorage sniffr_intro_seen=1, sniffr_loc_asked=1; localStorage sniffr_theme. The dog-hover test waits for m_dog_wide because a blink frame can briefly override it. The scroll cue bobs, so it must be clicked with force=True. The theme toggle ([data-testid=theme-toggle]) uses document.startViewTransition (800ms), so .m-night opacity changes after the transition and not immediately. probe_moon.py prints text elements overlapping [data-testid=scene-moon] per page/width in dark; use it to verify the moon fix (expect no hits). Contrast suite: country-share is a known load flake at -n 4, rerun with -n 2. Screens are in tests/meadow/shots."
+}

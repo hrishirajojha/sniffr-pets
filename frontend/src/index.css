@@ -170,7 +170,7 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 @keyframes dreamFloat { 0% { transform: translate(0,0) scale(1); } 50% { transform: translate(6vw,-4vh) scale(1.12); } 100% { transform: translate(-5vw,5vh) scale(.92); } }
 .dream-grain { position: absolute; inset: 0; opacity: .14; mix-blend-mode: soft-light;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
-.dream-moon { right: auto; left: 18%; top: 13%; opacity: .9; }
+.dream-moon { display: none; }
 [data-theme="dark"] .scene-sky { background: linear-gradient(180deg, #1A1640 0%, #17163A 45%, #141530 100%); }
 .scene-wall { position: absolute; inset: -360px; opacity: .07; background-size: 360px 360px; animation: wallDrift 140s linear infinite; }
 [data-theme="dark"] .scene-wall { opacity: .10; }
@@ -452,9 +452,10 @@ body[data-drawer-open] [data-testid="mobile-theme-toggle"] { display: none; }
 @keyframes ctaPop { 0% { transform: scale(.7); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
 .m-flower-fly { position: absolute; left: 50%; bottom: 22%; width: 70px; z-index: 9; pointer-events: none; animation: mFlowerFly .9s cubic-bezier(.4,0,.3,1) forwards; }
 @keyframes mFlowerFly { 0% { transform: translate(-30%, 0) scale(.7) rotate(0); } 40% { transform: translate(-40%, 60px) scale(1.6) rotate(-20deg); } 100% { left: var(--tx); top: var(--ty); bottom: auto; transform: translate(-50%,-50%) scale(.3) rotate(40deg); opacity: 0; } }
-.m-cue { position: absolute; left: 50%; bottom: 14px; translate: -50% 0; z-index: 8; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #fff; background: rgba(60,28,62,.45); border-radius: 999px; border: 0; animation: bob 1.8s ease-in-out infinite; }
+.m-cue { position: absolute; right: 18px; bottom: 14px; z-index: 8; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #fff; background: rgba(60,28,62,.45); border-radius: 999px; border: 0; animation: bob 1.8s ease-in-out infinite; }
 @media (max-width: 767px) {
   .m-dog { width: min(46vw, 30vh); bottom: 9%; } .m-cat { width: 34vw; left: 2%; bottom: 7%; } .m-tagline { font-size: 21px; } .m-bird { right: 6%; }
+  .m-say { left: 4px; translate: 0 0; font-size: 16px; }
   .m-bfly { left: calc(2% + 34vw * .55); bottom: calc(7% + 34vw * .55); } .m-ctas { border-radius: 30px; }
 }
 @media (prefers-reduced-motion: reduce) {
