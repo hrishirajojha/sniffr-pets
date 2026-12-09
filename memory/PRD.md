@@ -95,3 +95,10 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 - /world/rate atomic find_one_and_update $inc; nightly cron ratings-recompute 03:30 UTC (/api/cron/ratings) with self-verifying recompute passes
 - NOT_TEST filter (case-insensitive ^\s*test_) on deck, map, leaderboard, world queries; Alice's Waffle restored, leftover TEST matches removed
 - Open: leaderboard rows don't use UK/USA short names; dark-mode unrated paws low contrast; 'made with emergent' button wraps; chat header name truncation at 390; some test leaves a TEST_ demo match
+
+## Micro-fixes before publish (Dec 2026)
+- Leaderboard rows use SHORT names (UK/USA); dark unrated paws cream 60% outline (.paw-unrated)
+- Country share: download flex-1 + emergent link nowrap; 1:1 card aspect-square min(320px, 100vw-64px)
+- Chat header <640: icon-only back, 36px sticker, name wraps to 2 lines
+- Report share page: card scale fits viewport height on desktop (buttons above footer)
+- iter6 date-card test cleans its demo match/swipes in finally

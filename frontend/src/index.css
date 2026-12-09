@@ -263,3 +263,4 @@ body {
 
 .globe-box:focus-visible { outline-offset: -3px; border-radius: 30px; }
 body[data-drawer-open] [data-testid="mobile-theme-toggle"] { display: none; }
+[data-theme="dark"] .paw-unrated svg { stroke: rgba(255, 248, 240, 0.6); stroke-width: 2.5px; paint-order: stroke; }

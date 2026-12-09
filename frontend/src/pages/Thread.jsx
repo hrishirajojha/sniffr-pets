@@ -34,14 +34,14 @@ const Header = ({ data, onMenu, onBack }) => {
   const nav = useNavigate();
   const rep = data.match.report;
   return (
-    <div className="flex items-center gap-2 px-3 pr-[92px] lg:pr-3 py-2.5 bg-white/80 rounded-b-[28px] shadow-soft">
-      <button data-testid="btn-chat-back" aria-label="back" onClick={onBack} className="min-h-[44px] pl-1.5 pr-2.5 rounded-full inline-flex items-center gap-0.5 text-[13px] font-extrabold hover:bg-[var(--card)]"><ArrowLeft size={18} />back</button>
-      <Sticker pet={data.pet} size={42} bounce={false} rotate={-4} />
+    <div className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 pr-[88px] lg:pr-3 py-2.5 bg-white/80 rounded-b-[28px] shadow-soft">
+      <button data-testid="btn-chat-back" aria-label="back" onClick={onBack} className="min-h-[44px] min-w-[44px] justify-center sm:pl-1.5 sm:pr-2.5 rounded-full inline-flex items-center gap-0.5 text-[13px] font-extrabold hover:bg-[var(--card)]"><ArrowLeft size={18} /><span className="hidden sm:inline">back</span></button>
+      <Sticker pet={data.pet} size={window.innerWidth < 640 ? 36 : 42} bounce={false} rotate={-4} />
       <div className="flex-1 min-w-0">
-        <div data-testid="chat-pet-name" className="font-extrabold text-[16px] leading-tight truncate">{data.pet.name}</div>
+        <div data-testid="chat-pet-name" className="font-extrabold text-[13.5px] sm:text-[16px] leading-[1.15] line-clamp-2 [overflow-wrap:anywhere]">{data.pet.name}</div>
         <div data-testid="chat-owner-line" className="f-mono text-[10px] leading-tight text-[var(--muted)]">{data.match.demo ? "demo pet · replies by AI" : `chatting with ${data.other_owner_name}`}</div>
       </div>
-      <button data-testid="chat-compat-pill" onClick={() => nav(`/match/${data.match.id}`)} aria-label="open compatibility report" className="btn btn-lime !min-h-[44px] !px-3 !py-0 text-[13px] shrink-0">
+      <button data-testid="chat-compat-pill" onClick={() => nav(`/match/${data.match.id}`)} aria-label="open compatibility report" className="btn btn-lime !min-h-[44px] !px-2.5 sm:!px-3 !py-0 text-[13px] shrink-0">
         {rep ? `${rep.overall}%` : "?%"}
       </button>
       <button data-testid="chat-menu-button" aria-label="chat options" onClick={onMenu} className="min-tap rounded-full flex items-center justify-center hover:bg-[var(--card)]"><MoreVertical size={20} /></button>

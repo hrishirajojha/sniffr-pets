@@ -73,6 +73,21 @@ class TestDateCardParks:
     def test_date_card_with_location(self, s):
         import uuid
         dev = "TEST_i6" + uuid.uuid4().hex[:10]
+        try:
+            self._flow(s, dev)
+        finally:
+            # nothing from this demo device survives the test
+            from pymongo import MongoClient
+            from dotenv import dotenv_values
+            env = dotenv_values("/app/backend/.env")
+            mdb = MongoClient(env["MONGO_URL"])[env["DB_NAME"]]
+            ids = [m["id"] for m in mdb.matches.find({"$or": [{"a_owner": dev}, {"b_owner": dev}]}, {"id": 1})]
+            mdb.messages.delete_many({"match_id": {"$in": ids}})
+            mdb.reports.delete_many({"match_id": {"$in": ids}})
+            mdb.matches.delete_many({"id": {"$in": ids}})
+            mdb.swipes.delete_many({"device_id": dev})
+
+    def _flow(self, s, dev):
         deck = s.get(f"{BASE_URL}/api/deck", params={"device_id": dev}, timeout=20).json()
         seeds = [p for p in deck if p.get("is_seed")]
         mid = None

@@ -73,8 +73,9 @@ export const ShareCard = ({ mid, me, pet, rep, onClose }) => {
   const node = useRef(null);
   const link = shareLink("match", mid);
   const text = `${me.name} × ${pet.name}: ${rep.overall}% compatible. "${rep.verdict}" — find your pet's match on sniffr`;
-  const scale = window.innerWidth >= 1024 ? (ratio === "916" ? 0.8 : 1) : ratio === "916" ? 0.64 : 0.7;
   const w = ratio === "916" ? 360 : 400, h = ratio === "916" ? 640 : 400;
+  // desktop: also fit the viewport height so the buttons (incl. "post on x") are visible without scrolling
+  const scale = window.innerWidth >= 1024 ? Math.min(ratio === "916" ? 0.8 : 1, Math.max(0.5, (window.innerHeight - 440) / h)) : ratio === "916" ? 0.64 : 0.7;
 
   const download = async () => {
     setBusy(true);
@@ -92,7 +93,7 @@ export const ShareCard = ({ mid, me, pet, rep, onClose }) => {
   const copy = async () => { ev("share_clicked", "copy"); try { await navigator.clipboard.writeText(link); toast.success("link copied"); } catch { toast(link); } };
 
   return (
-    <section aria-label="share card" data-testid="share-modal-container" className="relative min-h-full flex flex-col pb-4">
+    <section aria-label="share card" data-testid="share-modal-container" className="relative min-h-full flex flex-col pb-8">
       <div className="flex items-center gap-3 px-5 pt-4">
         <BackButton testId="btn-close-share" onClick={onClose} />
         <div className="f-display text-2xl">share card</div>

@@ -18,7 +18,7 @@ const PawRating = ({ value, onRate, disabled }) => (
     {[1, 2, 3, 4, 5].map((n) => (
       <motion.button key={n} role="radio" aria-checked={value === n} aria-label={`${n} paw${n > 1 ? "s" : ""}`} data-testid={`rate-paw-${n}`} disabled={disabled}
         onClick={() => onRate(n)} whileTap={{ scale: 0.7 }} animate={value >= n ? { scale: [1, 1.35, 1], rotate: [0, -12, 0] } : { scale: 1 }} transition={{ type: "spring", stiffness: 500, damping: 12, delay: (n - 1) * 0.05 }}
-        className={`min-tap rounded-full flex items-center justify-center ${value >= n ? "text-[var(--coral-dark)]" : "text-[var(--line)]"}`}><Paw size={34} /></motion.button>
+        className={`min-tap rounded-full flex items-center justify-center ${value >= n ? "text-[var(--coral-dark)]" : "text-[var(--line)] paw-unrated"}`}><Paw size={34} /></motion.button>
     ))}
   </div>
 );
@@ -158,7 +158,7 @@ const ShareCountry = ({ row, snap, onClose }) => {
       <BackButton testId="country-share-back" onClick={onClose} className="mb-3" />
       <div className="flex gap-2 justify-center mb-3">{[["916", "9:16"], ["11", "1:1"]].map(([k, l]) => <button key={k} data-testid={`country-share-ratio-${k}`} onClick={() => setRatio(k)} className={`pill min-h-[40px] ${ratio === k ? "pill-on" : ""}`}>{l}</button>)}</div>
       <div className="flex justify-center">
-        <div ref={node} data-testid="country-share-card" className={`force-light relative overflow-hidden rounded-[26px] bg-[#FFF8F0] p-5 flex flex-col items-center text-center ${ratio === "916" ? "w-[270px] h-[480px]" : "w-[320px] h-[320px]"}`}>
+        <div ref={node} data-testid="country-share-card" className={`force-light relative overflow-hidden rounded-[26px] bg-[#FFF8F0] p-5 flex flex-col items-center text-center shrink-0 ${ratio === "916" ? "w-[270px] h-[480px]" : "w-[min(320px,calc(100vw-64px))] aspect-square"}`}>
           <WordmarkText className="text-[26px]" />
           <FitTitle text={`${short} has the cutest pets on sniffr`} ratio={ratio} />
           {snap === undefined ? <PawTrail className={`shrink-0 ${ratio === "916" ? "w-[180px] h-[180px] mt-3" : "w-[110px] h-[110px] mt-1"}`} />
@@ -167,9 +167,9 @@ const ShareCountry = ({ row, snap, onClose }) => {
           <p className="text-[12px] font-black mt-auto">cutest score {fmt1(row.score)} · made with emergent</p>
         </div>
       </div>
-      <div className="grid grid-cols-2 gap-2 mt-4">
-        <button data-testid="btn-country-share-download" onClick={dl} disabled={snap === undefined} className="btn btn-red text-sm">download</button>
-        <a data-testid="country-share-emergent-link" href={EMERGENT_URL} target="_blank" rel="noopener noreferrer" onClick={() => ev("emergent_clicked")} className="btn btn-paper text-sm">made with emergent ↗</a>
+      <div className="flex gap-2 mt-4">
+        <button data-testid="btn-country-share-download" onClick={dl} disabled={snap === undefined} className="btn btn-red text-sm flex-1 min-w-0">download</button>
+        <a data-testid="country-share-emergent-link" href={EMERGENT_URL} target="_blank" rel="noopener noreferrer" onClick={() => ev("emergent_clicked")} className="btn btn-paper shrink-0 !px-3.5 text-[12px] whitespace-nowrap">made with emergent ↗</a>
       </div>
     </Modal>
   );
@@ -186,7 +186,7 @@ const Leaderboard = ({ data, names, onShare, onPet }) => (
             <li key={c.cc} data-testid={`leader-row-${c.cc}`} className="flex items-center gap-3 rounded-[22px] bg-[var(--card)] shadow-soft px-3 py-2">
               <span className="f-display text-[22px] w-6 text-center">{k + 1}</span>
               <div className="flex -space-x-3 shrink-0">{c.top.map((p, j) => <Sticker key={p.id} pet={p} size={40} rotate={[-6, 3, 8][j]} bounce={false} />)}</div>
-              <div className="min-w-0 flex-1"><div className="text-[14px] font-black truncate">{names[c.cc] || c.cc}</div><div className="text-[11.5px] font-bold text-[var(--muted)]">{fmt1(c.score)} paws · {c.ratings} ratings</div></div>
+              <div className="min-w-0 flex-1"><div className="text-[14px] font-black truncate">{SHORT[names[c.cc]] || names[c.cc] || c.cc}</div><div className="text-[11.5px] font-bold text-[var(--muted)]">{fmt1(c.score)} paws · {c.ratings} ratings</div></div>
               <button data-testid={`leader-share-${c.cc}`} aria-label={`share ${names[c.cc] || c.cc} card`} onClick={() => onShare({ ...c, name: names[c.cc] || c.cc })} className="min-tap rounded-full flex items-center justify-center hover:bg-[var(--desk)]"><Share2 size={17} /></button>
             </li>
           ))}
