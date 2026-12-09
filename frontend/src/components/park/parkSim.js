@@ -1,23 +1,17 @@
 // imperative 2D sim for the homepage pet park: React renders the pets once, this writes transforms each frame
 export const CAST = [
-  { id: "biscuit", name: "Biscuit", kind: "golden", role: "dog", size: 132, line: "has never had a bad day. ever." },
-  { id: "toast", name: "Toast", kind: "corgi", role: "dog", size: 124, line: "tiny legs. huge ambition." },
-  { id: "pepper", name: "Pepper", kind: "beagle", role: "dog", size: 126, line: "my nose has a nose." },
-  { id: "mango", name: "Mango", kind: "cat", role: "bench", size: 116, line: "do not disturb. ever. thank you." },
-  { id: "mochi", name: "Mochi", kind: "kitten", role: "tree", size: 84, line: "i climbed up. i live here now." },
-  { id: "cotton", name: "Cotton", kind: "bunny", role: "rabbit", size: 84, line: "zoomies, but make it hoppy." },
-  { id: "kiwi", name: "Kiwi", kind: "parrot", role: "parrot", size: 82, line: "pretty bird. very pretty bird." },
-  { id: "shelly", name: "Shelly", kind: "tortoise", role: "tortoise", size: 100, line: "slow burner. worth the wait." },
+  { id: "biscuit", name: "Biscuit", kind: "golden", role: "dog", size: 138, line: "has never had a bad day. ever." },
+  { id: "pepper", name: "Pepper", kind: "beagle", role: "dog", size: 128, line: "my nose has a nose." },
+  { id: "mango", name: "Mango", kind: "cat", role: "bench", size: 112, line: "do not disturb. ever. thank you." },
+  { id: "cotton", name: "Cotton", kind: "bunny", role: "rabbit", size: 88, line: "zoomies, but make it hoppy." },
+  { id: "shelly", name: "Shelly", kind: "tortoise", role: "tortoise", size: 96, line: "slow burner. worth the wait." },
 ];
-export const MOBILE_IDS = ["biscuit", "toast", "mango", "kiwi", "shelly"];
+export const MOBILE_IDS = ["biscuit", "pepper", "mango"];
 export const POSES = {
-  golden: ["run", "sniff", "jump", "sit"], corgi: ["run", "sniff", "jump", "sit"], beagle: ["run", "sniff", "jump", "sit"],
-  cat: ["sleep", "peek"], kitten: ["sleep", "sit"], bunny: ["sit", "hop"], parrot: ["stand", "flap"], tortoise: ["walk"],
+  golden: ["sit", "run", "run2", "sniff", "jump"], beagle: ["sit", "run", "run2", "sniff", "jump"],
+  cat: ["sleep", "peek"], bunny: ["sit", "hop"], tortoise: ["walk"],
 };
-export const poseSrc = (kind, pose) => `/park/${({
-  "cat:sleep": "pet_cat_sleep", "cat:peek": "pet_cat_peek", "kitten:sleep": "pet_kitten_sleep", "kitten:sit": "pet_cat_sit",
-  "bunny:sit": "pet_bunny", "bunny:hop": "pet_bunny_hop", "parrot:stand": "pet_parrot_stand", "parrot:flap": "pet_parrot_flap", "tortoise:walk": "pet_tortoise",
-})[`${kind}:${pose}`] || `pet_${kind}_${pose}`}.webp`;
+export const poseSrc = (kind, pose) => `/park/wc_${kind}_${pose}.webp`;
 export const youRole = (s) => ({ dog: "dog", cat: "napper", reptile: "tortoise" }[s] || "rabbit");
 const YOU_SIZE = { dog: 112, napper: 92, rabbit: 84, tortoise: 90 };
 const NAPS = ["bench", "tree", "napper"];
@@ -31,13 +25,11 @@ const seeded = (id, k) => { let h = 7 + k * 131; for (const c of id) h = (h * 31
 export const layout = (W, H, mobile) => {
   const k = mobile ? clamp(W / 650, 0.5, 0.62) : clamp(H / 720, 0.8, 1.3);
   const L = mobile
-    ? { gTop: H * 0.72, gBot: H * 0.95, bench: { x: W * 0.21, base: H * 0.85, h: H * 0.1 }, tree: { x: W * 0.84, base: H * 0.78, h: H * 0.36 },
-      lamp: { x: W * 0.62, base: H * 0.76, h: H * 0.2 }, pond: { x: W * 0.45, y: H * 0.905, rx: W * 0.11, ry: H * 0.018 },
-      hydrant: { x: W * 0.93, base: H * 0.93, h: H * 0.06 }, extraTrees: [{ x: W * 0.06, base: H * 0.775, h: H * 0.09 }], frisbee: { x: W * 0.5, y: H * 0.925 } }
-    : { gTop: H * 0.665, gBot: H * 0.94, bench: { x: W * 0.17, base: H * 0.82, h: H * 0.16 }, tree: { x: W * 0.87, base: H * 0.73, h: H * 0.56 },
-      lamp: { x: W * 0.74, base: H * 0.71, h: H * 0.36 }, pond: { x: W * 0.42, y: H * 0.86, rx: W * 0.075, ry: H * 0.026 },
-      hydrant: { x: W * 0.955, base: H * 0.9, h: H * 0.09 }, extraTrees: [{ x: W * 0.04, base: H * 0.73, h: H * 0.16 }, { x: W * 0.33, base: H * 0.685, h: H * 0.08 }, { x: W * 0.6, base: H * 0.69, h: H * 0.065 }],
-      frisbee: { x: W * 0.56, y: H * 0.9 } };
+    ? { gTop: H * 0.7, gBot: H * 0.95, bench: { x: W * 0.2, base: H * 0.83, h: H * 0.1 }, tree: { x: W * 0.86, base: H * 0.76, h: H * 0.3 },
+      lamp: { x: W * 0.5, base: H * 0.75, h: 0 }, extraTrees: [{ x: W * 0.55, base: H * 0.73, h: H * 0.06 }], frisbee: { x: W * 0.55, y: H * 0.925 } }
+    : { gTop: H * 0.64, gBot: H * 0.94, bench: { x: W * 0.13, base: H * 0.79, h: H * 0.17 }, tree: { x: W * 0.88, base: H * 0.72, h: H * 0.52 },
+      lamp: { x: W * 0.5, base: H * 0.7, h: 0 }, extraTrees: [{ x: W * 0.3, base: H * 0.67, h: H * 0.09 }, { x: W * 0.66, base: H * 0.68, h: H * 0.07 }],
+      frisbee: { x: W * 0.52, y: H * 0.9 } };
   return { ...L, W, H, mobile, k, seat: { x: L.bench.x, y: L.bench.base - L.bench.h * 0.46 },
     branch: { x: L.tree.x - L.tree.h * 0.2, y: L.tree.base - L.tree.h * 0.235 }, perch: { x: L.lamp.x, y: L.lamp.base - L.lamp.h + L.lamp.h * 0.01 } };
 };
@@ -86,9 +78,10 @@ export class ParkSim {
     else if (p.role === "parrot") p.home = L.perch;
     else if (p.role === "napper" && (!keep || !p.home)) p.home = this.randGround(p, 1);
     if (p.home && (["bench", "tree", "parrot"].includes(p.role) || !keep)) { p.x = p.home.x; p.y = p.home.y; p.state = p.role === "parrot" ? "perch" : "nap"; return; }
-    if (p.role === "tortoise") { p.y = L.gBot - 4; p.x = keep ? clamp(p.x, p.size / 2, L.W - p.size / 2) : L.W * (0.15 + 0.5 * seeded(p.id, 2)); p.state = "crawl"; return; }
+    if (p.role === "tortoise") { p.y = L.gBot - 4; p.x = keep ? clamp(p.x, p.size / 2, L.W - p.size / 2) : L.W * 0.32; p.state = "crawl"; return; }
     if (keep) { Object.assign(p, this.groundPt(p.x, p.y)); return; }
-    Object.assign(p, this.randGround(p, 4));
+    const n = Math.max(1, this.root.querySelectorAll("[data-park-pet]").length - 1), i = +p.wrap?.dataset.idx || 0;
+    Object.assign(p, this.groundPt(L.W * (0.25 + 0.55 * (i / n)), L.gTop + (L.gBot - L.gTop) * (0.25 + 0.5 * seeded(p.id, 5))));
   }
 
   setActive(on) {
@@ -394,7 +387,7 @@ export class ParkSim {
   pose(p) {
     const up = p.z > 2, k = p.kind, look = p.hover || p.open;
     if (!k) return null;
-    if (["golden", "corgi", "beagle"].includes(k)) return p.drag || up ? "jump" : look ? "sit" : ["sniff", "boop"].includes(p.state) ? "sniff" : p.moving || p.state === "carry" ? "run" : "sit";
+    if (["golden", "corgi", "beagle"].includes(k)) return p.drag || up ? "jump" : look ? "sit" : ["sniff", "boop"].includes(p.state) ? "sniff" : p.moving || p.state === "carry" ? ((performance.now() / (p.state === "walk" ? 210 : 130)) | 0) % 2 ? "run2" : "run" : "sit";
     if (k === "cat") return p.drag || look || p.peekT > 0 || p.state === "boop" ? "peek" : "sleep";
     if (k === "kitten") return p.drag || look || p.peekT > 0 || p.state === "boop" ? "sit" : "sleep";
     if (k === "bunny") return up || p.drag ? "hop" : "sit";

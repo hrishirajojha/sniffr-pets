@@ -25,14 +25,14 @@ const Bubble = ({ pet, align, you, onEnter, onLeave }) => (
 );
 
 const ParkPet = ({ entry, sim, open, setOpen }) => {
-  const { pet, role, you } = entry;
+  const { pet, role, you, idx } = entry;
   const closeT = useRef(null);
   const show = () => { clearTimeout(closeT.current); const p = sim.current?.pos(pet.id); setOpen({ id: pet.id, align: !p ? "mid" : p.x < p.W * 0.22 ? "left" : p.x > p.W * 0.78 ? "right" : "mid" }); };
   const hide = () => { closeT.current = setTimeout(() => setOpen((o) => (o?.id === pet.id ? null : o)), 450); };
   useEffect(() => () => clearTimeout(closeT.current), []);
   const mouse = (e) => e.pointerType === "mouse";
   return (
-    <div data-park-pet={pet.id} data-role={role} data-kind={you ? "" : pet.kind} data-size={you ? "" : pet.size} className="park-pet" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) hide(); }}>
+    <div data-park-pet={pet.id} data-role={role} data-kind={you ? "" : pet.kind} data-size={you ? "" : pet.size} data-idx={idx} className="park-pet" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) hide(); }}>
       <span className="pp-shadow" />
       <button type="button" data-testid={`park-pet-${pet.id}`} aria-label={`${pet.name}${you ? " (your pet)" : ""}. press enter to say hi`} aria-expanded={open}
         className="pp-body" onContextMenu={(e) => e.preventDefault()}
@@ -94,8 +94,8 @@ export const PetPark = ({ me }) => {
   const setOpen = (v) => setOpenS((o) => { const n = typeof v === "function" ? v(o) : v; sim.current?.setOpen(n?.id); return n; });
 
   const entries = useMemo(() => {
-    const list = CAST.filter((p) => !mobile || MOBILE_IDS.includes(p.id)).map((pet) => ({ pet, role: pet.role }));
-    if (me?.photo_url && !list.some((e) => e.pet.id === me.id)) list.push({ pet: me, role: youRole(me.species), you: true });
+    const list = CAST.filter((p) => !mobile || MOBILE_IDS.includes(p.id)).map((pet, i) => ({ pet, role: pet.role, idx: i }));
+    if (me?.photo_url && !list.some((e) => e.pet.id === me.id)) list.push({ pet: me, role: youRole(me.species), you: true, idx: list.length });
     return list;
   }, [mobile, me]);
 

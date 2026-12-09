@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useTheme } from "../lib/theme";
-import { getActivePet } from "../lib/api";
 
 const I = {
   paw: '<ellipse cx="20" cy="26" rx="8" ry="6.5"/><circle cx="10" cy="16" r="3.2"/><circle cx="16.5" cy="10" r="3.2"/><circle cx="23.5" cy="10" r="3.2"/><circle cx="30" cy="16" r="3.2"/>',
@@ -18,101 +17,22 @@ const I = {
   seed: '<ellipse cx="14" cy="20" rx="3" ry="5" transform="rotate(-25 14 20)"/><ellipse cx="25" cy="15" rx="3" ry="5" transform="rotate(20 25 15)"/><ellipse cx="23" cy="28" rx="3" ry="5" transform="rotate(-10 23 28)"/>',
   leaf: '<path d="M9 31C9 17 18 9 31 9c0 13-8 22-22 22z"/><path d="M9 31L24 16"/>',
 };
-const SETS = {
-  dog: ["paw", "bone", "tennis", "heart", "bone", "paw", "tennis", "heart", "paw"],
-  cat: ["paw", "fish", "yarn", "mouse", "feather", "heart", "fish", "yarn", "paw"],
-  rabbit: ["carrot", "paw", "heart", "leaf", "carrot", "paw", "leaf", "heart", "carrot"],
-  bird: ["feather", "seed", "heart", "leaf", "feather", "paw", "seed", "heart", "leaf"],
-  fish: ["bubble", "fish", "weed", "heart", "bubble", "fish", "bubble", "weed", "heart"],
-  guest: ["paw", "bone", "fish", "yarn", "tennis", "mouse", "feather", "carrot", "heart"],
-};
-const kindOf = (s) => (SETS[s] ? s : s ? "guest" : "guest");
-
-const tile = (kind, color) => {
-  const icons = SETS[kind].map((k, i) => {
-    const x = (i % 3) * 120 + (Math.floor(i / 3) % 2 ? 60 : 18), y = Math.floor(i / 3) * 120 + 22, r = ((i * 47) % 70) - 35;
-    return `<g transform="translate(${x} ${y}) rotate(${r} 20 20)">${I[k]}</g>`;
-  }).join("");
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="360" fill="none" stroke="${color}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${icons}</svg>`;
-  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
-};
-
-const Cloud = ({ top, dur, delay, scale }) => (
-  <svg viewBox="0 0 120 50" className="scene-cloud" style={{ top, width: 130 * scale, animationDuration: `${dur}s`, animationDelay: `${delay}s` }}>
-    <path d="M18 44c-10 0-14-12-5-16 0-10 13-14 19-7 4-12 24-13 29 0 9-7 24-1 22 10 10 0 12 13 2 13z" fill="#fff" opacity=".92" />
-  </svg>
-);
-
-const seeded = (seed) => () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-const R = seeded(20261208);
-const STARS = Array.from({ length: 56 }, () => ({ x: R() * 100, y: R() * 64, s: 2 + R() * 2.2, d: -R() * 4, dur: 2.6 + R() * 2.4 }));
-const FLIES = Array.from({ length: 12 }, () => ({ x: R() * 96, b: 4 + R() * 22, d: -R() * 9, dur: 7 + R() * 6 }));
-const rnd = (i, m) => (Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1) * m;
-const Night = () => (
+const R = (i, m) => (Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1) * m;
+const STARS = Array.from({ length: 40 }, (_, i) => ({ x: R(i + 1, 100), y: R(i + 7, 70), s: 1.6 + R(i + 3, 2.2), d: -R(i + 5, 4) }));
+const BLOBS = [["b1", "8%", "-6%", "46vw"], ["b2", "62%", "4%", "40vw"], ["b3", "28%", "52%", "44vw"], ["b4", "78%", "60%", "36vw"], ["b5", "-8%", "70%", "34vw"]];
+const Dreamy = ({ dark }) => (
   <>
-    <div data-testid="star-field" className="star-field" aria-hidden="true">
-      {STARS.map((st, i) => <i key={i} className="tw-star" style={{ left: `${st.x}%`, top: `${st.y}%`, width: st.s, height: st.s, animationDelay: `${st.d}s`, animationDuration: `${st.dur}s` }} />)}
-    </div>
-    <div data-testid="scene-moon" className="scene-moon" />
-    {FLIES.map((f, i) => (
-      <i key={i} className="firefly" style={{ left: `${f.x}%`, bottom: `${f.b}%`, animationDelay: `${f.d}s`, animationDuration: `${f.dur}s` }} />
-    ))}
+    <div className="scene-sky" />
+    <div className="dream-blobs">{BLOBS.map(([c, l, t, w], i) => <span key={c} className={`dream-blob ${c}`} style={{ left: l, top: t, width: w, animationDelay: `${-i * 7}s` }} />)}</div>
+    {dark && (
+      <div data-testid="star-field" className="star-field">
+        {STARS.map((st, i) => <i key={i} className="tw-star" style={{ left: `${st.x}%`, top: `${st.y}%`, width: st.s, height: st.s, animationDelay: `${st.d}s` }} />)}
+        <div data-testid="scene-moon" className="scene-moon dream-moon" />
+      </div>
+    )}
+    <div className="dream-grain" />
   </>
 );
-const Day = ({ kind }) => (
-  <>
-    <Cloud top="7%" dur={130} delay={-20} scale={1.1} />
-    <Cloud top="15%" dur={170} delay={-90} scale={0.8} />
-    <Cloud top="4%" dur={210} delay={-150} scale={1.4} />
-    {kind === "cat" && <div className="sunbeams" />}
-  </>
-);
-
-const Hydrant = () => (
-  <svg viewBox="0 0 30 46" width="30" height="46"><path d="M8 14a7 7 0 0 1 14 0v28H8z" fill="#FF8A73" /><rect x="5" y="12" width="20" height="4" rx="2" fill="#E86F58" /><rect x="3" y="22" width="24" height="6" rx="3" fill="#E86F58" /><rect x="6" y="40" width="18" height="5" rx="2" fill="#E86F58" /></svg>
-);
-const Ball = ({ c = "#D9EE6B" }) => <svg viewBox="0 0 20 20" width="18" height="18"><circle cx="10" cy="10" r="9" fill={c} /><path d="M3 5c4 3 4 7 0 10M17 5c-4 3-4 7 0 10" stroke="#fff" strokeWidth="1.6" fill="none" /></svg>;
-const Carrot = ({ s = 1 }) => <svg viewBox="0 0 24 34" width={24 * s} height={34 * s}><path d="M7 14h10l-5 18z" fill="#FF9B5E" /><path d="M12 14c-3-5-2-9 0-12M12 14c2-5 6-7 9-6M12 14c-4-3-7-3-9-1" stroke="#7FCB8F" strokeWidth="2.6" fill="none" strokeLinecap="round" /></svg>;
-const Yarn = () => <svg viewBox="0 0 30 30" width="30" height="30"><circle cx="15" cy="15" r="12" fill="#FFB4C2" /><path d="M5 12c7 1 14 7 17 14M6 20c6-1 11 2 13 7M10 5c5 3 11 9 13 16" stroke="#fff" strokeWidth="1.6" fill="none" /></svg>;
-const Pot = () => (
-  <svg viewBox="0 0 50 70" width="50" height="70"><path d="M25 38C14 30 10 16 16 6c4 8 8 18 9 32zM25 38c10-9 16-20 12-32-6 7-10 18-12 32zM25 38c-8-4-17-4-22 2 7 3 15 3 22-2z" fill="#7FCB8F" /><path d="M10 38h30l-4 30H14z" fill="#E59A70" /><rect x="8" y="36" width="34" height="6" rx="3" fill="#D3835A" /></svg>
-);
-
-const Ground = ({ kind, dark }) => {
-  const back = dark ? "#1E1A2A" : "#D3F0DC", front = dark ? "#16131F" : "#BFE6CC";
-  if (kind === "fish") return (
-    <div className="scene-ground" aria-hidden="true">
-      {[6, 14, 31, 58, 77, 90].map((l, i) => <svg key={l} viewBox="0 0 30 120" className="seaweed" style={{ left: `${l}%`, height: 90 + (i % 3) * 30, animationDelay: `${-i}s` }}><path d="M15 120c-10-15 10-25 0-40s10-25 0-40S25 15 15 0" stroke={dark ? "#24332E" : "#9ED9B4"} strokeWidth="7" fill="none" strokeLinecap="round" /></svg>)}
-      {Array.from({ length: 10 }).map((_, i) => <i key={i} className="bubble" style={{ left: `${rnd(i + 23, 96)}%`, animationDelay: `${-rnd(i + 29, 14)}s`, width: 8 + rnd(i + 31, 14), height: 8 + rnd(i + 31, 14) }} />)}
-    </div>
-  );
-  if (kind === "cat") return (
-    <div className="scene-ground" aria-hidden="true">
-      <div className="absolute left-0 right-0 bottom-0 h-[34px]" style={{ background: dark ? "#2A2133" : "#F1D2B2", boxShadow: dark ? "0 -6px 0 #33283E" : "0 -6px 0 #F8E1C8" }} />
-      <div className="absolute bottom-[30px] left-[6%]"><Pot /></div>
-      <div className="absolute bottom-[30px] right-[12%]"><Yarn /></div>
-      <div className="absolute bottom-[34px] right-[26%] opacity-90"><svg viewBox="0 0 40 20" width="40" height="20"><path d="M3 10c6-8 18-8 24 0-6 8-18 8-24 0zM27 10l9-6v12z" fill="#9EC6EE" /></svg></div>
-    </div>
-  );
-  return (
-    <div className="scene-ground" aria-hidden="true">
-      <svg viewBox="0 0 1440 200" preserveAspectRatio="none" className="absolute bottom-0 left-0 w-full h-full">
-        <path d="M0 120C200 60 380 70 560 110s360 40 520-10 280-30 360 0V200H0z" fill={back} />
-        <path d="M0 160c180-40 360-50 540-20s420 40 600 0 230-20 300-10V200H0z" fill={front} />
-      </svg>
-      {!dark && (kind === "dog" || kind === "guest") && <div className="absolute right-[14%] bottom-[38%] sm:bottom-[46%]"><Hydrant /></div>}
-      {!dark && kind === "dog" && [[22, 14], [48, 10], [70, 16]].map(([l, b]) => <div key={l} className="absolute" style={{ left: `${l}%`, bottom: `${b}%` }}><Ball /></div>)}
-      {!dark && kind === "guest" && <><div className="absolute left-[30%] bottom-[12%]"><Ball /></div><div className="absolute left-[62%] bottom-[10%] scale-75"><Yarn /></div></>}
-      {kind === "rabbit" && [8, 20, 34, 52, 66, 80, 92].map((l, i) => <div key={l} className="absolute" style={{ left: `${l}%`, bottom: `${8 + (i % 3) * 6}%`, opacity: dark ? 0.5 : 1 }}><Carrot s={0.8 + (i % 2) * 0.3} /></div>)}
-      {kind === "bird" && (
-        <svg viewBox="0 0 300 80" className="absolute left-0 w-[min(46vw,420px)]" style={{ bottom: "auto", top: "-55vh" }}>
-          <path d="M0 40c80 0 150 10 290 30" stroke={dark ? "#2E2638" : "#C9A27E"} strokeWidth="9" fill="none" strokeLinecap="round" />
-          {[60, 130, 200, 250].map((x, i) => <ellipse key={x} cx={x} cy={i % 2 ? 58 : 28} rx="14" ry="7" fill={dark ? "#23303A" : "#9ED9B4"} transform={`rotate(${i % 2 ? 25 : -25} ${x} ${i % 2 ? 58 : 28})`} />)}
-        </svg>
-      )}
-    </div>
-  );
-};
 
 const ClickPaws = () => {
   const [paws, setPaws] = useState([]);
@@ -160,16 +80,10 @@ const CatPeek = () => {
 };
 
 export const Scene = () => {
-  const theme = useTheme();
-  const dark = theme === "dark";
-  const kind = kindOf(getActivePet()?.species);
-  const wall = useMemo(() => tile(kind, dark ? "#FFF3E8" : "#3B2A25"), [kind, dark]);
+  const dark = useTheme() === "dark";
   return (
-    <div data-testid="pet-scene" data-scene={kind} className="scene" aria-hidden="true">
-      <div className="scene-sky" />
-      {dark ? <Night /> : <Day kind={kind} />}
-      <div data-testid="doodle-wallpaper" className="scene-wall" style={{ backgroundImage: wall }} />
-      <Ground kind={kind} dark={dark} />
+    <div data-testid="pet-scene" data-scene="dreamy" className="scene" aria-hidden="true">
+      <Dreamy dark={dark} />
       <CatPeek />
       <ClickPaws />
     </div>
