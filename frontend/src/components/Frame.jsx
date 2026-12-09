@@ -94,10 +94,24 @@ const Account = () => {
     : <Link to="/sign-in" data-testid="topnav-sign-in" className="pill min-h-[40px] text-[14px]">sign in</Link>;
 };
 
-export const DesktopNav = () => {
+const useSolidAfterHero = (on) => {
+  const [solid, setSolid] = useState(!on);
+  useEffect(() => {
+    if (!on) return undefined;
+    const sc = document.getElementById("frame-scroll");
+    const f = () => setSolid(sc.scrollTop > sc.clientHeight - 90);
+    f(); sc.addEventListener("scroll", f, { passive: true });
+    return () => sc.removeEventListener("scroll", f);
+  }, [on]);
+  return solid;
+};
+
+export const DesktopNav = ({ overlay = false }) => {
   const me = getActivePet();
+  const solid = useSolidAfterHero(overlay);
   return (
-    <header data-testid="desktop-top-nav" className="hidden lg:block relative z-[50] shrink-0">
+    <header data-testid="desktop-top-nav" data-overlay={overlay ? "true" : "false"} data-solid={solid ? "true" : "false"}
+      className={`hidden lg:block z-[60] shrink-0 ${overlay ? "absolute top-0 inset-x-0 nav-overlay" : "relative"}`}>
       <div className="w-full px-6 xl:px-8 py-2.5 flex items-center gap-6">
         <Link to="/" data-testid="topnav-wordmark" aria-label="sniffr home" className="inline-flex"><WordmarkText className="text-[32px]" /></Link>
         <nav aria-label="main" className="flex items-center gap-1">
@@ -105,6 +119,7 @@ export const DesktopNav = () => {
           <TopLink to="/world" label="world" testId="topnav-world" />
           <TopLink to="/inbox" label="matches" testId="topnav-chats" />
           <TopLink to={petTab(me)} label="my pet" testId="topnav-pet" />
+          {overlay && <button type="button" data-testid="topnav-how" onClick={() => document.getElementById("how-it-works")?.scrollIntoView({ behavior: "smooth" })} className="min-h-[40px] px-4 rounded-full inline-flex items-center font-extrabold text-[15px] hover:bg-[var(--surface)]">how it works</button>}
         </nav>
         <div className="ml-auto flex items-center gap-3"><ThemeToggle /><Account /></div>
       </div>
@@ -112,17 +127,17 @@ export const DesktopNav = () => {
   );
 };
 
-export default function Frame({ children, wide = false, toggle = true }) {
+export default function Frame({ children, wide = false, toggle = true, immersive = false }) {
   return (
     <div data-testid="page-shell" className="relative h-[100dvh] w-full overflow-hidden flex flex-col">
       <Scene />
-      <DesktopNav />
+      <DesktopNav overlay={immersive} />
       <div id="frame-scroll" className="relative z-[10] flex-1 min-h-0 overflow-y-auto overflow-x-hidden hide-scroll flex flex-col">
         <div className={wide ? "w-full flex-1 min-h-0" : "w-full max-w-[720px] mx-auto flex-1"}>{children}</div>
       </div>
       {toggle && <div data-testid="mobile-theme-toggle" className="lg:hidden fixed right-3 z-[110]" style={{ top: "max(10px, env(safe-area-inset-top))" }}><ThemeToggle /></div>}
-      <BottomNav />
-      <Footer />
+      <div className={immersive ? "absolute bottom-0 inset-x-0 z-[60]" : "contents"}><BottomNav /></div>
+      {!immersive && <Footer />}
     </div>
   );
 }

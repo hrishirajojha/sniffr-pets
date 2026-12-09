@@ -294,7 +294,7 @@ export default function World() {
         <div className={`flex flex-col ${desk ? "min-h-0 h-full" : ""}`}>
           <div data-testid="world-title" className="px-4 pt-3 pr-[92px] lg:pr-4"><h1 className="f-display f-hero text-[34px] md:text-[44px] leading-none">explore the world</h1><p data-testid="world-subtitle" className="text-[12.5px] font-bold text-[var(--text-muted)] mt-1">drag to spin · tap a country · arrow keys + enter</p></div>
           {/* pins live inside this box, so they always keep >=24px from the subtitle */}
-          <div ref={boxRef} data-testid="world-globe-area" className={`relative overflow-hidden mt-6 ${desk ? "flex-1 min-h-0" : "h-[46vh] min-h-[300px]"}`}>
+          <div ref={boxRef} data-testid="world-globe-area" className={`relative overflow-hidden mt-6 ${desk ? "flex-1 min-h-0" : still ? "" : "h-[46vh] min-h-[300px]"}`}>
             {still ? <StillGlobe stats={stats} features={geoList} onPick={pick} names={names} />
               : box.w > 0 && box.h > 0 && <WorldGlobe stats={stats} onPick={pick} selected={country?.cc} globeRef={globeRef} width={box.w} height={box.h} />}
           </div>

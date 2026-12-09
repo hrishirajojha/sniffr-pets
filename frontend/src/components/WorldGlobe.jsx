@@ -164,7 +164,7 @@ export const WorldGlobe = ({ stats, onPick, selected, globeRef, width, height })
     const probe = setTimeout(() => {
       const t0 = performance.now();
       for (let i = 0; i < 3; i++) { inst.resumeAnimation(); inst.pauseAnimation(); }
-      if ((performance.now() - t0) / 3 > 24) { build(6000, false); box.current?.setAttribute("data-beads", "low"); }
+      if (!soft && (performance.now() - t0) / 3 > 24) { build(6000, false); box.current?.setAttribute("data-beads", "low"); }
     }, 1800);
     const untrack = trackGlobe(inst);
     return () => { clearTimeout(probe); el.removeEventListener("pointerdown", stop); el.removeEventListener("wheel", stop); untrack(); beads.current?.dispose(); beads.current = null; release(inst, material); };
@@ -203,7 +203,7 @@ export const WorldGlobe = ({ stats, onPick, selected, globeRef, width, height })
         rendererConfig={{ antialias: !MOBILE, powerPreference: "high-performance" }}
         polygonsData={geo} polygonsTransitionDuration={MOBILE ? 0 : 250} polygonCapCurvatureResolution={MOBILE ? 12 : 5}
         polygonAltitude={0.016} polygonCapMaterial={hidePolys} polygonSideMaterial={hidePolys} polygonStrokeColor={() => false}
-        polygonLabel={label} onPolygonHover={setHover} onPolygonClick={(f) => onPick(f)}
+        polygonLabel={label} onPolygonHover={setHover} onPolygonClick={(f, ev) => { if (!ev?.target?.closest?.(".globe-pin,.globe-cluster")) onPick(f); }}
         onZoom={(pov) => setAlt(Math.round(pov.altitude * 4) / 4)}
         htmlElementsData={pins} htmlAltitude={0.06} htmlElement={htmlEl} />
     </div>

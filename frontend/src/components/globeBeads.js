@@ -4,7 +4,7 @@ import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 
 // rhinestone globe: one InstancedMesh of faceted beads, coloured from a country-ID texture
-const OCEAN = ["#3EC6D8", "#6FE0E8", "#A8F0F2"];
+const OCEAN = ["#3EC6D8", "#6FE0E8", "#8FE6EA"];
 const JEWELS = ["#FF8FC7", "#C9A7FF", "#FFE45C", "#9BE15D", "#FFA94D", "#FF6B6B", "#7CC8FF", "#7FE8C0", "#E8B4A0", "#FFD166"];
 const IW = 1024, IH = 512;
 const THEME = { light: { inner: 0.0, spark: 0.9, light: 1.3, env: 0.55 }, dark: { inner: 0.16, spark: 1.6, light: 0.7, env: 0.35 } };
@@ -141,4 +141,4 @@ export const softwareGL = (renderer) => {
   try { const gl = renderer.getContext(), ext = gl.getExtension("WEBGL_debug_renderer_info"); return /swiftshader|llvmpipe|software/i.test(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); } catch { return false; }
 };
 export const hidePolys = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, transparent: true, opacity: 0 });
-export const BEAD_OCEAN = { light: ["#1E8E9E", "#13707E"], dark: ["#0E3A4A", "#082331"] };
+export const BEAD_OCEAN = { light: ["#33B9CA", "#2398AA"], dark: ["#1A5866", "#0F3A47"] };

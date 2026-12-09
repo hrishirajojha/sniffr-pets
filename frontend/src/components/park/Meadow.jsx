@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { WordmarkText } from "../Frame";
 import { Paw } from "../Doodles";
+import { EMERGENT_URL, ev } from "../../lib/api";
 
 const M = (n) => `/meadow/${n}.webp`;
 const GLOWS = [[6, 9, 34], [15, 18, 22], [24, 6, 28], [33, 14, 18], [41, 4, 24], [58, 12, 20], [66, 5, 30], [74, 16, 22], [83, 7, 26], [92, 13, 20], [97, 4, 28], [50, 20, 16]];
@@ -72,7 +73,6 @@ export const Meadow = () => {
   const nav = useNavigate();
   const root = useRef(null), canvas = useRef(null), cta = useRef(null);
   const reduced = useReduced();
-  const [H, setH] = useState(null);
   const mobile = (root.current?.clientWidth ?? window.innerWidth) < 768;
   const [dog, setDog] = useState("grin");
   const [hover, setHover] = useState(false);
@@ -85,12 +85,9 @@ export const Meadow = () => {
 
   useEffect(() => {
     const el = root.current, sc = document.getElementById("frame-scroll");
-    const measure = () => { const top = el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop; setH(Math.round(Math.max(560, sc.clientHeight - top))); };
-    measure();
-    const ro = new ResizeObserver(measure); ro.observe(sc);
     const onScroll = () => { if (!reduced) el.style.setProperty("--sy", String(Math.min(1, sc.scrollTop / 600))); };
     sc.addEventListener("scroll", onScroll, { passive: true });
-    return () => { ro.disconnect(); sc.removeEventListener("scroll", onScroll); };
+    return () => sc.removeEventListener("scroll", onScroll);
   }, [reduced]);
 
   useEffect(() => {
@@ -129,7 +126,8 @@ export const Meadow = () => {
 
   return (
     <section ref={root} data-testid="meadow-hero" data-reduced={reduced ? "true" : "false"} data-dog={dog} data-cat={cat} className={`meadow ${hover ? "is-hover" : ""}`}
-      style={{ height: H || "calc(100dvh - 140px)" }} onPointerMove={move} onPointerDown={sky}>
+      onPointerMove={move} onPointerDown={sky}>
+      <div className="m-topscrim" aria-hidden="true" />
       <div className="m-layer m-sky" style={{ "--d": 4 }}><img src={M("m_sky_day")} alt="" className="m-day" /><img src={M("m_sky_night")} alt="" className="m-night" /></div>
       <div className="m-layer m-clouds" style={{ "--d": 8 }}><img src={M("m_clouds")} alt="" /></div>
       <div className="m-layer m-hills" style={{ "--d": 12 }}><img src={M("m_hills")} alt="" /></div>
@@ -169,6 +167,7 @@ export const Meadow = () => {
           <button data-testid="meadow-cta-near" onClick={() => nav("/swipe")} className="btn btn-paper text-[15px] sm:text-[16px]">find pets near me</button>
         </div>
       </div>
+      <a data-testid="meadow-emergent-link" href={EMERGENT_URL} target="_blank" rel="noopener noreferrer" onClick={() => ev("emergent_clicked")} className="m-emergent">made with emergent ↗</a>
       <button type="button" data-testid="meadow-scroll-cue" aria-label="scroll down" className="m-cue" onClick={() => document.getElementById("landing-near-you-anchor")?.scrollIntoView({ behavior: "smooth" })}><Paw size={26} /></button>
     </section>
   );
