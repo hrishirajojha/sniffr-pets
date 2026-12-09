@@ -7,6 +7,8 @@ import requests
 from dotenv import dotenv_values
 from pymongo import MongoClient
 
+from conftest import recompute_pets
+
 API = os.environ["REACT_APP_BACKEND_URL"].rstrip("/") + "/api"
 ENV = dotenv_values("/app/backend/.env")
 db = MongoClient(ENV["MONGO_URL"])[ENV["DB_NAME"]]
@@ -57,7 +59,7 @@ def test_owner_rating_full_weight(owner_pet):
     r = requests.post(f"{API}/world/rate", json={"device_id": owner_pet["owner"], "pet_id": pid, "paws": 4}, timeout=20)
     assert r.status_code == 200 and r.json()["weight"] == 1.0
     db.ratings.delete_one({"device_id": owner_pet["owner"], "pet_id": pid})
-    db.pets.update_one({"id": pid}, {"$inc": {"rating_sum": -4.0, "rating_w": -1.0, "rating_n": -1}})
+    recompute_pets(db, [pid])
 
 
 def test_unknown_pet_404():

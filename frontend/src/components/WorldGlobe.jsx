@@ -63,23 +63,28 @@ const useRenderBudget = (globeRef, box, ready) => {
     const g = globeRef.current;
     if (!g || !ready) return undefined;
     const c = g.controls();
-    let down = false, last = 0;
+    let down = false, last = 0, cost = 0;
     const el = box.current;
     const on = () => { down = true; bump(1200); };
     const off = () => { down = false; bump(1200); };
     const poke = () => bump(400);
+    const wheel = () => bump(800);
     el.addEventListener("pointerdown", on); window.addEventListener("pointerup", off);
-    el.addEventListener("pointermove", poke); el.addEventListener("wheel", () => bump(800), { passive: true });
+    el.addEventListener("pointermove", poke); el.addEventListener("wheel", wheel, { passive: true });
     let raf;
     const loop = (now) => {
       raf = requestAnimationFrame(loop);
       if (document.hidden) { g.pauseAnimation(); return; }
       if (down || now < activity.until) { g.resumeAnimation(); return; }
       g.pauseAnimation();
-      if (now - last >= (c.autoRotate ? 33 : 500)) { last = now; g.resumeAnimation(); g.pauseAnimation(); }
+      // slow GPUs: if one frame costs >50ms, idle-spin at ~5fps so taps never queue behind renders
+      const gap = c.autoRotate ? (cost > 50 ? 200 : 33) : 500;
+      if (now - last >= gap) { last = now; const t0 = performance.now(); g.resumeAnimation(); g.pauseAnimation(); cost = cost * 0.7 + (performance.now() - t0) * 0.3; }
     };
     raf = requestAnimationFrame(loop);
-    return () => { cancelAnimationFrame(raf); el.removeEventListener("pointerdown", on); window.removeEventListener("pointerup", off); el.removeEventListener("pointermove", poke); g.resumeAnimation(); };
+    return () => { cancelAnimationFrame(raf); el.removeEventListener("pointerdown", on); window.removeEventListener("pointerup", off); el.removeEventListener("pointermove", poke); el.removeEventListener("wheel", wheel);
+      if (flight) { cancelAnimationFrame(flight); flight = null; }
+      g.pauseAnimation(); };
   }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
 };
 
@@ -157,7 +162,7 @@ export const WorldGlobe = ({ stats, onPick, selected, globeRef, width, height })
     }
   };
   const lit = (f) => f === hover || f === kbd || (selected && ccOf(f) === selected);
-  const label = (f) => { const s = byCc[ccOf(f)]; return `<div class="globe-tip">${f.properties.NAME} · ${s?.pets || 0} pets${s?.score ? ` · cutest score ${s.score} ${PAW}` : ""}</div>`; };
+  const label = (f) => { const s = byCc[ccOf(f)]; return `<div class="globe-tip">${f.properties.NAME} · ${s?.pets || 0} pets${s?.score ? ` · cutest score ${Number(s.score).toFixed(1)} ${PAW}` : ""}</div>`; };
 
   return (
     <div ref={box} data-testid="world-globe" tabIndex={0} role="application" aria-label={`world globe. arrow keys rotate, enter opens ${kbd ? kbd.properties.NAME : "the country in view"}`} onKeyDown={onKey}

@@ -7,6 +7,8 @@ import requests
 from dotenv import dotenv_values
 from pymongo import MongoClient
 
+from conftest import remove_ratings
+
 API = os.environ["REACT_APP_BACKEND_URL"].rstrip("/") + "/api"
 ENV = dotenv_values("/app/backend/.env")
 db = MongoClient(ENV["MONGO_URL"])[ENV["DB_NAME"]]
@@ -17,12 +19,7 @@ RUN = "TEST" + os.environ["SNIFFR_TEST_RUN"]
 
 
 def cleanup_test_ratings(prefix=f"^{RUN}w"):
-    # undo every rating made by a test device so demo scores never drift between runs
-    for r in db.ratings.find({"device_id": {"$regex": prefix}}):
-        db.pets.update_one({"id": r["pet_id"]}, {"$inc": {"rating_sum": -r["paws"] * r["w"], "rating_w": -r["w"], "rating_n": -1}})
-    db.ratings.delete_many({"device_id": {"$regex": prefix}})
-    db.paws.delete_many({"device_id": {"$regex": prefix}})
-    db.devices.delete_many({"id": {"$regex": prefix}})
+    remove_ratings(db, prefix)
 
 
 @pytest.fixture(autouse=True)
@@ -59,7 +56,7 @@ def test_rate_once_weighted_guest():
     body = r.json()
     assert body["weight"] == 0.4
     assert body["ratings"] == before["rating_n"] + 1
-    assert body["avg"] == round((before["rating_sum"] + 5 * 0.4) / (before["rating_w"] + 0.4), 2)
+    assert body["avg"] == round((before["rating_sum"] + 5 * 0.4) / (before["rating_w"] + 0.4), 1)
     stored = db.ratings.find_one({"device_id": d, "pet_id": pid})
     assert stored["paws"] == 5 and stored["w"] == 0.4
     assert requests.post(f"{API}/world/rate", json={"device_id": d, "pet_id": pid, "paws": 4}, timeout=20).status_code == 409
@@ -104,3 +101,16 @@ def test_leaderboard():
     assert 1 <= len(rows) <= 10 and all(r["ratings"] >= 20 for r in rows)
     assert [r["score"] for r in rows] == sorted([r["score"] for r in rows], reverse=True)
     assert all(1 <= len(r["top"]) <= 3 for r in rows) and b["pet_of_week"]["name"]
+
+
+def test_pet_of_week_deterministic():
+    a = requests.get(f"{API}/world/leaderboard", timeout=20).json()["pet_of_week"]
+    b = requests.get(f"{API}/world/leaderboard", timeout=20).json()["pet_of_week"]
+    assert a["id"] == b["id"] and a["week_ratings"] == b["week_ratings"]
+
+
+def test_averages_one_decimal():
+    pets = requests.get(f"{API}/world/country/IN", params={"device_id": dev()}, timeout=20).json()
+    assert all(p["avg"] is None or round(p["avg"], 1) == p["avg"] for p in pets)
+    for c in requests.get(f"{API}/world/countries", timeout=20).json():
+        assert c["score"] is None or round(c["score"], 1) == c["score"]

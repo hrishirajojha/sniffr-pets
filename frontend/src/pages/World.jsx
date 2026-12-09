@@ -29,6 +29,8 @@ const CountryPanel = ({ country, focusId, onClose, onDone }) => {
   const [done, setDone] = useState(null);
   const [busy, setBusy] = useState(false);
   const [skipped, setSkipped] = useState(false);
+  const next = useRef(null);
+  useEffect(() => () => clearTimeout(next.current), []);
   useEffect(() => {
     let alive = true;
     setPets(null); setI(0); setDone(null); setSkipped(false);
@@ -47,7 +49,8 @@ const CountryPanel = ({ country, focusId, onClose, onDone }) => {
       const { data } = await http.post("/world/rate", { device_id: deviceId(), pet_id: pet.id, paws: n });
       setDone({ ...data, mine: n });
       lock({ my_rating: n, avg: data.avg, ratings: data.ratings });
-      setTimeout(() => { setDone(null); setI((x) => x + 1); }, 1700);
+      clearTimeout(next.current);
+      next.current = setTimeout(() => { setDone(null); setI((x) => x + 1); }, 1700);
     } catch (e) {
       if (e?.response?.status === 409) {
         const r = await http.get(`/world/country/${country.cc}`, { params: { device_id: deviceId() } }).catch(() => null);
@@ -97,7 +100,7 @@ const CountryPanel = ({ country, focusId, onClose, onDone }) => {
             <div className="mt-4">
               {mine ? <LockedPaws value={mine} /> : <PawRating value={0} onRate={rate} disabled={busy} />}
               <p data-testid="country-pet-score" className="text-center text-[13px] font-black mt-2 min-h-[20px]">
-                {mine ? `you gave ${mine} paw${mine > 1 ? "s" : ""}${(done?.avg ?? pet.avg) ? ` · avg ${done?.avg ?? pet.avg} from ${done?.ratings ?? pet.ratings} ratings` : ""}` : pet.avg ? `${pet.ratings} ratings so far` : "be the first to rate"}
+                {mine ? `you gave ${mine} paw${mine > 1 ? "s" : ""}${(done?.avg ?? pet.avg) ? ` · avg ${fmt1(done?.avg ?? pet.avg)} from ${done?.ratings ?? pet.ratings} ratings` : ""}` : pet.avg ? `${pet.ratings} ratings so far` : "be the first to rate"}
               </p>
             </div>
             <div className="flex gap-2 mt-3">
@@ -117,9 +120,18 @@ const LockedPaws = ({ value }) => (
   </div>
 );
 
-const ShareCountry = ({ row, features, onClose }) => {
+const fmt1 = (x) => Number(x).toFixed(1);
+
+// "framing the globe…" paw trail shown while the snapshot renders in the background
+const PawTrail = ({ className }) => (
+  <div data-testid="country-share-globe-loading" role="status" className={`flex flex-col items-center justify-center gap-2 ${className}`}>
+    <div className="flex gap-1.5">{[0, 1, 2, 3].map((k) => <Paw key={k} size={16} className="pawhop text-[var(--coral-ink)]" style={{ animationDelay: `${k * 0.18}s` }} />)}</div>
+    <span className="text-[12px] font-black text-[#7A6A63]">framing the globe…</span>
+  </div>
+);
+
+const ShareCountry = ({ row, snap, onClose }) => {
   const [ratio, setRatio] = useState("916");
-  const [snap, setSnap] = useState(undefined);
   const node = useRef(null);
   const name = row.name;
   const dl = async () => {
@@ -134,17 +146,16 @@ const ShareCountry = ({ row, features, onClose }) => {
         <div ref={node} data-testid="country-share-card" className={`force-light relative overflow-hidden rounded-[26px] bg-[#FFF8F0] p-5 flex flex-col items-center text-center ${ratio === "916" ? "w-[270px] h-[480px]" : "w-[320px] h-[320px]"}`}>
           <WordmarkText className="text-[26px]" />
           <p className="f-display text-[24px] leading-tight mt-2">{name} has the cutest pets on sniffr</p>
-          {snap === undefined ? <div data-testid="country-share-globe-loading" className={`flex items-center justify-center ${ratio === "916" ? "w-[180px] h-[180px] mt-3" : "w-[110px] h-[110px] mt-1"}`}><PawSpinner label="spinning the globe" /></div>
+          {snap === undefined ? <PawTrail className={ratio === "916" ? "w-[180px] h-[180px] mt-3" : "w-[110px] h-[110px] mt-1"} />
             : snap && <img data-testid="country-share-globe" src={snap} alt={`globe centred on ${name}`} className={`rounded-full ${ratio === "916" ? "w-[180px] h-[180px] mt-3" : "w-[110px] h-[110px] mt-1"} object-cover`} />}
           <div className="flex -space-x-4 mt-2">{(row.top || []).map((p, k) => <Sticker key={p.id} pet={p} size={ratio === "916" ? 86 : 70} rotate={[-8, 4, 10][k]} bounce={false} />)}</div>
-          <p className="text-[12px] font-black mt-auto">cutest score {row.score} · made with emergent</p>
+          <p className="text-[12px] font-black mt-auto">cutest score {fmt1(row.score)} · made with emergent</p>
         </div>
       </div>
       <div className="grid grid-cols-2 gap-2 mt-4">
         <button data-testid="btn-country-share-download" onClick={dl} disabled={snap === undefined} className="btn btn-red text-sm">download</button>
         <a data-testid="country-share-emergent-link" href={EMERGENT_URL} target="_blank" rel="noopener noreferrer" onClick={() => ev("emergent_clicked")} className="btn btn-paper text-sm">made with emergent ↗</a>
       </div>
-      {snap === undefined && features.length > 0 && <SnapGlobe features={features} cc={row.cc} onSnap={setSnap} />}
     </Modal>
   );
 };
@@ -160,7 +171,7 @@ const Leaderboard = ({ data, names, onShare, onPet }) => (
             <li key={c.cc} data-testid={`leader-row-${c.cc}`} className="flex items-center gap-3 rounded-[22px] bg-[var(--card)] shadow-soft px-3 py-2">
               <span className="f-display text-[22px] w-6 text-center">{k + 1}</span>
               <div className="flex -space-x-3 shrink-0">{c.top.map((p, j) => <Sticker key={p.id} pet={p} size={40} rotate={[-6, 3, 8][j]} bounce={false} />)}</div>
-              <div className="min-w-0 flex-1"><div className="text-[14px] font-black truncate">{names[c.cc] || c.cc}</div><div className="text-[11.5px] font-bold text-[var(--muted)]">{c.score} paws · {c.ratings} ratings</div></div>
+              <div className="min-w-0 flex-1"><div className="text-[14px] font-black truncate">{names[c.cc] || c.cc}</div><div className="text-[11.5px] font-bold text-[var(--muted)]">{fmt1(c.score)} paws · {c.ratings} ratings</div></div>
               <button data-testid={`leader-share-${c.cc}`} aria-label={`share ${names[c.cc] || c.cc} card`} onClick={() => onShare({ ...c, name: names[c.cc] || c.cc })} className="min-tap rounded-full flex items-center justify-center hover:bg-[var(--desk)]"><Share2 size={17} /></button>
             </li>
           ))}
@@ -168,7 +179,7 @@ const Leaderboard = ({ data, names, onShare, onPet }) => (
         {data.pet_of_week && (
           <button data-testid="pet-of-week" onClick={() => onPet(data.pet_of_week.country, data.pet_of_week.id)} className="mt-5 w-full text-left rounded-[24px] bg-[var(--butter)] p-4 flex items-center gap-3">
             <Sticker pet={data.pet_of_week} size={70} rotate={-5} bounce={false} />
-            <div><div className="text-[11px] font-black">most-rated pet in the world this week</div><div className="f-display text-[22px]">{data.pet_of_week.name}</div><div className="text-[12px] font-bold">{names[data.pet_of_week.country] || data.pet_of_week.country} · {data.pet_of_week.avg} paws</div></div>
+            <div><div className="text-[11px] font-black">most-rated pet in the world this week</div><div className="f-display text-[22px]">{data.pet_of_week.name}</div><div className="text-[12px] font-bold">{names[data.pet_of_week.country] || data.pet_of_week.country} · {data.pet_of_week.avg != null ? fmt1(data.pet_of_week.avg) : "–"} paws</div></div>
           </button>
         )}
       </>
@@ -199,6 +210,10 @@ export default function World() {
   const [board, setBoard] = useState(null);
   const [feats, setFeats] = useState({});
   const [shown, setShown] = useState(null);
+  const [snaps, setSnaps] = useState({});
+  const [pre, setPre] = useState(null);
+  const later = useRef(null);
+  useEffect(() => () => clearTimeout(later.current), []);
   const [boxRef, box] = useBox();
   const names = Object.fromEntries(Object.entries(feats).map(([k, f]) => [k, f.properties.NAME]));
   useEffect(() => {
@@ -222,11 +237,19 @@ export default function World() {
     return () => clearTimeout(t);
   }, [cc, focusId, feats]); // eslint-disable-line react-hooks/exhaustive-deps
   const country = shown && shown.cc === cc ? shown : null;
+  // pre-render the share snapshot shortly after a country panel opens, so share is usually instant
+  useEffect(() => {
+    if (!country) return undefined;
+    const t = setTimeout(() => setPre(country.cc), 1500);
+    return () => clearTimeout(t);
+  }, [country?.cc]); // eslint-disable-line react-hooks/exhaustive-deps
+  const snapCc = shareCc && snaps[shareCc] === undefined ? shareCc : pre && snaps[pre] === undefined ? pre : null;
+  const geoList = Object.values(feats).filter((f) => f.properties.ISO_A3 !== "ATA");
   const pick = (f) => open({ country: ccOf(f) });
   const onDone = (where) => {
     close();
     if (where === "globe") { if (globeRef.current) globeRef.current.controls().autoRotate = true; }
-    else setTimeout(() => boardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 350);
+    else { clearTimeout(later.current); later.current = setTimeout(() => boardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 350); }
   };
   useEffect(() => {
     if (!desk || !country) return undefined;
@@ -259,7 +282,8 @@ export default function World() {
           </>
         )}
       </div>
-      {share && <ShareCountry row={{ ...share, name: names[share.cc] || share.cc }} features={Object.values(feats).filter((f) => f.properties.ISO_A3 !== "ATA")} onClose={close} />}
+      {share && <ShareCountry row={{ ...share, name: names[share.cc] || share.cc }} snap={snaps[share.cc]} onClose={close} />}
+      {snapCc && geoList.length > 0 && <SnapGlobe key={snapCc} features={geoList} cc={snapCc} onSnap={(u) => setSnaps((s) => ({ ...s, [snapCc]: u }))} />}
     </Frame>
   );
 }

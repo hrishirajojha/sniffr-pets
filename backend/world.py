@@ -45,12 +45,25 @@ async def seed_world():
                    "sniffs": 0, "super_treats": 0, "matches": 0, "seed_weekly": 0, "rating_sum": round(avg * n, 2), "rating_w": n, "rating_n": n,
                    "created_at": now().isoformat()}
             look = {k: doc.pop(k) for k in ("species", "breed", "traits", "bio", "photo_url")}
+            look["seed_base"] = {"sum": doc["rating_sum"], "w": n, "n": n}
             await db.pets.update_one({"id": doc["id"]}, {"$set": look, "$setOnInsert": doc}, upsert=True)
+    await recompute_ratings(await db.pets.distinct("id", country_q()))
     logger.info("world demo pets seeded")
 
 
+async def recompute_ratings(pet_ids):
+    # totals = demo baseline + every stored rating; never incremental, so removed ratings leave no drift
+    ids = list(pet_ids)
+    sums = {a["_id"]: a for a in await db.ratings.aggregate([{"$match": {"pet_id": {"$in": ids}}},
+            {"$group": {"_id": "$pet_id", "s": {"$sum": {"$multiply": ["$paws", "$w"]}}, "w": {"$sum": "$w"}, "n": {"$sum": 1}}}]).to_list(None)}
+    for p in await db.pets.find({"id": {"$in": ids}}, {"_id": 0, "id": 1, "seed_base": 1}).to_list(None):
+        b, a = p.get("seed_base") or {}, sums.get(p["id"], {})
+        await db.pets.update_one({"id": p["id"]}, {"$set": {"rating_sum": round(b.get("sum", 0) + a.get("s", 0), 4),
+                                                            "rating_w": round(b.get("w", 0) + a.get("w", 0), 4), "rating_n": b.get("n", 0) + a.get("n", 0)}})
+
+
 def avg(p):
-    return round(p["rating_sum"] / p["rating_w"], 2) if p.get("rating_w") else None
+    return round(p["rating_sum"] / p["rating_w"], 1) if p.get("rating_w") else None
 
 
 def pet_out(p):
@@ -168,12 +181,11 @@ async def leaderboard():
         top.sort(key=lambda p: -(p["rating_sum"] / p["rating_w"]))
         c["top"] = [{"id": p["id"], "name": p["name"], "photo_url": p["photo_url"], "cutout": p.get("cutout", False)} for p in top[:3]]
     since = (now() - timedelta(days=7)).isoformat()
-    agg = await db.ratings.aggregate([{"$match": {"at": {"$gte": since}}}, {"$group": {"_id": "$pet_id", "n": {"$sum": 1}}}, {"$sort": {"n": -1}}, {"$limit": 1}]).to_list(1)
-    star = None
-    if agg:
-        p = await db.pets.find_one({"id": agg[0]["_id"]}, PUB)
-        star = {**pet_out(p), "week_ratings": agg[0]["n"]} if p else None
-    else:
-        p = (await db.pets.find(country_q(), PUB).sort("rating_n", -1).to_list(1) or [None])[0]
-        star = {**pet_out(p), "week_ratings": 0} if p else None
+    # deterministic: most ratings this week, then most ratings overall, then most recent rating, then pet id
+    week = {a["_id"]: a for a in await db.ratings.aggregate([{"$match": {"at": {"$gte": since}}},
+            {"$group": {"_id": "$pet_id", "n": {"$sum": 1}, "last": {"$max": "$at"}}}]).to_list(None)}
+    pets = await db.pets.find(country_q(), PUB).to_list(None)
+    pets.sort(key=lambda p: p["id"])
+    pets.sort(key=lambda p: (week.get(p["id"], {}).get("n", 0), p.get("rating_n", 0), week.get(p["id"], {}).get("last", "")), reverse=True)
+    star = {**pet_out(pets[0]), "week_ratings": week.get(pets[0]["id"], {}).get("n", 0)} if pets else None
     return {"countries": rows[:10], "pet_of_week": star}

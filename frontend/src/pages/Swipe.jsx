@@ -148,7 +148,7 @@ const AreaName = ({ area }) => {
   return (
     <span ref={box} data-testid="near-you-area" className="min-w-0 flex items-center gap-1 text-[14px] font-black">
       <span className="shrink-0">near you</span>
-      {name && <button type="button" data-testid="near-you-area-name" title={name} aria-label={`area: ${name}`} aria-expanded={full} onClick={(e) => setFull((x) => !x && e.currentTarget.scrollWidth > e.currentTarget.clientWidth)}
+      {name && <button type="button" data-testid="near-you-area-name" title={name} aria-label={`area: ${name}`} aria-expanded={full} onClick={(e) => { const el = e.currentTarget; const cut = el.scrollWidth > el.clientWidth; setFull((x) => !x && cut); }}
         className="min-w-0 max-w-[150px] sm:max-w-[220px] px-2.5 py-0.5 rounded-full bg-[var(--card)] shadow-soft text-left leading-tight truncate">{name}</button>}
       {name && full && <span data-testid="near-you-area-full" role="status" className="absolute left-4 right-4 top-full mt-1 z-[20] px-3 py-2 rounded-[18px] bg-[var(--card)] shadow-soft text-[13px] font-extrabold leading-snug line-clamp-2">{name}</span>}
     </span>

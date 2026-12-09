@@ -53,6 +53,8 @@ export const Intro = ({ onDone }) => {
   const [leaving, setLeaving] = useState(false);
   const [sound, setSound] = useState(localStorage.getItem("sniffr_sound") !== "0");
   const soundRef = useRef(sound);
+  const exitT = useRef(null);
+  useEffect(() => () => clearTimeout(exitT.current), []);
   soundRef.current = sound;
   const dog = useMemo(() => trail("dog"), []);
   const cat = useMemo(() => trail("cat"), []);
@@ -77,7 +79,7 @@ export const Intro = ({ onDone }) => {
     audio();
     setLeaving(true);
     sessionStorage.setItem("sniffr_intro_seen", "1");
-    setTimeout(onDone, reduce ? 50 : 520);
+    exitT.current = setTimeout(onDone, reduce ? 50 : 520);
   };
   const toggle = () => { const n = !sound; setSound(n); localStorage.setItem("sniffr_sound", n ? "1" : "0"); if (n) { audio(); pat(); } };
   const d = (s) => (reduce ? 0 : s);

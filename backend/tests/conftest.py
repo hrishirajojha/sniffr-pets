@@ -55,6 +55,26 @@ def seeded_caches():
     yield  # kept after the run: parallel workers share these docs; they only cover an empty ocean cell + real-looking geo answers
 
 
+def recompute_pets(db, ids):
+    # same rule as world.recompute_ratings: demo baseline + remaining ratings, no incremental math
+    ids = list(set(ids))
+    sums = {a["_id"]: a for a in db.ratings.aggregate([{"$match": {"pet_id": {"$in": ids}}},
+            {"$group": {"_id": "$pet_id", "s": {"$sum": {"$multiply": ["$paws", "$w"]}}, "w": {"$sum": "$w"}, "n": {"$sum": 1}}}])}
+    for p in db.pets.find({"id": {"$in": ids}}, {"_id": 0, "id": 1, "seed_base": 1}):
+        b, a = p.get("seed_base") or {}, sums.get(p["id"], {})
+        db.pets.update_one({"id": p["id"]}, {"$set": {"rating_sum": round(b.get("sum", 0) + a.get("s", 0), 4),
+                                                      "rating_w": round(b.get("w", 0) + a.get("w", 0), 4), "rating_n": b.get("n", 0) + a.get("n", 0)}})
+
+
+def remove_ratings(db, prefix):
+    q = {"device_id": {"$regex": prefix}}
+    ids = db.ratings.distinct("pet_id", q)
+    db.ratings.delete_many(q)
+    db.paws.delete_many(q)
+    db.devices.delete_many({"id": {"$regex": prefix}})
+    recompute_pets(db, ids)
+
+
 def pytest_configure(config):
     # one id per run, inherited by xdist workers through the environment
     if not hasattr(config, "workerinput"):
@@ -65,10 +85,4 @@ def pytest_sessionfinish(session, exitstatus):
     # controller only: revert ratings/paws made by THIS run's devices; parallel runs keep their data
     if hasattr(session.config, "workerinput"):
         return
-    run = "^TEST" + os.environ["SNIFFR_TEST_RUN"]
-    db = MongoClient(ENV["MONGO_URL"])[ENV["DB_NAME"]]
-    for r in db.ratings.find({"device_id": {"$regex": run}}):
-        db.pets.update_one({"id": r["pet_id"]}, {"$inc": {"rating_sum": -r["paws"] * r.get("w", 1), "rating_w": -r.get("w", 1), "rating_n": -1}})
-    db.ratings.delete_many({"device_id": {"$regex": run}})
-    db.paws.delete_many({"device_id": {"$regex": run}})
-    db.devices.delete_many({"id": {"$regex": run}})
+    remove_ratings(MongoClient(ENV["MONGO_URL"])[ENV["DB_NAME"]], "^TEST" + os.environ["SNIFFR_TEST_RUN"])
