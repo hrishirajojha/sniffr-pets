@@ -63,3 +63,5 @@ export const deckGeoParams = () => {
 };
 
 geoParamsRef.fn = deckGeoParams;
+
+if (typeof window !== "undefined") window.__sniffrSetTheme = setTheme;

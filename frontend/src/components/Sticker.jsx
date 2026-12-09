@@ -14,7 +14,7 @@ export const Sticker = ({ pet, size = 200, rotate = 0, bounce = true, className 
   if (!src) {
     return (
       <div data-testid={testId} className={cls} style={wrap}>
-        <div className="w-full h-full bg-[var(--peach)] border-[6px] border-white flex flex-col items-center justify-center text-[var(--ink)]"
+        <div className="w-full h-full bg-[var(--peach)] border-[6px] border-white flex flex-col items-center justify-center text-[var(--text)]"
           style={{ borderRadius: BLOB, boxShadow: "0 10px 20px rgba(59,42,37,.14)" }}>
           <Paw size={size * 0.32} className="wiggle" />
           {size >= 90 && <span className="f-marker mt-1" style={{ fontSize: size * 0.085 }}>mystery guest</span>}

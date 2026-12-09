@@ -37,7 +37,7 @@ export default function Landing() {
             {!intro ? <motion.div className="lg:invisible" layoutId="sniffr-wordmark" transition={{ type: "spring", stiffness: 320, damping: 26 }}><WordmarkText className="text-[38px] lg:text-[46px]" /></motion.div> : <span className="h-[42px]" />}
             <div className="flex items-center gap-1.5">
               <span className="lg:hidden"><ThemeToggle /></span>
-              <button data-testid="landing-how-link" onClick={how} className="min-h-[44px] px-2 text-[13px] font-extrabold text-[var(--muted)]">how it works</button>
+              <button data-testid="landing-how-link" onClick={how} className="min-h-[44px] px-2 text-[13px] font-extrabold text-[var(--text-muted)]">how it works</button>
               <button data-testid="landing-start-swiping" onClick={() => nav("/swipe")} className="pill min-h-[44px] text-[13px] bg-[var(--peach)]">start swiping</button>
             </div>
           </header>
@@ -52,18 +52,18 @@ export default function Landing() {
                 ))}
                 <motion.div className="absolute left-[38%] top-[56px] z-10" initial={{ scale: 0 }} animate={{ scale: [0, 1.2, 1] }} transition={{ delay: 0.6, duration: 0.5 }}>
                   <div className="relative flex items-center justify-center" data-testid="landing-match-bubble">
-                    <Heart size={82} filled className="text-[var(--tomato)] drop-shadow-[0_6px_10px_rgba(59,42,37,.18)]" />
-                    <span className="absolute f-display text-[17px] text-[var(--ink)] -mt-1">87%</span>
+                    <Heart size={82} filled className="text-[var(--accent)] drop-shadow-[0_6px_10px_rgba(59,42,37,.18)]" />
+                    <span className="absolute f-display text-[17px] text-[var(--text)] -mt-1">87%</span>
                   </div>
                 </motion.div>
                 <Star size={22} filled className="absolute left-[8%] bottom-2 text-[#F4C64E] bob" />
-                <Paw size={20} className="absolute right-[40%] bottom-0 text-[var(--tomato)] opacity-70 -rotate-12" />
+                <Paw size={20} className="absolute right-[40%] bottom-0 text-[var(--accent)] opacity-70 -rotate-12" />
               </motion.div>
               <div className="lg:order-1">
               <motion.h1 {...pop(1)} data-testid="landing-hero-tagline" className="f-display f-hero text-[44px] md:text-[64px] lg:text-[86px] mt-2">
                 swipe right on <span className="hl">good boys</span>
               </motion.h1>
-              <motion.p {...pop(2)} className="f-marker text-[24px] lg:text-[34px] text-[var(--muted)] mt-1 lg:mt-3 leading-tight">(and girls, and that one weird lizard)</motion.p>
+              <motion.p {...pop(2)} className="f-marker text-[24px] lg:text-[34px] text-[var(--text-muted)] mt-1 lg:mt-3 leading-tight">(and girls, and that one weird lizard)</motion.p>
               <motion.div {...pop(3)} className="mt-6 lg:mt-10 flex flex-col md:flex-row gap-3.5 md:max-w-[560px]">
                 <button data-testid="landing-cta-create-profile" onClick={() => nav(me ? `/pet/${me.id}` : "/create")} className="btn btn-red w-full text-lg">
                   {me ? `${me.name}'s profile` : "make my pet's profile"}
@@ -80,7 +80,7 @@ export default function Landing() {
                       transition={{ type: "spring", stiffness: 320, damping: 18, delay: i * 0.06 }} className="card-paper p-4 lg:p-7 lg:hover:-rotate-1 transition-transform">
                       <span className="w-9 h-9 rounded-full flex items-center justify-center f-display text-lg" style={{ background: c }}>{i + 1}</span>
                       <div className="f-display text-[17px] mt-2 leading-tight">{t}</div>
-                      <p className="text-[12.5px] text-[var(--muted)] mt-1 leading-snug">{d}</p>
+                      <p className="text-[12.5px] text-[var(--text-muted)] mt-1 leading-snug">{d}</p>
                     </motion.div>
                   ))}
                 </div>

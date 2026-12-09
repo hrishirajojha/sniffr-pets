@@ -14,7 +14,7 @@ const Step = ({ n, title, hint, children }) => (
     exit={{ opacity: 0, scale: 0.9, x: -40 }} transition={{ type: "spring", stiffness: 320, damping: 18 }}>
     <div className="flex items-baseline gap-2">
       <h2 className="f-display text-[26px]">{title}</h2>
-      {hint && <span className="text-[12px] font-black text-[var(--muted)] ml-auto">{hint}</span>}
+      {hint && <span className="text-[12px] font-black text-[var(--text-muted)] ml-auto">{hint}</span>}
     </div>
     <div className="mt-4">{children}</div>
   </motion.section>
@@ -24,7 +24,7 @@ const PawTrail = ({ step }) => (
   <div data-testid="create-paw-trail" className="flex items-center justify-between mt-4 px-1" aria-label={`step ${step + 1} of 5`}>
     {[0, 1, 2, 3, 4].map((i) => (
       <motion.span key={i} animate={{ scale: i === step ? [1, 1.25, 1] : 1, rotate: i % 2 ? 12 : -12, y: i % 2 ? 4 : -4 }} transition={{ duration: 0.4 }}
-        className={i <= step ? "text-[var(--tomato)]" : "text-[var(--line)]"}><Paw size={30} /></motion.span>
+        className={i <= step ? "text-[var(--accent)]" : "text-[var(--border)]"}><Paw size={30} /></motion.span>
     ))}
   </div>
 );
@@ -35,7 +35,7 @@ const PhotoPicker = ({ photo, onFile, name }) => {
     <div className="flex flex-col items-center gap-3">
       <button type="button" data-testid="creator-photo-upload" onClick={() => ref.current.click()}
         onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); const fl = e.dataTransfer.files?.[0]; if (fl) onFile(fl); }}
-        className="relative w-full h-[230px] rounded-[30px] border-[3px] border-dashed border-[var(--peach)] bg-[var(--paper)] flex items-center justify-center transition-transform hover:scale-[1.01] active:scale-[.98]">
+        className="relative w-full h-[230px] rounded-[30px] border-[3px] border-dashed border-[var(--peach)] bg-[var(--bg)] flex items-center justify-center transition-transform hover:scale-[1.01] active:scale-[.98]">
         {photo ? (
           <div data-testid="creator-sticker-preview" className={`relative ${photo.uploading ? "opacity-60" : ""} ${photo.processing ? "shimmer rounded-[46%]" : ""}`}>
             <AnimatePresence mode="popLayout">
@@ -49,13 +49,13 @@ const PhotoPicker = ({ photo, onFile, name }) => {
             {photo.cutout && <span data-testid="fresh-cut-note" className="absolute -top-3 -left-4 f-marker text-[20px] text-[var(--coral-ink)] -rotate-12 rise">fresh cut ✂</span>}
           </div>
         ) : (
-          <div className="flex flex-col items-center text-[var(--ink)]"><span className="w-16 h-16 rounded-full bg-[var(--peach)] flex items-center justify-center bob"><Upload size={28} /></span><span className="f-display text-[20px] mt-3">drop your floof here</span><span className="text-[12px] font-bold text-[var(--muted)]">or tap to pick a photo</span></div>
+          <div className="flex flex-col items-center text-[var(--text)]"><span className="w-16 h-16 rounded-full bg-[var(--peach)] flex items-center justify-center bob"><Upload size={28} /></span><span className="f-display text-[20px] mt-3">drop your floof here</span><span className="text-[12px] font-bold text-[var(--text-muted)]">or tap to pick a photo</span></div>
         )}
         {photo?.uploading && <Paw size={34} className="absolute pawhop text-[var(--coral-ink)]" />}
         {photo?.processing && <span data-testid="creator-cutout-pending" className="absolute bottom-3 right-3 text-[11px] font-black bg-[var(--butter)] rounded-full px-3 py-1 rotate-[-6deg] shadow-soft">sparkling…</span>}
       </button>
       <input ref={ref} data-testid="creator-photo-input" type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files[0] && onFile(e.target.files[0])} />
-      <p className="f-marker text-[19px] leading-snug text-center text-[var(--muted)]">
+      <p className="f-marker text-[19px] leading-snug text-center text-[var(--text-muted)]">
         {!photo && "a clear photo works best. we'll turn it into a sticker."}
         {photo?.uploading && "uploading…"}
         {photo?.processing && "sticker ready. keep going, the ai cutout swaps in by itself."}
@@ -128,7 +128,7 @@ export default function Create() {
   return (
     <Frame>
       <div data-testid="profile-creator-container" className="px-5 pt-4 pb-10">
-        <div className="flex items-center justify-between pr-[72px] lg:pr-0"><Wordmark className="text-[30px]" /><span className="text-[12px] font-black text-[var(--muted)]">step {step + 1} of 5</span></div>
+        <div className="flex items-center justify-between pr-[72px] lg:pr-0"><Wordmark className="text-[30px]" /><span className="text-[12px] font-black text-[var(--text-muted)]">step {step + 1} of 5</span></div>
         <PawTrail step={step} />
         <form data-testid="pet-creator-form" onSubmit={(e) => e.preventDefault()}>
           <AnimatePresence mode="wait">
@@ -148,7 +148,7 @@ export default function Create() {
             <div className="flex flex-wrap gap-2">
               {TRAITS.map((t) => (
                 <button type="button" key={t} data-testid={`trait-chip-${t.replace(/\s+/g, "-")}`} onClick={() => toggleTrait(t)}
-                  className={`chip text-[14px] py-2.5 px-4 min-h-[44px] ${f.traits.includes(t) ? "chip-on" : "!bg-[var(--paper)]"}`}>{f.traits.includes(t) && <Check size={15} strokeWidth={3} />}{t}</button>
+                  className={`chip text-[14px] py-2.5 px-4 min-h-[44px] ${f.traits.includes(t) ? "chip-on" : "!bg-[var(--bg)]"}`}>{f.traits.includes(t) && <Check size={15} strokeWidth={3} />}{t}</button>
               ))}
             </div>
           </Step>}
@@ -171,7 +171,7 @@ export default function Create() {
                     <Paw size={15} className={ai === "bio" ? "spin" : ""} />regenerate
                   </button>
                 </div>
-                <div className="relative rounded-[24px] bg-[var(--paper)] p-4 space-y-3 mt-7">
+                <div className="relative rounded-[24px] bg-[var(--bg)] p-4 space-y-3 mt-7">
                   {prompts.map((p, i) => (
                     <div key={p.q}>
                       <div className="inline-block text-[11.5px] font-black bg-[var(--peach)] rounded-full px-2.5 py-0.5">{p.q}</div>
@@ -182,7 +182,7 @@ export default function Create() {
                 </div>
               </div>
             )}
-            {!basicsOk && <p className="text-[12px] font-bold text-[var(--muted)] mt-2">fill in name, species, age, 3 traits and looking for first</p>}
+            {!basicsOk && <p className="text-[12px] font-bold text-[var(--text-muted)] mt-2">fill in name, species, age, 3 traits and looking for first</p>}
           </Step>}
           </AnimatePresence>
           <div className="flex gap-3 mt-6">

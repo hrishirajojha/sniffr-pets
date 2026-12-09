@@ -4,7 +4,7 @@ import { PetCard } from "./PetCard";
 import { Cross, Heart, Star } from "./Doodles";
 
 const STAMPS = {
-  sniff: { text: "SNIFF!", r: "-12deg", cls: "left-4 bg-[var(--tomato)]", id: "marker-stamp-sniff" },
+  sniff: { text: "SNIFF!", r: "-12deg", cls: "left-4 bg-[var(--accent)]", id: "marker-stamp-sniff" },
   pass: { text: "nope", r: "12deg", cls: "right-4 bg-[var(--sky)]", id: "marker-stamp-nope" },
   treat: { text: "TREAT!", r: "-5deg", cls: "left-1/2 -ml-[66px] bottom-32 top-auto bg-[var(--butter)]", id: "marker-stamp-treat" },
 };
@@ -13,7 +13,7 @@ const Stamp = ({ kind, opacity, forced }) => {
   const s = STAMPS[kind];
   return (
     <motion.div data-testid={s.id} style={{ opacity: forced ? 1 : opacity, "--r": s.r, rotate: s.r }}
-      className={`absolute top-7 z-20 pointer-events-none f-stamp text-[40px] leading-none px-5 py-2 rounded-[999px] text-[var(--ink)] border-[5px] border-white shadow-soft ${s.cls} ${forced ? "stamp-slam" : ""}`}>
+      className={`absolute top-7 z-20 pointer-events-none f-stamp text-[40px] leading-none px-5 py-2 rounded-[999px] text-[var(--text)] border-[5px] border-white shadow-soft ${s.cls} ${forced ? "stamp-slam" : ""}`}>
       {s.text}
     </motion.div>
   );
@@ -74,10 +74,10 @@ const ActBtn = ({ onClick, testId, label, className, children, disabled, onHover
   <button data-testid={testId} onClick={onClick} disabled={disabled} aria-label={label}
     onPointerEnter={() => onHover?.(true)} onPointerLeave={() => onHover?.(false)} onFocus={() => onHover?.(true)} onBlur={() => onHover?.(false)}
     className={`group flex flex-col items-center gap-1.5 disabled:opacity-40 min-tap`}>
-    <span className={`btn !p-0 !min-h-0 text-[var(--ink)] ${className}`}>
+    <span className={`btn !p-0 !min-h-0 text-[var(--text)] ${className}`}>
       {children}
     </span>
-    <span className="text-[11px] font-extrabold text-[var(--muted)]">{label}</span>
+    <span className="text-[11px] font-extrabold text-[var(--text-muted)]">{label}</span>
   </button>
 );
 

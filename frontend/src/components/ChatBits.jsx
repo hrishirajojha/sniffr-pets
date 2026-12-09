@@ -8,7 +8,7 @@ export const REACTS = { paw: Paw, bone: Bone, heart: Heart };
 const time = (iso) => new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
 const ReactBar = ({ onPick }) => (
-  <div data-testid="reaction-bar" className="absolute -top-12 z-10 flex gap-1 bg-white rounded-full px-1.5 py-0.5 shadow-soft rise">
+  <div data-testid="reaction-bar" className="absolute -top-12 z-10 flex gap-1 bg-[var(--surface)] rounded-full px-1.5 py-0.5 shadow-soft rise">
     {Object.entries(REACTS).map(([k, Icon]) => (
       <button key={k} data-testid={`react-${k}`} aria-label={`react with ${k}`} onClick={() => onPick(k)} className="min-tap rounded-full flex items-center justify-center hover:bg-[var(--peach)] text-[var(--coral-ink)]"><Icon size={20} filled /></button>
     ))}
@@ -20,8 +20,8 @@ const PlaydateCard = ({ msg, onAnswer, busy }) => (
     <div className="text-[11px] font-black opacity-75">playdate</div>
     <div className="flex items-center gap-2 mt-1"><SpotIcon kind={msg.place.kind} /><p className="font-black text-[16px] leading-snug">{msg.place.name}</p></div>
     <div className="flex flex-wrap gap-1.5 mt-2">
-      <span className="chip !bg-[var(--card)] !text-[var(--ink)]">{msg.day}</span><span className="chip !bg-[var(--card)] !text-[var(--ink)]">{msg.time}</span>
-      <span className="chip !bg-[var(--card)] !text-[var(--ink)]">you: {msg.place.me}</span>
+      <span className="chip !bg-[var(--surface)] !text-[var(--text)]">{msg.day}</span><span className="chip !bg-[var(--surface)] !text-[var(--text)]">{msg.time}</span>
+      <span className="chip !bg-[var(--surface)] !text-[var(--text)]">you: {msg.place.me}</span>
     </div>
     <a href={mapsLink(msg.place)} target="_blank" rel="noopener noreferrer" data-testid="playdate-card-maps" className="inline-flex min-h-[40px] items-center text-[12px] font-black underline mt-1">open in maps</a>
     <p data-testid="date-safety-tip" className="f-marker text-[17px] leading-tight">{PLAYDATE_TIP}</p>
@@ -36,7 +36,7 @@ const PlaydateCard = ({ msg, onAnswer, busy }) => (
 
 export const DateCard = ({ msg, onAnswer, busy }) => msg.place ? <PlaydateCard msg={msg} onAnswer={onAnswer} busy={busy} /> : (
   <motion.div data-testid={`date-card-${msg.id}`} className="mx-auto w-[88%] rounded-[28px] bg-[var(--mint)] p-4 -rotate-1" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 320, damping: 16 }}>
-    <div className="text-[11px] font-black text-[var(--muted)]">suggested first date</div>
+    <div className="text-[11px] font-black text-[var(--text-muted)]">suggested first date</div>
     <p className="font-extrabold text-[15px] leading-snug mt-1">{msg.text}</p>
     <p data-testid="date-safety-tip" className="f-marker text-[18px] mt-2">tip: {PLAYDATE_TIP}</p>
     {msg.status === "proposed" ? (
@@ -53,9 +53,9 @@ export const Bubble = ({ msg, mine, isLastMine, onReact }) => {
   const t = useRef(null);
   const start = () => { t.current = setTimeout(() => setBar(true), 420); };
   const stop = () => clearTimeout(t.current);
-  if (msg.kind === "system") return <p data-testid={`chat-system-${msg.id}`} className="text-center f-marker text-lg text-[var(--muted)]">{msg.text}</p>;
+  if (msg.kind === "system") return <p data-testid={`chat-system-${msg.id}`} className="text-center f-marker text-lg text-[var(--text-muted)]">{msg.text}</p>;
   const reacts = Object.values(msg.reactions || {});
-  const tone = msg.as_pet ? "bg-[var(--butter)] text-[var(--ink)]" : mine ? "bg-[var(--tomato)] text-[var(--ink)]" : "bg-white shadow-soft";
+  const tone = msg.as_pet ? "bg-[var(--butter)] text-[var(--text)]" : mine ? "bg-[var(--accent)] text-[var(--text)]" : "bg-[var(--surface)] shadow-soft";
   return (
     <motion.div data-testid={`chat-message-${msg.id}`} className={`relative flex flex-col ${mine ? "items-end" : "items-start"}`}
       initial={{ opacity: 0, scale: 0.8, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ type: "spring", stiffness: 320, damping: 18 }} style={{ transformOrigin: mine ? "100% 100%" : "0% 100%" }}>
@@ -68,7 +68,7 @@ export const Bubble = ({ msg, mine, isLastMine, onReact }) => {
       {bar && <button className="fixed inset-0 z-0 cursor-default" aria-label="close reactions" onClick={() => setBar(false)} />}
       <div className="flex items-center gap-1.5 mt-0.5 px-1">
         {reacts.map((k, i) => { const Icon = REACTS[k]; return Icon ? <Icon key={i} size={15} filled className="text-[var(--coral-ink)]" /> : null; })}
-        <span className="text-[10px] font-bold text-[var(--muted)]">{time(msg.created_at)}{isLastMine ? ` · ${msg.seen_at ? "seen" : "sent"}` : ""}</span>
+        <span className="text-[10px] font-bold text-[var(--text-muted)]">{time(msg.created_at)}{isLastMine ? ` · ${msg.seen_at ? "seen" : "sent"}` : ""}</span>
       </div>
     </motion.div>
   );

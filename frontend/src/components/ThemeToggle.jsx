@@ -34,7 +34,7 @@ export const ThemeToggle = ({ className = "" }) => {
       className={`relative shrink-0 w-[68px] h-[44px] rounded-full p-1 shadow-soft transition-colors duration-[400ms] ${dark ? "bg-[#3A3150]" : "bg-[#CFE8FF]"} ${className}`}>
       <span className="absolute inset-0 rounded-full overflow-hidden" aria-hidden="true">
         {dark ? <><i className="tw-star" style={{ left: 12, top: 10 }} /><i className="tw-star" style={{ left: 20, top: 26, animationDelay: "-1s" }} /></>
-          : <i className="block absolute right-2 top-3 w-4 h-2 rounded-full bg-white/90" />}
+          : <i className="block absolute right-2 top-3 w-4 h-2 rounded-full bg-[color-mix(in_srgb,var(--surface)_90%,transparent)]" />}
       </span>
       <motion.span className="relative block w-9 h-9" animate={{ x: dark ? 24 : 0, rotate: dark ? 360 : 0 }} transition={{ type: "spring", stiffness: 260, damping: 15 }}>
         {dark ? <MoonCat /> : <SunDog />}

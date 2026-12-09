@@ -1,19 +1,35 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ClerkProvider } from "@clerk/react";
+import { useTheme } from "../../lib/theme";
 
-const appearance = {
-  elements: { formFieldInput: { border: "2px solid #F1E3D7", borderRadius: "20px", minHeight: "44px" }, formButtonPrimary: { minHeight: "44px", borderRadius: "999px" }, socialButtonsBlockButton: { minHeight: "44px", borderRadius: "999px" } },
-  variables: {
-    colorPrimary: "#FF8A73", colorPrimaryForeground: "#3B2A25", colorBackground: "#FFFFFF", colorForeground: "#3B2A25",
-    colorInput: "#FFF8F0", colorInputForeground: "#3B2A25", colorBorder: "#F1E3D7", fontFamily: "'Nunito', sans-serif", borderRadius: "20px",
-  },
+// Clerk renders its own DOM, so it gets the theme tokens as concrete values per theme
+const TOKENS = {
+  light: { surface: "#FFFFFF", surface2: "#FFF1E6", text: "#3B2A25", muted: "#6E5850", border: "#EADBD0", placeholder: "#8A746A", danger: "#B42318", onAccent: "#3B2A25" },
+  dark: { surface: "#2A2330", surface2: "#352C3B", text: "#FFF3E8", muted: "#CDBCB2", border: "#4A3F4F", placeholder: "#A8978E", danger: "#FF9A85", onAccent: "#2A1C18" },
+};
+const appearanceFor = (theme) => {
+  const t = TOKENS[theme] || TOKENS.light;
+  return {
+    elements: {
+      formFieldInput: { border: `2px solid ${t.border}`, borderRadius: "20px", minHeight: "44px", caretColor: t.text },
+      formButtonPrimary: { minHeight: "44px", borderRadius: "999px", color: t.onAccent },
+      socialButtonsBlockButton: { minHeight: "44px", borderRadius: "999px", color: t.text, borderColor: t.border },
+      footer: { background: t.surface }, footerActionText: { color: t.muted }, footerActionLink: { color: theme === "dark" ? "#FF9A85" : "#B9452F" },
+    },
+    variables: {
+      colorPrimary: "#FF8A73", colorPrimaryForeground: t.onAccent, colorBackground: t.surface, colorForeground: t.text, colorText: t.text,
+      colorMutedForeground: t.muted, colorTextSecondary: t.muted, colorInput: t.surface2, colorInputBackground: t.surface2, colorInputForeground: t.text, colorInputText: t.text,
+      colorBorder: t.border, colorDanger: t.danger, colorNeutral: t.text, colorShimmer: "transparent", fontFamily: "'Nunito', sans-serif", borderRadius: "20px",
+    },
+  };
 };
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 
 export default function ClerkAuthProvider({ children }) {
   const navigate = useNavigate();
+  const theme = useTheme();
   const [config, setConfig] = useState(null);
   const [unavailable, setUnavailable] = useState(false);
 
@@ -38,7 +54,7 @@ export default function ClerkAuthProvider({ children }) {
     <ClerkProvider
       publishableKey={config.publishable_key}
       proxyUrl={config.proxy_url || undefined}
-      appearance={appearance}
+      appearance={appearanceFor(theme)}
       routerPush={(to) => navigate(to)}
       routerReplace={(to) => navigate(to, { replace: true })}
       signInUrl="/sign-in"

@@ -7,10 +7,10 @@ export const Barcode = ({ id = "", className = "" }) => {
   return (
     <div data-testid="pet-barcode-footer" className={`flex items-end gap-2 ${className}`}>
       <div className="flex items-end h-6 gap-[1.5px]">
-        {bars.map((w, i) => <span key={i} style={{ width: w, height: i % 7 === 0 ? 24 : 20 }} className="bg-[var(--ink)] block" />)}
+        {bars.map((w, i) => <span key={i} style={{ width: w, height: i % 7 === 0 ? 24 : 20 }} className="bg-[var(--text)] block" />)}
       </div>
       <div className="leading-none">
-        <div className="f-mono text-[9px] text-[var(--muted)]">pet id</div>
+        <div className="f-mono text-[9px] text-[var(--text-muted)]">pet id</div>
         <div className="f-mono text-[10px] font-bold">{code}</div>
       </div>
     </div>

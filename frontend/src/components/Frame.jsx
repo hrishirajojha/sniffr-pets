@@ -12,7 +12,7 @@ import { ThemeToggle } from "./ThemeToggle";
 export const Footer = () => (
   <div className="relative z-[50] shrink-0 text-center py-1.5">
     <a data-testid="footer-made-with-emergent" href={EMERGENT_URL} target="_blank" rel="noopener noreferrer" onClick={() => ev("emergent_clicked")}
-      className="f-mono text-[10px] text-[var(--muted)] hover:text-[var(--coral-ink)] transition-colors">made with emergent ↗</a>
+      className="f-mono text-[10px] text-[var(--text-muted)] hover:text-[var(--coral-ink)] transition-colors">made with emergent ↗</a>
   </div>
 );
 
@@ -20,7 +20,7 @@ const petTab = (me) => (me ? `/pet/${me.id}` : "/create");
 
 const Tab = ({ to, label, icon, testId }) => (
   <NavLink to={to} data-testid={testId}
-    className={({ isActive }) => `flex-1 min-h-[48px] flex flex-col items-center justify-center gap-0.5 py-1 rounded-full transition-[background-color,transform] ${isActive ? "bg-[var(--tomato)] text-[#2A1F1C] scale-105" : "text-[var(--muted)] hover:bg-[var(--desk)]"}`}>
+    className={({ isActive }) => `flex-1 min-h-[48px] flex flex-col items-center justify-center gap-0.5 py-1 rounded-full transition-[background-color,transform] ${isActive ? "bg-[var(--accent)] text-[var(--text-on-accent)] scale-105" : "text-[var(--text-muted)] hover:bg-[var(--surface-2)]"}`}>
     {icon}<span className="f-mono text-[10px] font-medium">{label}</span>
   </NavLink>
 );
@@ -29,7 +29,7 @@ export const BottomNav = () => {
   const me = getActivePet();
   return (
     <div className="lg:hidden relative z-[50] shrink-0 px-3 pt-1" style={{ paddingBottom: "max(4px, env(safe-area-inset-bottom))" }}>
-      <nav data-testid="sniffr-header-nav" aria-label="main" className="p-1.5 flex gap-1 bg-[var(--card)] rounded-full shadow-soft">
+      <nav data-testid="sniffr-header-nav" aria-label="main" className="p-1.5 flex gap-1 bg-[var(--surface)] rounded-full shadow-soft">
         <Tab to="/swipe" label="near you" testId="nav-deck-button" icon={<Paw size={20} />} />
         <Tab to="/world" label="world" testId="nav-world-button" icon={<Globe2 size={20} />} />
         <Tab to="/inbox" label="matches" testId="nav-matches-button" icon={<MessageCircleHeart size={20} />} />
@@ -40,8 +40,8 @@ export const BottomNav = () => {
 };
 
 export const WordmarkText = ({ className = "" }) => (
-  <span className={`f-display lowercase inline-flex items-baseline text-[var(--ink)] ${className}`} style={{ letterSpacing: "-0.03em" }}>
-    sn<span className="relative inline-block">ı<span className="absolute left-1/2 -translate-x-1/2 text-[var(--tomato)]" style={{ top: "-0.04em", width: ".36em" }}><Paw size="100%" /></span></span>ffr
+  <span className={`f-display lowercase inline-flex items-baseline text-[var(--text)] ${className}`} style={{ letterSpacing: "-0.03em" }}>
+    sn<span className="relative inline-block">ı<span className="absolute left-1/2 -translate-x-1/2 text-[var(--accent)]" style={{ top: "-0.04em", width: ".36em" }}><Paw size="100%" /></span></span>ffr
   </span>
 );
 
@@ -77,14 +77,14 @@ export const BackButton = ({ onClick, testId = "btn-back", className = "" }) => 
   const back = useBack();
   return (
     <button type="button" data-testid={testId} onClick={onClick || back} aria-label="back"
-      className={`min-h-[44px] pl-2 pr-3.5 rounded-full inline-flex items-center gap-1 text-[14px] font-extrabold bg-[var(--card)] shadow-soft hover:-translate-x-0.5 transition-transform ${className}`}>
+      className={`min-h-[44px] pl-2 pr-3.5 rounded-full inline-flex items-center gap-1 text-[14px] font-extrabold bg-[var(--surface)] shadow-soft hover:-translate-x-0.5 transition-transform ${className}`}>
       <ArrowLeft size={18} />back
     </button>
   );
 };
 
 const TopLink = ({ to, label, testId }) => (
-  <NavLink to={to} data-testid={testId} className={({ isActive }) => `min-h-[40px] px-4 rounded-full inline-flex items-center font-extrabold text-[15px] transition-colors ${isActive ? "bg-[var(--tomato)] text-[#2A1F1C]" : "hover:bg-[var(--card)]"}`}>{label}</NavLink>
+  <NavLink to={to} data-testid={testId} className={({ isActive }) => `min-h-[40px] px-4 rounded-full inline-flex items-center font-extrabold text-[15px] transition-colors ${isActive ? "bg-[var(--accent)] text-[var(--text-on-accent)]" : "hover:bg-[var(--surface)]"}`}>{label}</NavLink>
 );
 
 const Account = () => {

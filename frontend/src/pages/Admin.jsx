@@ -16,10 +16,10 @@ const ReportCard = ({ r, onAct }) => (
     <div className="flex items-center gap-3">
       {r.pet && <Sticker pet={r.pet} size={52} bounce={false} />}
       <div className="flex-1 min-w-0">
-        <div className="font-extrabold">{r.pet?.name || "unknown pet"} <span className="f-mono text-[10px] text-[var(--muted)]">owner: {r.pet?.owner_name || "?"}</span></div>
-        <div className="f-mono text-[10px] text-[var(--muted)]">reported by {r.reporter_name || r.reporter_pet || "someone"} · {new Date(r.created_at).toLocaleString()}</div>
+        <div className="font-extrabold">{r.pet?.name || "unknown pet"} <span className="f-mono text-[10px] text-[var(--text-muted)]">owner: {r.pet?.owner_name || "?"}</span></div>
+        <div className="f-mono text-[10px] text-[var(--text-muted)]">reported by {r.reporter_name || r.reporter_pet || "someone"} · {new Date(r.created_at).toLocaleString()}</div>
       </div>
-      <span data-testid={`admin-report-status-${r.id}`} className={`f-mono text-[10px] px-2 py-0.5 rounded-full border-[1.5px] border-[var(--edge)] ${r.status === "auto-hidden" ? "bg-[var(--tomato)] text-[var(--ink)]" : "bg-[var(--card)]"}`}>{r.status}</span>
+      <span data-testid={`admin-report-status-${r.id}`} className={`f-mono text-[10px] px-2 py-0.5 rounded-full border-[1.5px] border-[var(--edge)] ${r.status === "auto-hidden" ? "bg-[var(--accent)] text-[var(--text)]" : "bg-[var(--surface)]"}`}>{r.status}</span>
     </div>
     <div className="mt-2 text-sm"><b>{r.reason}</b>{r.note ? ` — ${r.note}` : ""}</div>
     <details className="mt-2"><summary className="f-mono text-[11px] cursor-pointer">last {r.messages.length} messages</summary>
@@ -48,7 +48,7 @@ const Analytics = ({ rows }) => {
         <div key={d} data-testid={`admin-analytics-day-${d}`} className="card-paper p-3">
           <div className="f-mono text-[11px] font-medium">{d}</div>
           <div className="grid grid-cols-2 gap-x-3 mt-1">
-            {Object.entries(counts).sort().map(([k, n]) => <div key={k} className="flex justify-between text-[12.5px] border-b border-dashed border-[var(--line)] py-0.5"><span>{k.replace(/_/g, " ")}</span><b>{n}</b></div>)}
+            {Object.entries(counts).sort().map(([k, n]) => <div key={k} className="flex justify-between text-[12.5px] border-b border-dashed border-[var(--border)] py-0.5"><span>{k.replace(/_/g, " ")}</span><b>{n}</b></div>)}
           </div>
         </div>
       ))}

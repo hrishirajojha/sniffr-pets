@@ -21,7 +21,7 @@ export const HeartScore = ({ value, size = 220, animated = true, testId, textSiz
         <path d={HEART} fill="none" stroke="#FFFFFF" strokeWidth="4" />
       </svg>
       <div className="absolute inset-0 flex items-center justify-center pb-[8%]">
-        <span className="f-display text-[var(--ink)] leading-none" style={{ fontSize: textSize || size * 0.27 }}>{value}<span style={{ fontSize: "0.5em" }}>%</span></span>
+        <span className="f-display text-[var(--text-on-accent)] leading-none" style={{ fontSize: textSize || size * 0.27 }}>{value}<span style={{ fontSize: "0.5em" }}>%</span></span>
       </div>
     </div>
   );

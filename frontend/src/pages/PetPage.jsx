@@ -18,7 +18,7 @@ const Stat = ({ label, value, icon, testId, r }) => (
   <div className="card-paper p-2 text-center" style={{ transform: `rotate(${r}deg)` }}>
     <div className="flex justify-center text-[var(--coral-ink)]">{icon}</div>
     <div data-testid={testId} className="f-display f-hero text-[34px] mt-1">{value}</div>
-    <div className="f-mono text-[10px] text-[var(--muted)]">{label}</div>
+    <div className="f-mono text-[10px] text-[var(--text-muted)]">{label}</div>
   </div>
 );
 
@@ -52,7 +52,7 @@ const OwnerView = ({ pet }) => {
       </div>
       <div className="mt-5 bg-[var(--lime)] border-2 border-[var(--edge)] rounded-2xl p-4 shadow-soft -rotate-1">
         <div className="f-marker text-lg">send this to friends so they can swipe on {pet.name}</div>
-        <div data-testid="pet-share-link" style={{ textTransform: "none" }} className="f-mono text-[11px] mt-2 bg-white border-[1.5px] border-[var(--edge)] rounded-lg px-2 py-1.5 truncate">{link}</div>
+        <div data-testid="pet-share-link" style={{ textTransform: "none" }} className="f-mono text-[11px] mt-2 bg-[var(--surface)] border-[1.5px] border-[var(--edge)] rounded-lg px-2 py-1.5 truncate">{link}</div>
         <div className="flex gap-2 mt-3">
           <button data-testid="btn-copy-pet-link" onClick={copy} className="btn btn-paper text-sm flex-1 py-2"><Link2 size={15} />copy</button>
           <a data-testid="btn-share-pet-whatsapp" href={`https://wa.me/?text=${encodeURIComponent(`swipe on ${pet.name} on sniffr → ${link}`)}`} target="_blank" rel="noopener noreferrer" onClick={() => ev("share_clicked", "whatsapp")} className="btn btn-paper text-sm flex-1 py-2">whatsapp</a>
@@ -65,8 +65,8 @@ const OwnerView = ({ pet }) => {
           {active ? `keep swiping as ${pet.name}` : `swipe as ${pet.name}`}
         </button>
         <Link to="/create" data-testid="btn-add-another-pet" className="btn btn-paper w-full">add another pet</Link>
-        <div data-testid="pet-profile-settings" className="mt-3 border-t-2 border-dashed border-[var(--line)] pt-4">
-          <div className="f-mono text-[11px] text-[var(--muted)]">profile settings</div>
+        <div data-testid="pet-profile-settings" className="mt-3 border-t-2 border-dashed border-[var(--border)] pt-4">
+          <div className="f-mono text-[11px] text-[var(--text-muted)]">profile settings</div>
           <div className="flex items-center justify-between mt-2">
             <span className="text-sm font-bold">{pet.cutout ? "sticker: ai cutout" : "sticker: rounded crop"}</span>
             {!pet.cutout && <button data-testid="btn-retry-cutout" onClick={retry} disabled={retrying} className="pill min-h-[44px] text-xs">retry cutout</button>}
@@ -74,11 +74,11 @@ const OwnerView = ({ pet }) => {
           <div className="flex items-center justify-between mt-2">
             <span className="text-sm font-bold">show my distance</span>
             <button data-testid="toggle-show-distance" role="switch" aria-checked={showDist} aria-label="show my distance to other pets" onClick={toggleDist}
-              className={`relative w-[60px] h-[44px] rounded-full transition-colors ${showDist ? "bg-[var(--mint)]" : "bg-[var(--desk)]"}`}>
-              <span className={`absolute top-[7px] w-[30px] h-[30px] rounded-full bg-[var(--card)] shadow-soft transition-transform ${showDist ? "translate-x-[24px]" : "translate-x-[6px]"} left-0`} />
+              className={`relative w-[60px] h-[44px] rounded-full transition-colors ${showDist ? "bg-[var(--mint)]" : "bg-[var(--surface-2)]"}`}>
+              <span className={`absolute top-[7px] w-[30px] h-[30px] rounded-full bg-[var(--surface)] shadow-soft transition-transform ${showDist ? "translate-x-[24px]" : "translate-x-[6px]"} left-0`} />
             </button>
           </div>
-          <p className="text-[11.5px] font-bold text-[var(--muted)] mt-1">others only ever see a rough bucket like "~2 km". never your address.</p>
+          <p className="text-[11.5px] font-bold text-[var(--text-muted)] mt-1">others only ever see a rough bucket like "~2 km". never your address.</p>
         </div>
       </div>
     </div>
@@ -94,7 +94,7 @@ const VisitorView = ({ pet }) => {
   return (
     <div data-testid="public-pet-container">
       <h1 className="f-display f-hero text-[28px] mt-3">{pet.name} wants to be <span className="f-serif font-normal text-[var(--coral-ink)]">sniffed</span></h1>
-      <p className="f-mono text-[11px] text-[var(--muted)] mt-1">swipe right if they're a good {pet.species}. (they are.)</p>
+      <p className="f-mono text-[11px] text-[var(--text-muted)] mt-1">swipe right if they're a good {pet.species}. (they are.)</p>
       <div className="relative h-[440px] mt-3">
         {!result && <TopCard ref={top} pet={pet} onDone={onDone} />}
         {result && (

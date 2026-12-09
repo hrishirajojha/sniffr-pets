@@ -10,7 +10,7 @@ export const PawSpinner = ({ size = 22, label = "loading", className = "" }) => 
 );
 
 export const PawDivider = ({ className = "" }) => (
-  <div className={`flex items-center justify-center gap-2.5 text-[var(--muted)] opacity-60 ${className}`} aria-hidden="true">
+  <div className={`flex items-center justify-center gap-2.5 text-[var(--text-muted)] opacity-60 ${className}`} aria-hidden="true">
     {Array.from({ length: 9 }).map((_, i) => <span key={i} style={{ transform: `translateY(${i % 2 ? -3 : 3}px) rotate(90deg)` }}><Paw size={13} /></span>)}
   </div>
 );
@@ -34,7 +34,7 @@ export const SleepingPet = ({ size = 150, className = "" }) => (
 );
 
 export const BoneTag = ({ text }) => (
-  <span data-testid="card-pet-id-tag" className="relative inline-flex items-center justify-center h-[24px] px-3.5 text-[9.5px] font-black tracking-wide text-[#3B2A25]" title="pet id">
+  <span data-testid="card-pet-id-tag" className="relative inline-flex items-center justify-center h-[24px] px-3.5 text-[9.5px] font-black tracking-wide text-[var(--text-on-accent)]" title="pet id">
     <svg viewBox="0 0 100 30" preserveAspectRatio="none" className="absolute inset-0 w-full h-full" aria-hidden="true">
       <path d="M12 4a7 7 0 0 1 9 5h58a7 7 0 1 1 9 6 7 7 0 1 1-9 6H21a7 7 0 1 1-9-6 7 7 0 0 1 0-11z" fill="#FFE9A8" stroke="#fff" strokeWidth="2" />
     </svg>

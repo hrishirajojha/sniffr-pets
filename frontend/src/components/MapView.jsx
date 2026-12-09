@@ -104,7 +104,7 @@ export const MapView = ({ area }) => {
   const pets = data?.pets || [];
   const spots = places.filter((x) => ["cafe", "pet_spot"].includes(x.kind)).length;
   const t = theme === "dark" ? "dark" : "light";
-  const chip = "absolute left-1/2 -translate-x-1/2 top-3 z-[1000] max-w-[calc(100%-120px)] flex items-center gap-2 bg-[var(--card)] rounded-full shadow-soft text-[12px] font-black whitespace-nowrap";
+  const chip = "absolute left-1/2 -translate-x-1/2 top-3 z-[1000] max-w-[calc(100%-120px)] flex items-center gap-2 bg-[var(--surface)] rounded-full shadow-soft text-[12px] font-black whitespace-nowrap";
   return (
     <div data-testid="pet-map-view" className={`map-shell relative h-full min-h-[440px] rounded-[30px] shadow-soft map-${t}`}>
       <MapContainer center={[area.lat, area.lon]} zoom={zoom} scrollWheelZoom={false} className="h-full w-full" attributionControl>
@@ -120,7 +120,7 @@ export const MapView = ({ area }) => {
           </Marker>
         ))}
       </MapContainer>
-      {!data && <div className="absolute inset-0 z-[1000] flex items-center justify-center bg-[var(--paper)]/60"><PawSpinner label="loading the map" /></div>}
+      {!data && <div className="absolute inset-0 z-[1000] flex items-center justify-center bg-[var(--bg)]/60"><PawSpinner label="loading the map" /></div>}
       {pstate === "loading" && data && (
         <div data-testid="map-places-loading" role="status" className={`${chip} pl-3 pr-4 py-2`}>
           <PawSpinner size={12} label="sniffing out parks" />sniffing out parks…
@@ -132,7 +132,7 @@ export const MapView = ({ area }) => {
           <button data-testid="map-places-retry" onClick={() => setPtry((n) => n + 1)} className="pill min-h-[36px] text-[12px] bg-[var(--peach)]">retry</button>
         </div>
       )}
-      <div data-testid="map-privacy-note" className="absolute left-3 bottom-7 z-[1000] max-w-[calc(100%-24px)] text-[11px] font-black bg-[var(--card)] rounded-full px-3 py-1.5 shadow-soft">bubbles are fuzzy ~500 m areas, never exact spots</div>
+      <div data-testid="map-privacy-note" className="absolute left-3 bottom-7 z-[1000] max-w-[calc(100%-24px)] text-[11px] font-black bg-[var(--surface)] rounded-full px-3 py-1.5 shadow-soft">bubbles are fuzzy ~500 m areas, never exact spots</div>
     </div>
   );
 };

@@ -47,18 +47,18 @@ export const PlaydateSheet = ({ open, onClose, mid, onPosted }) => {
       ) : spots === null ? <div className="py-8 flex justify-center"><PawSpinner label="finding spots between you" /></div>
         : !spots.length ? (
           <div className="mt-4 text-center">
-            <p data-testid="playdate-no-spots" className="text-[14px] font-bold text-[var(--muted)]">{pending === "failed" ? "parks are napping. try again in a bit" : pending ? "still sniffing out parks between you two. give it a few seconds." : "no public parks found between you yet. try again in a bit."}</p>
+            <p data-testid="playdate-no-spots" className="text-[14px] font-bold text-[var(--text-muted)]">{pending === "failed" ? "parks are napping. try again in a bit" : pending ? "still sniffing out parks between you two. give it a few seconds." : "no public parks found between you yet. try again in a bit."}</p>
             <button data-testid="playdate-retry" onClick={() => setTries((t) => t + 1)} className="btn btn-paper mt-3">try again</button>
           </div>
         ) : (
         <>
-          <div className="f-mono text-[11px] text-[var(--muted)] mt-3">roughly between you and {them.toLowerCase()}'s human</div>
+          <div className="f-mono text-[11px] text-[var(--text-muted)] mt-3">roughly between you and {them.toLowerCase()}'s human</div>
           <ul className="flex flex-col gap-2 mt-2">
             {spots.map((s, i) => (
               <li key={s.name}>
                 <div role="radio" aria-checked={pick === s.name} tabIndex={0} data-testid={`playdate-spot-${i}`} onClick={() => setPick(s.name)} onKeyDown={(e) => e.key === "Enter" && setPick(s.name)}
-                  className={`flex items-center gap-3 rounded-[22px] px-3 py-2.5 cursor-pointer transition-colors ${pick === s.name ? "bg-[var(--mint)]" : "bg-[var(--desk)]"}`}>
-                  <span className="w-10 h-10 shrink-0 rounded-full bg-[var(--card)] flex items-center justify-center"><SpotIcon kind={s.kind} /></span>
+                  className={`flex items-center gap-3 rounded-[22px] px-3 py-2.5 cursor-pointer transition-colors ${pick === s.name ? "bg-[var(--mint)]" : "bg-[var(--surface-2)]"}`}>
+                  <span className="w-10 h-10 shrink-0 rounded-full bg-[var(--surface)] flex items-center justify-center"><SpotIcon kind={s.kind} /></span>
                   <div className="min-w-0 flex-1">
                     <div className="text-[14px] font-black truncate">{s.name}</div>
                     <div className="text-[11.5px] font-bold opacity-80">you: {s.me} · them: {s.them}</div>
@@ -68,7 +68,7 @@ export const PlaydateSheet = ({ open, onClose, mid, onPosted }) => {
               </li>
             ))}
           </ul>
-          <div className="f-mono text-[11px] text-[var(--muted)] mt-4">when</div>
+          <div className="f-mono text-[11px] text-[var(--text-muted)] mt-4">when</div>
           <div className="flex flex-wrap gap-1.5 mt-1.5">{DAYS.map((d) => <button key={d} data-testid={`playdate-day-${d}`} onClick={() => setDay(d)} className={`pill min-h-[40px] text-[12.5px] ${day === d ? "pill-on" : ""}`}>{d}</button>)}</div>
           <div className="flex flex-wrap gap-1.5 mt-1.5">{TIMES.map((t) => <button key={t} data-testid={`playdate-time-${t}`} onClick={() => setTime(t)} className={`pill min-h-[40px] text-[12.5px] ${time === t ? "pill-on" : ""}`}>{t}</button>)}</div>
           <button data-testid="btn-post-playdate" disabled={!pick || busy} onClick={post} className="btn btn-red w-full mt-5">post playdate card</button>

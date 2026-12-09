@@ -42,7 +42,7 @@ export const useSwipe = () => {
 
 const S = ({ children }) => <Suspense fallback={<div className="h-full" />}>{children}</Suspense>;
 const IconBtn = ({ label, testId, onClick, children }) => (
-  <button data-testid={testId} aria-label={label} onClick={onClick} className="relative min-tap rounded-full border-2 border-[var(--edge)] bg-[var(--card)] flex items-center justify-center shadow-soft hover:-rotate-6 transition-transform">{children}</button>
+  <button data-testid={testId} aria-label={label} onClick={onClick} className="relative min-tap rounded-full border-2 border-[var(--edge)] bg-[var(--surface)] flex items-center justify-center shadow-soft hover:-rotate-6 transition-transform">{children}</button>
 );
 
 const Opt = ({ on, onClick, testId, children }) => <button data-testid={testId} onClick={onClick} className={`pill min-h-[44px] ${on ? "pill-on" : ""}`}>{children}</button>;
@@ -51,13 +51,13 @@ const FilterSheet = ({ open, onClose, pack, onPack, filters, onFilters }) => {
   useEffect(() => { if (open && !packs.length) http.get("/packs").then((r) => setPacks(r.data)).catch(() => {}); }, [open, packs.length]);
   return (
     <Sheet open={open} onClose={onClose} title="deck filters" testId="deck-filter-sheet">
-      <div className="f-mono text-[11px] text-[var(--muted)]">how far</div>
+      <div className="f-mono text-[11px] text-[var(--text-muted)]">how far</div>
       <div className="flex flex-wrap gap-2 mt-2 mb-4">{RADII.map(([v, l]) => <Opt key={v} testId={`filter-radius-${v}`} on={filters.radius === v} onClick={() => onFilters({ ...filters, radius: v })}>{l}</Opt>)}</div>
-      <div className="f-mono text-[11px] text-[var(--muted)]">which pets</div>
+      <div className="f-mono text-[11px] text-[var(--text-muted)]">which pets</div>
       <div className="flex flex-wrap gap-2 mt-2 mb-4">{[["", "all pets"], ["dog", "dogs"], ["cat", "cats"]].map(([v, l]) => <Opt key={l} testId={`filter-species-${v || "all"}`} on={filters.species === v} onClick={() => onFilters({ ...filters, species: v })}>{l}</Opt>)}</div>
-      <div className="f-mono text-[11px] text-[var(--muted)]">looking for</div>
+      <div className="f-mono text-[11px] text-[var(--text-muted)]">looking for</div>
       <div className="flex flex-wrap gap-2 mt-2 mb-4">{["", ...LOOKING].map((v) => <Opt key={v || "any"} testId={`filter-looking-${(v || "any").replace(/ /g, "-")}`} on={filters.looking === v} onClick={() => onFilters({ ...filters, looking: v })}>{v || "anything"}</Opt>)}</div>
-      <div className="f-mono text-[11px] text-[var(--muted)]">who shows up in your deck</div>
+      <div className="f-mono text-[11px] text-[var(--text-muted)]">who shows up in your deck</div>
       <div className="flex flex-wrap gap-2 mt-2">
         <button data-testid="deck-mode-everyone" onClick={() => onPack("")} className={`pill min-h-[44px] ${!pack ? "pill-on" : ""}`}>everyone</button>
         {packs.map((p) => <button key={p.key} data-testid={`deck-mode-${p.key}`} onClick={() => onPack(p.key)} className={`pill min-h-[44px] ${pack === p.key ? "pill-on" : ""}`}>{p.label}</button>)}
@@ -76,7 +76,7 @@ const MoreSheet = ({ pet, onClose }) => {
         <div className="flex flex-col gap-2">
           <button data-testid="more-view-profile" onClick={() => nav(`/pet/${pet.id}`)} className="btn btn-paper w-full">view full profile</button>
           <button data-testid="more-copy-link" onClick={copy} className="btn btn-paper w-full">copy {pet.name}'s link</button>
-          <p className="f-mono text-[11px] text-[var(--muted)] mt-1">owner: {pet.owner_name || "a very proud human"} · {pet.is_seed ? "demo pet" : "real pet"}</p>
+          <p className="f-mono text-[11px] text-[var(--text-muted)] mt-1">owner: {pet.owner_name || "a very proud human"} · {pet.is_seed ? "demo pet" : "real pet"}</p>
         </div>
       )}
     </Sheet>
@@ -98,7 +98,7 @@ const HowSteps = () => (
       {HOW.map(([t, d], i) => (
         <li key={t} className="flex gap-2.5">
           <span className="w-8 h-8 shrink-0 rounded-full bg-[var(--peach)] flex items-center justify-center" style={{ transform: `rotate(${i % 2 ? 14 : -10}deg)` }}><Paw size={16} /></span>
-          <div><div className="text-[14px] font-black">{t}</div><div className="text-[12.5px] font-bold text-[var(--muted)] leading-snug">{d}</div></div>
+          <div><div className="text-[14px] font-black">{t}</div><div className="text-[12.5px] font-bold text-[var(--text-muted)] leading-snug">{d}</div></div>
         </li>
       ))}
     </ol>
@@ -106,10 +106,10 @@ const HowSteps = () => (
 );
 
 const MyPetCard = ({ me }) => me ? (
-  <div data-testid="sidebar-my-pet" className="mx-4 rounded-[24px] bg-[var(--desk)] p-3 flex items-center gap-3">
+  <div data-testid="sidebar-my-pet" className="mx-4 rounded-[24px] bg-[var(--surface-2)] p-3 flex items-center gap-3">
     <Sticker pet={me} size={58} rotate={-5} bounce={false} />
     <div className="min-w-0">
-      <div className="text-[11px] font-extrabold text-[var(--muted)]">swiping as</div>
+      <div className="text-[11px] font-extrabold text-[var(--text-muted)]">swiping as</div>
       <div className="f-display text-[20px] truncate">{me.name}</div>
       <Link to={`/pet/${me.id}`} data-testid="sidebar-edit-profile" className="text-[12px] font-black text-[var(--coral-ink)] underline underline-offset-4">edit profile</Link>
     </div>
@@ -122,11 +122,11 @@ const MyPetCard = ({ me }) => me ? (
 );
 
 const SideLink = ({ to, label, testId }) => (
-  <Link to={to} data-testid={testId} className="min-h-[44px] px-3 rounded-full inline-flex items-center text-[14px] font-extrabold hover:bg-[var(--desk)] transition-colors">{label}</Link>
+  <Link to={to} data-testid={testId} className="min-h-[44px] px-3 rounded-full inline-flex items-center text-[14px] font-extrabold hover:bg-[var(--surface-2)] transition-colors">{label}</Link>
 );
 
 const SwipingAs = ({ me }) => me ? (
-  <Link to={`/pet/${me.id}`} data-testid="active-pet-badge-trigger" className="flex items-center gap-1.5 bg-white border-2 border-[var(--edge)] rounded-full pl-1 pr-3 py-0.5 shadow-soft">
+  <Link to={`/pet/${me.id}`} data-testid="active-pet-badge-trigger" className="flex items-center gap-1.5 bg-[var(--surface)] border-2 border-[var(--edge)] rounded-full pl-1 pr-3 py-0.5 shadow-soft">
     <Sticker pet={me} size={30} bounce={false} /><span className="f-mono text-[10px]">as <b>{me.name}</b></span>
   </Link>
 ) : (
@@ -149,8 +149,8 @@ const AreaName = ({ area }) => {
     <span ref={box} data-testid="near-you-area" className="min-w-0 flex items-center gap-1 text-[14px] font-black">
       <span className="shrink-0">near you</span>
       {name && <button type="button" data-testid="near-you-area-name" title={name} aria-label={`area: ${name}`} aria-expanded={full} onClick={(e) => { const el = e.currentTarget; const cut = el.scrollWidth > el.clientWidth; setFull((x) => !x && cut); }}
-        className="min-w-0 max-w-[150px] sm:max-w-[220px] px-2.5 py-0.5 rounded-full bg-[var(--card)] shadow-soft text-left leading-tight truncate">{name}</button>}
-      {name && full && <span data-testid="near-you-area-full" role="status" className="absolute left-4 right-4 top-full mt-1 z-[20] px-3 py-2 rounded-[18px] bg-[var(--card)] shadow-soft text-[13px] font-extrabold leading-snug line-clamp-2">{name}</span>}
+        className="min-w-0 max-w-[150px] sm:max-w-[220px] px-2.5 py-0.5 rounded-full bg-[var(--surface)] shadow-soft text-left leading-tight truncate">{name}</button>}
+      {name && full && <span data-testid="near-you-area-full" role="status" className="absolute left-4 right-4 top-full mt-1 z-[20] px-3 py-2 rounded-[18px] bg-[var(--surface)] shadow-soft text-[13px] font-extrabold leading-snug line-clamp-2">{name}</span>}
     </span>
   );
 };
@@ -250,7 +250,7 @@ export default function Swipe() {
           {mode === "desk" ? <span className="w-11" /> : (
           <IconBtn label={`chats${badge ? `, ${badge} new` : ""}`} testId="btn-open-inbox" onClick={openInbox}>
             <MessageCircle size={20} />
-            {badge > 0 && <span data-testid="inbox-unread-badge" className="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-[var(--tomato)] text-[var(--ink)] text-[11px] font-extrabold flex items-center justify-center">{badge > 9 ? "9+" : badge}</span>}
+            {badge > 0 && <span data-testid="inbox-unread-badge" className="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-[var(--accent)] text-[var(--text)] text-[11px] font-extrabold flex items-center justify-center">{badge > 9 ? "9+" : badge}</span>}
           </IconBtn>)}
         </header>
         <div data-testid="near-you-header" className="relative flex items-center justify-between px-4 mt-2.5 gap-2">
@@ -259,9 +259,9 @@ export default function Swipe() {
             <AreaName area={area} />
             <button data-testid="btn-change-location" onClick={() => setAskLoc(true)} className="min-h-[44px] px-1.5 text-[12px] font-extrabold text-[var(--coral-ink)] underline underline-offset-4 shrink-0">{area ? "change" : "set location"}</button>
           </div>
-          <div data-testid="view-toggle" role="group" aria-label="list or map view" className="shrink-0 inline-flex p-1 rounded-full bg-[var(--card)] shadow-soft">
-            <button data-testid="btn-view-list" aria-pressed={view === "deck"} onClick={() => setView("deck")} aria-label="list view" className={`min-h-[38px] px-2.5 sm:px-3 rounded-full inline-flex items-center gap-1 text-[13px] font-extrabold transition-colors ${view === "deck" ? "bg-[var(--tomato)] text-[#2A1F1C]" : "text-[var(--muted)]"}`}><List size={15} /><span className="hidden sm:inline">list</span></button>
-            <button data-testid="btn-view-map" aria-pressed={view === "map"} onClick={() => setView("map")} disabled={!area} title={area ? undefined : "set your location to see the map"} aria-label="map view" className={`min-h-[38px] px-2.5 sm:px-3 rounded-full inline-flex items-center gap-1 text-[13px] font-extrabold transition-colors disabled:opacity-40 ${view === "map" ? "bg-[var(--tomato)] text-[#2A1F1C]" : "text-[var(--muted)]"}`}><MapIcon size={15} /><span className="hidden sm:inline">map</span></button>
+          <div data-testid="view-toggle" role="group" aria-label="list or map view" className="shrink-0 inline-flex p-1 rounded-full bg-[var(--surface)] shadow-soft">
+            <button data-testid="btn-view-list" aria-pressed={view === "deck"} onClick={() => setView("deck")} aria-label="list view" className={`min-h-[38px] px-2.5 sm:px-3 rounded-full inline-flex items-center gap-1 text-[13px] font-extrabold transition-colors ${view === "deck" ? "bg-[var(--accent)] text-[var(--text-on-accent)]" : "text-[var(--text-muted)]"}`}><List size={15} /><span className="hidden sm:inline">list</span></button>
+            <button data-testid="btn-view-map" aria-pressed={view === "map"} onClick={() => setView("map")} disabled={!area} title={area ? undefined : "set your location to see the map"} aria-label="map view" className={`min-h-[38px] px-2.5 sm:px-3 rounded-full inline-flex items-center gap-1 text-[13px] font-extrabold transition-colors disabled:opacity-40 ${view === "map" ? "bg-[var(--accent)] text-[var(--text-on-accent)]" : "text-[var(--text-muted)]"}`}><MapIcon size={15} /><span className="hidden sm:inline">map</span></button>
           </div>
         </div>
         <div data-testid="deck-filter-row" className="shrink-0 flex items-center gap-2 px-4 mt-1.5 overflow-x-auto hide-scroll">
@@ -291,7 +291,7 @@ export default function Swipe() {
           {deck && deck[0] && <TopCard key={deck[0].id} ref={top} pet={deck[0]} onDone={onDone} onMore={setMore} />}
         </div>
         <SwipeButtons disabled={!deck?.length} onAction={(a) => top.current?.fly(a)} onSniffHover={setWag} /></>}
-        {mode !== "phone" && <p data-testid="keyboard-hint" className="text-center text-[12px] font-bold text-[var(--muted)] mt-3">← pass · → sniff · ↑ super treat · space flip · enter open chat</p>}
+        {mode !== "phone" && <p data-testid="keyboard-hint" className="text-center text-[12px] font-bold text-[var(--text-muted)] mt-3">← pass · → sniff · ↑ super treat · space flip · enter open chat</p>}
       </div>
   );
   const overlays = (
@@ -314,11 +314,11 @@ export default function Swipe() {
         {drawer && (
           <motion.div className="fixed inset-0 z-[100]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
             <button aria-label="close chats" tabIndex={-1} className="modal-backdrop absolute inset-0" onClick={() => setDrawer(false)} />
-            <motion.aside ref={drawerRef} role="dialog" aria-modal="true" aria-label="chats" tabIndex={-1} data-testid="chat-drawer" className="absolute right-3 top-3 bottom-3 w-[420px] bg-[var(--paper)] rounded-[30px] shadow-soft overflow-hidden flex flex-col"
+            <motion.aside ref={drawerRef} role="dialog" aria-modal="true" aria-label="chats" tabIndex={-1} data-testid="chat-drawer" className="absolute right-3 top-3 bottom-3 w-[420px] bg-[var(--bg)] rounded-[30px] shadow-soft overflow-hidden flex flex-col"
               initial={{ x: 460 }} animate={{ x: 0 }} exit={{ x: 460 }} transition={{ type: "spring", stiffness: 320, damping: 30 }}>
               <div data-testid="chat-drawer-header" className="flex items-center justify-between gap-2 px-4 pt-3 pb-1 shrink-0">
                 <span className="f-display text-[22px]">chats</span>
-                <div className="flex items-center gap-2"><ThemeToggle /><button data-testid="chat-drawer-close" aria-label="close chats" onClick={() => setDrawer(false)} className="min-tap rounded-full flex items-center justify-center hover:bg-[var(--desk)]"><X size={20} /></button></div>
+                <div className="flex items-center gap-2"><ThemeToggle /><button data-testid="chat-drawer-close" aria-label="close chats" onClick={() => setDrawer(false)} className="min-tap rounded-full flex items-center justify-center hover:bg-[var(--surface-2)]"><X size={20} /></button></div>
               </div>
               <S>{chat ? <div className="flex-1 min-h-0">{chatPane}</div> : <div className="flex-1 overflow-y-auto hide-scroll pt-2"><Inbox embedded onOpen={openChat} /></div>}</S>
               {chat && <button data-testid="drawer-back-to-list" onClick={() => setChat(null)} className="pill m-3">all chats</button>}
@@ -339,7 +339,7 @@ export default function Swipe() {
           <MyPetCard me={me} />
           <PawDivider className="my-3" />
           <div className="flex-1 overflow-y-auto hide-scroll">{allowed ? <S><Inbox embedded onOpen={openChat} activeId={chat} /></S> : <HowSteps />}</div>
-          <a data-testid="sidebar-made-with-emergent" href={EMERGENT_URL} target="_blank" rel="noopener noreferrer" onClick={() => ev("emergent_clicked")} className="text-center text-[11px] font-extrabold text-[var(--muted)] py-3 hover:text-[var(--coral-ink)]">made with emergent ↗</a>
+          <a data-testid="sidebar-made-with-emergent" href={EMERGENT_URL} target="_blank" rel="noopener noreferrer" onClick={() => ev("emergent_clicked")} className="text-center text-[11px] font-extrabold text-[var(--text-muted)] py-3 hover:text-[var(--coral-ink)]">made with emergent ↗</a>
         </aside>
         <main className="min-h-0 overflow-y-auto hide-scroll">{deckUI}</main>
         <section data-testid="desktop-chat-pane" className="card-paper overflow-hidden min-h-0"><S>{chatPane}</S></section>

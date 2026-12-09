@@ -17,7 +17,7 @@ const BARS = [["zoomies_sync", "zoomies sync", "var(--peach)"], ["nap_compatibil
 const HandBar = ({ label, value, color, i }) => (
   <div data-testid={`report-bar-${label.split(" ")[0]}`}>
     <div className="flex justify-between items-baseline"><span className="font-extrabold text-sm">{label}</span><span className="f-display text-base">{value}</span></div>
-    <div className="h-5 mt-1.5 rounded-full bg-[var(--paper)] overflow-hidden">
+    <div className="h-5 mt-1.5 rounded-full bg-[var(--bg)] overflow-hidden">
       <motion.div className="h-full rounded-full" style={{ background: color, boxShadow: "inset 0 -4px 0 rgba(59,42,37,.08)" }} initial={{ width: "0%" }}
         animate={{ width: `${Math.max(value, 6)}%` }} transition={{ type: "spring", stiffness: 120, damping: 11, delay: 0.4 + i * 0.12 }} />
     </div>
@@ -29,7 +29,7 @@ const Loading = ({ me, pet }) => (
     <div className="flex -space-x-8"><Sticker pet={me} size={120} rotate={-8} /><Sticker pet={pet} size={120} rotate={8} /></div>
     <PawSpinner size={24} />
     <p className="f-marker text-xl mt-3">sniffing both profiles…</p>
-    <p className="f-mono text-[11px] text-[var(--muted)] mt-1">the ai is doing very serious science</p>
+    <p className="f-mono text-[11px] text-[var(--text-muted)] mt-1">the ai is doing very serious science</p>
   </div>
 );
 
@@ -80,7 +80,7 @@ export default function Report() {
         <div data-testid="compatibility-report-container" className="px-5 pt-4 pb-8">
           <div className="flex items-center justify-between pr-[72px] lg:pr-0">
             <BackButton testId="btn-close-report" />
-            <span className="f-mono text-[10px] text-[var(--muted)]">compatibility report · no. {id.slice(0, 6)}</span>
+            <span className="f-mono text-[10px] text-[var(--text-muted)]">compatibility report · no. {id.slice(0, 6)}</span>
           </div>
           <div className="flex items-center justify-center -space-x-4 mt-4">
             <Sticker pet={data.my_pet} size={110} rotate={-7} /><Heart size={30} filled className="text-[var(--coral-ink)] z-10 wiggle" /><Sticker pet={data.pet} size={110} rotate={7} />
@@ -90,29 +90,29 @@ export default function Report() {
             <HeartScore testId="report-score-percentage" value={rep.overall} size={230} />
             <p data-testid="report-verdict-handwritten" className="f-marker text-[28px] leading-tight -rotate-2 mt-2 text-center px-4">{rep.verdict.split(".")[0]}.</p>
           </div>
-          <div className="text-[12px] font-extrabold text-center text-[var(--muted)] mt-1">overall compatibility</div>
+          <div className="text-[12px] font-extrabold text-center text-[var(--text-muted)] mt-1">overall compatibility</div>
 
           <div className="card-paper p-5 mt-6 space-y-4">{BARS.map(([k, l, c], i) => <HandBar key={k} label={l} value={rep.bars[k]} color={c} i={i} />)}</div>
 
           <div className="mt-6 grid gap-3">
             {rep.green_flags.map((f, i) => (
               <div key={i} data-testid={`report-green-flag-${i}`} className="flex gap-3 items-center bg-[var(--mint)] rounded-[22px] p-3.5" style={{ transform: `rotate(${i ? 0.6 : -0.6}deg)` }}>
-                <span className="text-[11px] font-black bg-white rounded-full px-2.5 py-1 shrink-0">green flag</span><span className="font-bold text-sm">{f}</span>
+                <span className="text-[11px] font-black bg-[var(--surface)] rounded-full px-2.5 py-1 shrink-0">green flag</span><span className="font-bold text-sm">{f}</span>
               </div>
             ))}
             <div data-testid="report-red-flag" className="bg-[var(--peach)] rounded-[22px] p-3.5 -rotate-1 flex gap-3 items-center">
-              <span className="text-[11px] font-black bg-white rounded-full px-2.5 py-1 shrink-0 inline-flex items-center gap-1"><Paw size={13} className="text-[var(--coral-ink)]" />red flag</span><div className="f-marker text-[20px] leading-snug">{rep.red_flag}</div>
+              <span className="text-[11px] font-black bg-[var(--surface)] rounded-full px-2.5 py-1 shrink-0 inline-flex items-center gap-1"><Paw size={13} className="text-[var(--coral-ink)]" />red flag</span><div className="f-marker text-[20px] leading-snug">{rep.red_flag}</div>
             </div>
           </div>
 
           <div className="mt-6 rounded-[28px] bg-[var(--butter)] p-5">
-            <div className="text-[12px] font-extrabold text-[var(--muted)]">suggested first date</div>
+            <div className="text-[12px] font-extrabold text-[var(--text-muted)]">suggested first date</div>
             <p data-testid="report-first-date-text" className="font-extrabold text-[15px] mt-1 leading-snug">{rep.first_date}</p>
             {data.is_owner && <button data-testid="btn-send-date-to-chat" onClick={sendToChat} disabled={sending} className="btn btn-paper text-sm mt-3 py-2">{sending ? "sending…" : "send to chat"}</button>}
           </div>
 
           <div className="mt-8 text-center">
-            <div className="f-mono text-[10px] text-[var(--muted)]">the verdict</div>
+            <div className="f-mono text-[10px] text-[var(--text-muted)]">the verdict</div>
             <p data-testid="report-verdict" className="f-display text-[26px] leading-tight mt-1">{rep.verdict}</p>
           </div>
 

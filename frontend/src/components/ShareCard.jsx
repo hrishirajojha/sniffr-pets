@@ -28,15 +28,15 @@ const Boop = ({ me, pet, size }) => (
 const Story = ({ me, pet, rep }) => (
   <div className="relative w-[360px] h-[640px] bg-[#FFF8F0] overflow-hidden flex flex-col items-center px-6 pt-7 pb-5 text-[#3B2A25]">
     <BG big />
-    <div className="relative w-full flex items-center justify-between"><WordmarkText className="text-[28px]" /><span className="text-[11px] font-extrabold bg-white rounded-full px-3 py-1">it's a match!</span></div>
+    <div className="relative w-full flex items-center justify-between"><WordmarkText className="text-[28px]" /><span className="text-[11px] font-extrabold bg-[var(--surface)] rounded-full px-3 py-1">it's a match!</span></div>
     <div className="relative mt-5"><Boop me={me} pet={pet} size={150} /></div>
     <div className="relative mt-1 font-black text-[15px] whitespace-nowrap">{me.name} × {pet.name}</div>
     <div className="relative mt-2"><HeartScore value={rep.overall} size={170} animated={false} /></div>
     <div className="relative mt-2 f-display text-[22px] leading-tight text-center">{rep.verdict}</div>
-    <div className="relative mt-4 w-full bg-white rounded-[22px] px-4 py-2.5 shadow-[0_8px_20px_rgba(59,42,37,.10)]">
+    <div className="relative mt-4 w-full bg-[var(--surface)] rounded-[22px] px-4 py-2.5 shadow-[0_8px_20px_rgba(59,42,37,.10)]">
       <div className="text-[10px] font-black text-[#B9452F]">red flag</div>
       <div className="f-marker text-[18px] leading-snug">{rep.red_flag}</div>
-      <span className="absolute -bottom-2 left-8 w-4 h-4 bg-white rotate-45" />
+      <span className="absolute -bottom-2 left-8 w-4 h-4 bg-[var(--surface)] rotate-45" />
     </div>
     <div className="relative mt-auto w-full flex items-end justify-between"><span className="text-[10px] font-extrabold whitespace-nowrap truncate max-w-[60%]">{window.location.host}</span><Credit /></div>
   </div>
@@ -45,14 +45,14 @@ const Story = ({ me, pet, rep }) => (
 const Square = ({ me, pet, rep }) => (
   <div className="relative w-[400px] h-[400px] bg-[#FFF8F0] overflow-hidden p-5 flex flex-col text-[#3B2A25]">
     <BG />
-    <div className="relative flex items-center justify-between"><WordmarkText className="text-[24px]" /><span className="text-[10px] font-extrabold bg-white rounded-full px-2.5 py-1">it's a match!</span></div>
+    <div className="relative flex items-center justify-between"><WordmarkText className="text-[24px]" /><span className="text-[10px] font-extrabold bg-[var(--surface)] rounded-full px-2.5 py-1">it's a match!</span></div>
     <div className="relative flex items-center mt-1">
       <div className="shrink-0 -ml-2"><Boop me={me} pet={pet} size={108} /></div>
       <div className="pl-1 flex flex-col items-center"><HeartScore value={rep.overall} size={118} animated={false} />
         <div className="font-black text-[12px] whitespace-nowrap">{me.name}{"\u00a0×\u00a0"}{pet.name}</div></div>
     </div>
     <div className="relative mt-2 f-display text-[19px] leading-tight">{rep.verdict}</div>
-    <div className="relative mt-2.5 bg-white rounded-[18px] px-3 py-1.5"><span className="text-[10px] font-black text-[#B9452F]">red flag · </span><span className="f-marker text-[16px]">{rep.red_flag}</span></div>
+    <div className="relative mt-2.5 bg-[var(--surface)] rounded-[18px] px-3 py-1.5"><span className="text-[10px] font-black text-[#B9452F]">red flag · </span><span className="f-marker text-[16px]">{rep.red_flag}</span></div>
     <div className="relative mt-auto flex items-end justify-between"><span className="text-[10px] font-extrabold whitespace-nowrap truncate max-w-[60%]">{window.location.host}</span><Credit /></div>
   </div>
 );
@@ -104,7 +104,7 @@ export const ShareCard = ({ mid, me, pet, rep, onClose }) => {
         <button data-testid="toggle-aspect-1-1" onClick={() => setRatio("11")} className={`pill ${ratio === "11" ? "pill-on" : ""}`}>1:1 post</button>
       </div>
       <div className="flex-1 min-h-0 flex items-center justify-center py-3">
-        <div className="shadow-soft overflow-hidden bg-white rounded-[22px]" style={{ width: w * scale, height: h * scale }}>
+        <div className="shadow-soft overflow-hidden bg-[var(--surface)] rounded-[22px]" style={{ width: w * scale, height: h * scale }}>
           <div style={{ transform: `scale(${scale})`, transformOrigin: "top left", width: w, height: h }}>
             <Card ref={node} ratio={ratio} me={me} pet={pet} rep={rep} />
           </div>

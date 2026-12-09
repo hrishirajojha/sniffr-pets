@@ -51,7 +51,7 @@ export const Modal = ({ open, onClose, title, testId, variant = "sheet", classNa
             initial={sheet ? { y: 380 } : { scale: 0.86, y: 30 }} animate={sheet ? { y: 0 } : { scale: 1, y: 0 }} exit={sheet ? { y: 420 } : { scale: 0.9, y: 24, opacity: 0 }} transition={SPRING}
             drag={sheet ? "y" : false} dragControls={drag} dragListener={false} dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.6 }}
             onDragEnd={(_, info) => { if (sheet && (info.offset.y > 110 || info.velocity.y > 600)) onClose?.(); }}>
-            {sheet && <div data-testid="sheet-drag-handle" onPointerDown={(e) => drag.start(e)} className="md:hidden flex justify-center pt-2.5 pb-2 cursor-grab touch-none" aria-hidden="true"><span className="w-11 h-1.5 rounded-full bg-[var(--line)]" /></div>}
+            {sheet && <div data-testid="sheet-drag-handle" onPointerDown={(e) => drag.start(e)} className="md:hidden flex justify-center pt-2.5 pb-2 cursor-grab touch-none" aria-hidden="true"><span className="w-11 h-1.5 rounded-full bg-[var(--border)]" /></div>}
             {children}
           </motion.div>
         </motion.div>
