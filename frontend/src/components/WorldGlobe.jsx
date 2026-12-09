@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { useTheme } from "../lib/theme";
 import { imgSrc } from "../lib/api";
 import { startLoop, setLoop, stopLoop, trackGlobe } from "../lib/loops";
+import { addBeads, hidePolys, BEAD_OCEAN, softwareGL } from "./globeBeads";
 
 const FIX = { France: "FR", Norway: "NO", Kosovo: "XK" };
 export const ccOf = (f) => (f.properties.ISO_A2 !== "-99" ? f.properties.ISO_A2 : FIX[f.properties.ADMIN] || f.properties.ISO_A3);
@@ -18,8 +19,8 @@ export const centroid = (f) => {
 
 // light ocean: pastel day side #BFDDF5 fading to #A9CFEE on the night side, never grey
 const hex = (h) => new THREE.Vector3(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255);
-const OCEAN = { light: ["#BFDDF5", "#A9CFEE"], dark: ["#22335C", "#131C38"] };
-const ATMO = { light: "#FFD3C2", dark: "#7FA8FF" };
+const OCEAN = BEAD_OCEAN;
+const ATMO = { light: "#BDEFF2", dark: "#6FE0E8" };
 const lightOcean = () => new THREE.ShaderMaterial({
   uniforms: { day: { value: hex(OCEAN.light[0]) }, night: { value: hex(OCEAN.light[1]) } },
   vertexShader: "varying vec3 vN; void main(){ vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
@@ -85,7 +86,7 @@ const useRenderBudget = (globeRef, box, ready) => {
       if (down || now < activity.until) { g.resumeAnimation(); return; }
       g.pauseAnimation();
       // slow GPUs: idle frames take at most ~20% of the time, so taps never queue behind renders
-      const gap = c.autoRotate ? Math.max(33, cost * 4) : Math.max(500, cost * 4);
+      const gap = c.autoRotate ? Math.max(33, cost * 4) : Math.max(70, cost * 4);
       if (now - last >= gap) { last = now; const t0 = performance.now(); g.resumeAnimation(); g.pauseAnimation(); cost = cost * 0.7 + (performance.now() - t0) * 0.3; }
     };
     let stop = startLoop("globe-budget", loop);
@@ -127,6 +128,7 @@ export const WorldGlobe = ({ stats, onPick, selected, globeRef, width, height })
   const [kbd, setKbd] = useState(null);
   const [ready, setReady] = useState(false);
   const box = useRef(null);
+  const beads = useRef(null);
   useEffect(() => { fetch("/data/countries-110m.geojson").then((r) => r.json()).then((d) => setGeo(d.features.filter((f) => f.properties.ISO_A3 !== "ATA"))); }, []);
   const byCc = useMemo(() => Object.fromEntries((stats || []).map((s) => [s.cc, s])), [stats]);
   const [alt, setAlt] = useState(2.5);
@@ -139,6 +141,7 @@ export const WorldGlobe = ({ stats, onPick, selected, globeRef, width, height })
     const k = dark ? "dark" : "light";
     material.uniforms.day.value.copy(hex(OCEAN[k][0])); material.uniforms.night.value.copy(hex(OCEAN[k][1]));
     g()?.scene().traverse((o) => { if (o.__globeObjType === "atmosphere") o.material.uniforms.color.value.set(ATMO[k]); });
+    beads.current?.setTheme(dark);
     bump(300);
   }, [dark, ready]); // eslint-disable-line react-hooks/exhaustive-deps
   const g = () => globeRef.current;
@@ -151,13 +154,27 @@ export const WorldGlobe = ({ stats, onPick, selected, globeRef, width, height })
     const stop = () => { c.autoRotate = false; };
     const el = box.current;
     el.addEventListener("pointerdown", stop); el.addEventListener("wheel", stop, { passive: true });
-    setReady(true);
-    const untrack = trackGlobe(g());
     const inst = g();
-    return () => { el.removeEventListener("pointerdown", stop); el.removeEventListener("wheel", stop); untrack(); release(inst, material); };
+    const build = (count, bloom) => { beads.current?.dispose(); beads.current = addBeads(inst, geo, ccOf, { count, bloom, dark: document.documentElement.dataset.theme === "dark" }); window.__beads = beads.current; };
+    const soft = softwareGL(inst.renderer());
+    if (soft) box.current?.setAttribute("data-beads", "low");
+    build(soft ? 6000 : MOBILE ? 12000 : 40000, false);
+    setReady(true);
+    // low-end probe: if a frame costs too much, drop to 6k beads and no bloom
+    const probe = setTimeout(() => {
+      const t0 = performance.now();
+      for (let i = 0; i < 3; i++) { inst.resumeAnimation(); inst.pauseAnimation(); }
+      if ((performance.now() - t0) / 3 > 24) { build(6000, false); box.current?.setAttribute("data-beads", "low"); }
+    }, 1800);
+    const untrack = trackGlobe(inst);
+    return () => { clearTimeout(probe); el.removeEventListener("pointerdown", stop); el.removeEventListener("wheel", stop); untrack(); beads.current?.dispose(); beads.current = null; release(inst, material); };
   }, [geo.length]); // eslint-disable-line react-hooks/exhaustive-deps
   useRenderBudget(globeRef, box, ready);
-  useEffect(() => { bump(600); }, [hover, kbd, selected]);
+  useEffect(() => {
+    beads.current?.setHover(hover ? ccOf(hover) : kbd ? ccOf(kbd) : null);
+    beads.current?.setSel(selected || null);
+    bump(600);
+  }, [hover, kbd, selected, ready]);
   useEffect(() => { bump(1500); }, [pins]);
   const pickRef = useRef(onPick);
   pickRef.current = onPick;
@@ -176,19 +193,16 @@ export const WorldGlobe = ({ stats, onPick, selected, globeRef, width, height })
       if (f) onPick(f);
     }
   };
-  const lit = (f) => f === hover || f === kbd || (selected && ccOf(f) === selected);
   const label = (f) => { const s = byCc[ccOf(f)]; return `<div class="globe-tip">${f.properties.NAME} · ${s?.pets || 0} pets${s?.score ? ` · cutest score ${Number(s.score).toFixed(1)} ${PAW}` : ""}</div>`; };
 
   return (
     <div ref={box} data-testid="world-globe" tabIndex={0} role="application" aria-label={`world globe. arrow keys rotate, enter opens ${kbd ? kbd.properties.NAME : "the country in view"}`} onKeyDown={onKey}
-      className="globe-box relative rounded-[30px]" style={{ width, height }}>
+      className="globe-box relative rounded-[30px]" data-beads="full" style={{ width, height }}>
+      <span className="globe-float-shadow" aria-hidden="true" />
       <Globe ref={globeRef} width={width} height={height} backgroundColor="rgba(0,0,0,0)" globeMaterial={material} showAtmosphere atmosphereColor={atmo0} atmosphereAltitude={0.16}
         rendererConfig={{ antialias: !MOBILE, powerPreference: "high-performance" }}
         polygonsData={geo} polygonsTransitionDuration={MOBILE ? 0 : 250} polygonCapCurvatureResolution={MOBILE ? 12 : 5}
-        polygonAltitude={(f) => (lit(f) ? 0.05 : 0.008)}
-        polygonCapColor={(f) => (lit(f) ? "#FF8A73" : byCc[ccOf(f)] ? (dark ? "#3A3150" : "#FFE2C8") : (dark ? "#26213A" : "#FFF3E4"))}
-        polygonSideColor={() => (dark ? "rgba(127,168,255,.25)" : "rgba(232,111,88,.25)")}
-        polygonStrokeColor={() => (dark ? "#8FB3FF" : "#E9C9B4")}
+        polygonAltitude={0.016} polygonCapMaterial={hidePolys} polygonSideMaterial={hidePolys} polygonStrokeColor={() => false}
         polygonLabel={label} onPolygonHover={setHover} onPolygonClick={(f) => onPick(f)}
         onZoom={(pov) => setAlt(Math.round(pov.altitude * 4) / 4)}
         htmlElementsData={pins} htmlAltitude={0.06} htmlElement={htmlEl} />
@@ -210,26 +224,51 @@ export const SnapGlobe = ({ features, cc, onSnap }) => {
   const f = features.find((x) => ccOf(x) === cc);
   useEffect(() => {
     if (!f) { onSnap(null); return undefined; }
-    let t, untrack, inst;
+    let t, untrack, inst, bd;
     const go = () => {
       const c = centroid(f);
       ref.current?.pointOfView({ ...c, altitude: 1.7 }, 0);
+      bd = addBeads(ref.current, features, ccOf, { count: softwareGL(ref.current.renderer()) ? 6000 : 24000, bloom: false, dark: false });
+      bd.setSel(cc);
       t = setTimeout(async () => { await document.fonts.ready; try { onSnap(ref.current.renderer().domElement.toDataURL("image/png")); } catch { onSnap(null); } }, 1200);
       untrack = trackGlobe(ref.current);
       inst = ref.current;
     };
     if (!mounted) return undefined;
     const wait = setInterval(() => { if (ref.current) { clearInterval(wait); go(); } }, 50);
-    return () => { clearInterval(wait); clearTimeout(t); untrack?.(); if (inst) release(inst); };
+    return () => { clearInterval(wait); clearTimeout(t); untrack?.(); bd?.dispose(); if (inst) release(inst); };
   }, [cc, mounted]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div aria-hidden="true" data-testid="share-globe-offscreen" style={{ position: "fixed", left: -10000, top: 0, width: 480, height: 480, pointerEvents: "none" }}>
-      {mounted && <Globe ref={ref} width={480} height={480} backgroundColor="rgba(0,0,0,0)" globeMaterial={material} showAtmosphere atmosphereColor="#FFD3C2" atmosphereAltitude={0.16}
+      {mounted && <Globe ref={ref} width={480} height={480} backgroundColor="rgba(0,0,0,0)" globeMaterial={material} showAtmosphere atmosphereColor="#BDEFF2" atmosphereAltitude={0.14}
         rendererConfig={{ preserveDrawingBuffer: true, antialias: true }}
         polygonsData={features} polygonsTransitionDuration={0}
-        polygonAltitude={(x) => (ccOf(x) === cc ? 0.04 : 0.008)}
-        polygonCapColor={(x) => (ccOf(x) === cc ? "#FF8A73" : "#FFF3E4")}
-        polygonSideColor={() => "rgba(232,111,88,.25)"} polygonStrokeColor={() => "#E9C9B4"} />}
+        polygonAltitude={0.016} polygonCapMaterial={hidePolys} polygonSideMaterial={hidePolys} polygonStrokeColor={() => false} />}
+    </div>
+  );
+};
+
+const STILL = (() => {
+  if (typeof window === "undefined") return false;
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return true;
+  try { const c = document.createElement("canvas"); return !(c.getContext("webgl2") || c.getContext("webgl")); } catch { return true; }
+})();
+export const useStillGlobe = () => STILL;
+
+// reduced motion / no WebGL: pre-rendered beaded globe + a clickable country list
+export const StillGlobe = ({ stats, features, onPick, names }) => {
+  const dark = useTheme() === "dark";
+  const rows = (stats || []).filter((s) => s.pets).sort((a, b) => b.pets - a.pets);
+  const byCc = Object.fromEntries(features.map((f) => [ccOf(f), f]));
+  return (
+    <div data-testid="world-globe-still" className="h-full flex flex-col md:flex-row items-center gap-4 p-3">
+      <img src={`/world/globe_still_${dark ? "dark" : "light"}.webp`} alt="beaded world globe" className="globe-still" />
+      <ul data-testid="world-still-list" className="flex-1 w-full max-h-full overflow-y-auto hide-scroll grid grid-cols-2 gap-2 content-start">
+        {rows.map((s) => byCc[s.cc] && (
+          <li key={s.cc}><button data-testid={`world-still-${s.cc}`} onClick={() => onPick(byCc[s.cc])} className="w-full min-h-[44px] text-left px-3 py-2 rounded-2xl bg-[var(--surface)] text-[13px] font-extrabold hover:bg-[var(--surface-2)]">
+            {names?.[s.cc] || byCc[s.cc].properties.NAME}<span className="block text-[11.5px] font-bold text-[var(--text-muted)]">{s.pets} pets</span></button></li>
+        ))}
+      </ul>
     </div>
   );
 };

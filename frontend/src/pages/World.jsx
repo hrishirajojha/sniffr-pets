@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { toPng } from "html-to-image";
 import { X, Share2 } from "lucide-react";
 import Frame, { useWidth, WordmarkText, BackButton } from "../components/Frame";
-import { WorldGlobe, SnapGlobe, ccOf, centroid, flyTo } from "../components/WorldGlobe";
+import { WorldGlobe, SnapGlobe, StillGlobe, useStillGlobe, ccOf, centroid, flyTo } from "../components/WorldGlobe";
 import { Sticker } from "../components/Sticker";
 import { Modal } from "../components/Modal";
 import { Paw } from "../components/Doodles";
@@ -273,6 +273,7 @@ export default function World() {
   const snapCc = shareCc && snaps[shareCc] === undefined ? shareCc : pre && snaps[pre] === undefined ? pre : null;
   const geoList = Object.values(feats).filter((f) => f.properties.ISO_A3 !== "ATA");
   const pick = (f) => open({ country: ccOf(f) });
+  const still = useStillGlobe();
   const onDone = (where) => {
     close();
     if (where === "globe") { if (globeRef.current) globeRef.current.controls().autoRotate = true; }
@@ -294,7 +295,8 @@ export default function World() {
           <div data-testid="world-title" className="px-4 pt-3 pr-[92px] lg:pr-4"><h1 className="f-display f-hero text-[34px] md:text-[44px] leading-none">explore the world</h1><p data-testid="world-subtitle" className="text-[12.5px] font-bold text-[var(--text-muted)] mt-1">drag to spin · tap a country · arrow keys + enter</p></div>
           {/* pins live inside this box, so they always keep >=24px from the subtitle */}
           <div ref={boxRef} data-testid="world-globe-area" className={`relative overflow-hidden mt-6 ${desk ? "flex-1 min-h-0" : "h-[46vh] min-h-[300px]"}`}>
-            {box.w > 0 && box.h > 0 && <WorldGlobe stats={stats} onPick={pick} selected={country?.cc} globeRef={globeRef} width={box.w} height={box.h} />}
+            {still ? <StillGlobe stats={stats} features={geoList} onPick={pick} names={names} />
+              : box.w > 0 && box.h > 0 && <WorldGlobe stats={stats} onPick={pick} selected={country?.cc} globeRef={globeRef} width={box.w} height={box.h} />}
           </div>
         </div>
         {desk ? (
