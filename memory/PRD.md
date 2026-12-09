@@ -110,3 +110,12 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 - Hidden /font-test (noindex): big e on checkerboard, size ramp, specimens 32/64/128/200 light/dark/doodle, overlay compare, metrics table
 - Share captures await document.fonts.ready; country share PNG embeds fonts (fallback skipFonts); FitTitle refits after fonts load / resize
 - Open: PetCard trait chips clipped at 390 with long names; some text-3xl f-display headings lack f-hero; .f-serif accents still Fredoka; OG images server-rendered with bundled Bricolage
+
+## Theme tokens + contrast (Dec 2026)
+- Semantic tokens (--bg/--surface/--surface-2/--text/--text-muted/--text-on-accent/--border/--focus/--accent/--placeholder/--overlay) in index.css; legacy names alias them; Clerk appearance per theme; sonner via tokens
+- Contrast suite: frontend/tests/contrast/test_contrast.py (+ test_contrast_extra.py by testing agent); run with /root/pwenv (playwright + axe-core)
+
+## Landing hero redesign (Dec 2026)
+- components/Hero.jsx + heroPlay.js (verlet yarn/leash, cat layers head/body/tail/paw, puppy/kitten cursor, pounce + boop, yarn loops / paw prints fading 20s, Del clears, idle 8s yawn/sit, sniff lens S/+/-), lib/lofi.js WebAudio loop
+- Cut-outs in public/hero/*.webp (AI-generated, BiRefNet cut via /app/design/cutout_hero.py)
+- Reduced motion: static cat + puppy; loop pauses off-screen / hidden tab; DPR cap 1.5 on touch
