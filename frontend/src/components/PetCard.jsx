@@ -25,7 +25,7 @@ const Front = ({ pet, onMore }) => {
       </div>
       <div className="px-1.5 pt-2.5">
         <div className="flex items-start justify-between gap-2">
-          <h2 data-testid="card-pet-name" className="f-display text-[30px] leading-none">{pet.name}, <span className="font-medium text-[var(--muted)]">{pet.age}</span></h2>
+          <h2 data-testid="card-pet-name" className="f-display f-hero text-[30px] leading-none">{pet.name}, <span className="font-medium text-[var(--muted)]">{pet.age}</span></h2>
           {onMore && (
             <button data-testid="card-more-button" aria-label={`more about ${pet.name}`} onPointerDownCapture={(e) => e.stopPropagation()}
               onClick={(e) => { e.stopPropagation(); onMore(pet); }} className="min-tap -mt-2 -mr-1.5 rounded-full flex items-center justify-center hover:bg-[var(--paper)] transition-colors">

@@ -18,6 +18,7 @@ const Top = lazy(() => import("./pages/Top"));
 const World = lazy(() => import("./pages/World"));
 const Chat = lazy(() => import("./pages/Thread"));
 const Admin = lazy(() => import("./pages/Admin"));
+const FontTest = lazy(() => import("./pages/FontTest"));
 
 const AuthPage = ({ mode }) => {
   const [q] = useSearchParams();
@@ -62,6 +63,7 @@ function App() {
             <Route path="/top" element={<Top />} />
             <Route path="/world" element={<World />} />
             <Route path="/admin" element={<Admin />} />
+            <Route path="/font-test" element={<FontTest />} />
             <Route path="/sign-in/*" element={<AuthPage mode="in" />} />
             <Route path="/sign-up/*" element={<AuthPage mode="up" />} />
             <Route path="*" element={<Landing />} />

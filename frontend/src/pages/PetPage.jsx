@@ -17,7 +17,7 @@ import { useSwipe, ME_FALLBACK } from "./Swipe";
 const Stat = ({ label, value, icon, testId, r }) => (
   <div className="card-paper p-2 text-center" style={{ transform: `rotate(${r}deg)` }}>
     <div className="flex justify-center text-[var(--coral-ink)]">{icon}</div>
-    <div data-testid={testId} className="f-display text-[34px] mt-1">{value}</div>
+    <div data-testid={testId} className="f-display f-hero text-[34px] mt-1">{value}</div>
     <div className="f-mono text-[10px] text-[var(--muted)]">{label}</div>
   </div>
 );
@@ -42,7 +42,7 @@ const OwnerView = ({ pet }) => {
   const copy = async () => { ev("share_clicked", "copy"); try { await navigator.clipboard.writeText(link); toast.success("link copied. go get fans."); } catch { toast(link); } };
   return (
     <div data-testid="owner-pet-view">
-      <h1 className="f-display text-[36px] mt-4">{pet.name}'s <span className="f-serif font-normal text-[var(--coral-ink)]">fan club</span></h1>
+      <h1 className="f-display f-hero text-[36px] mt-4">{pet.name}'s <span className="f-serif font-normal text-[var(--coral-ink)]">fan club</span></h1>
       <div className="h-4" />
       <div className="grid grid-cols-4 gap-2">
         <Stat label="sniffs" value={pet.sniffs} icon={<Heart size={22} filled />} testId="pet-sniff-counter-stat" r={-1.5} />
@@ -93,7 +93,7 @@ const VisitorView = ({ pet }) => {
   const onDone = async (action) => { setResult({ action }); const d = await send(pet, action); if (d?.already) setResult({ action, already: true }); };
   return (
     <div data-testid="public-pet-container">
-      <h1 className="f-display text-[28px] mt-3">{pet.name} wants to be <span className="f-serif font-normal text-[var(--coral-ink)]">sniffed</span></h1>
+      <h1 className="f-display f-hero text-[28px] mt-3">{pet.name} wants to be <span className="f-serif font-normal text-[var(--coral-ink)]">sniffed</span></h1>
       <p className="f-mono text-[11px] text-[var(--muted)] mt-1">swipe right if they're a good {pet.species}. (they are.)</p>
       <div className="relative h-[440px] mt-3">
         {!result && <TopCard ref={top} pet={pet} onDone={onDone} />}

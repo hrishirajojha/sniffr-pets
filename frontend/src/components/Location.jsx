@@ -51,7 +51,7 @@ export const LocationCard = ({ open, onDone, onClose }) => {
   return (
     <Modal open={open} onClose={onClose} title="find pets near you" testId="location-permission-card" variant="center" className="px-6 pt-6 pb-5 text-center">
       <DogPin />
-      <h2 className="f-display text-[28px] mt-2">find pets near you for playdates?</h2>
+      <h2 className="f-display f-hero text-[28px] mt-2">find pets near you for playdates?</h2>
       <p className="text-[13px] font-bold text-[var(--muted)] mt-2">we only keep a rough ~1 km area. nobody ever sees your exact spot or address.</p>
       <div className="flex flex-col gap-2.5 mt-5">
         <button data-testid="btn-location-use-gps" onClick={() => run(askArea)} disabled={busy} className="btn btn-red w-full"><MapPin size={18} />use my location</button>

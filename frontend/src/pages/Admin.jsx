@@ -87,7 +87,7 @@ export default function Admin() {
     <Frame>
       <div data-testid="admin-page" className="px-4 pt-4 pb-8">
         <div className="flex items-center justify-between"><Wordmark className="text-[26px]" /><UserButton /></div>
-        <h1 className="f-display text-[34px] mt-3">admin <span className="f-serif text-[var(--coral-ink)]">desk</span></h1>
+        <h1 className="f-display f-hero text-[34px] mt-3">admin <span className="f-serif text-[var(--coral-ink)]">desk</span></h1>
         <div className="flex gap-1.5 mt-3 overflow-x-auto hide-scroll">
           {TABS.map((t) => <button key={t} data-testid={`admin-tab-${t}`} onClick={() => { if (t !== tab) { setData(null); setTab(t); } }} className={`pill min-h-[44px] ${tab === t ? "pill-on" : ""}`}>{t}</button>)}
         </div>

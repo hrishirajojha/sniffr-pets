@@ -36,7 +36,7 @@ export const MatchScreen = ({ me, pet, onReport, onClose, onChat }) => {
     <div className="absolute -right-24 bottom-24 w-96 h-96 rounded-full bg-[var(--peach)] opacity-70 blur-2xl" aria-hidden="true" />
     <Confetti />
     <div className="relative flex-1 flex flex-col items-center justify-center px-6 w-full max-w-[560px] mx-auto">
-      <motion.h1 data-testid="match-screen-headline" className="f-display text-[58px] text-center" initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: [0.6, 1.08, 1], opacity: 1 }} transition={{ duration: 0.6 }}>
+      <motion.h1 data-testid="match-screen-headline" className="f-display f-hero text-[58px] text-center" initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: [0.6, 1.08, 1], opacity: 1 }} transition={{ duration: 0.6 }}>
         it's a match!
       </motion.h1>
       <div className="relative h-56 w-full mt-4">

@@ -1,0 +1,15 @@
+Sniffr Display — FONTLOG
+
+Derived from Gluten (Copyright 2020 The Gluten Project Authors, https://github.com/Etcetera-Type-Co/Gluten),
+licensed under the SIL Open Font License 1.1 (see OFL.txt). "Gluten" declares no Reserved Font Name;
+the modified font is nevertheless renamed "Sniffr Display".
+
+Changes (Dec 2026):
+- Static instances of the variable font at wght 700 (Bold) and 800 (ExtraBold), slnt 0.
+- Lowercase "e": the original eye counter is replaced by a transparent paw-print counter (one pad, four toes),
+  fitted so every wall keeps at least ~100 font units of ink. Outer contour, advance width, side bearings,
+  vertical metrics and kerning are unchanged. Accented e-glyphs that reference "e" inherit the paw.
+- Family/style names updated; copyright and license fields kept.
+Build scripts: /app/design/fonts (fontTools).
+
+Usage in sniffr: Sniffr Display for display text >= 28px; plain Gluten (same instances, unmodified) below 28px.

@@ -60,7 +60,7 @@ export default function Landing() {
                 <Paw size={20} className="absolute right-[40%] bottom-0 text-[var(--tomato)] opacity-70 -rotate-12" />
               </motion.div>
               <div className="lg:order-1">
-              <motion.h1 {...pop(1)} data-testid="landing-hero-tagline" className="f-display text-[44px] md:text-[64px] lg:text-[86px] mt-2">
+              <motion.h1 {...pop(1)} data-testid="landing-hero-tagline" className="f-display f-hero text-[44px] md:text-[64px] lg:text-[86px] mt-2">
                 swipe right on <span className="hl">good boys</span>
               </motion.h1>
               <motion.p {...pop(2)} className="f-marker text-[24px] lg:text-[34px] text-[var(--muted)] mt-1 lg:mt-3 leading-tight">(and girls, and that one weird lizard)</motion.p>
@@ -73,7 +73,7 @@ export default function Landing() {
               </div>
               </div>
               <section id="how-it-works" data-testid="landing-how-it-works" className="mt-10 lg:mt-16 pb-6">
-                <h2 className="f-display text-[28px] lg:text-[44px]">how it works</h2>
+                <h2 className="f-display f-hero text-[28px] lg:text-[44px]">how it works</h2>
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-6 mt-3 lg:mt-6">
                   {HOW.map(([t, d, c], i) => (
                     <motion.div key={t} initial={{ opacity: 0, scale: 0.85 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }}

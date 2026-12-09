@@ -68,7 +68,7 @@ const CountryPanel = ({ country, focusId, onClose, onDone }) => {
     <div data-testid="country-panel" className="px-5 pb-6 pt-3">
       <BackButton testId="country-panel-back" onClick={onClose} className="mb-2" />
       <div className="flex items-center justify-between gap-2">
-        <h2 className="f-display text-[28px]">pets of {country.name}</h2>
+        <h2 className="f-display f-hero text-[28px]">pets of {country.name}</h2>
         <button data-testid="country-panel-close" aria-label="close" onClick={onClose} className="min-tap rounded-full flex items-center justify-center hover:bg-[var(--desk)]"><X size={20} /></button>
       </div>
       <p className="text-[12px] font-bold text-[var(--muted)]">rate them for fun. matches and chats stay local.</p>
@@ -92,7 +92,7 @@ const CountryPanel = ({ country, focusId, onClose, onDone }) => {
             className="mt-4 rounded-[28px] bg-[var(--desk)] p-4">
             <div className="flex justify-center"><Sticker pet={pet} size={190} rotate={-3} /></div>
             <div className="flex items-baseline justify-between mt-2">
-              <h3 data-testid="country-pet-name" className="f-display text-[28px]">{pet.name}, <span className="text-[var(--muted)] font-medium">{pet.age}</span></h3>
+              <h3 data-testid="country-pet-name" className="f-display f-hero text-[28px]">{pet.name}, <span className="text-[var(--muted)] font-medium">{pet.age}</span></h3>
               <span className="text-[11px] font-black text-[var(--muted)]">{pet.species}{pet.demo ? " · demo pet" : ""}</span>
             </div>
             <p className="text-[14px] font-bold whitespace-pre-line mt-1">{pet.bio}</p>
@@ -177,7 +177,7 @@ const ShareCountry = ({ row, snap, onClose }) => {
 
 const Leaderboard = ({ data, names, onShare, onPet }) => (
   <section data-testid="cutest-country-leaderboard" className="px-5 py-5">
-    <h2 className="f-display text-[28px]">cutest countries</h2>
+    <h2 className="f-display f-hero text-[28px]">cutest countries</h2>
     <p className="text-[12px] font-bold text-[var(--muted)]">by average paw rating · min 20 ratings</p>
     {!data ? <div className="py-8 flex justify-center"><PawSpinner /></div> : (
       <>
@@ -279,7 +279,7 @@ export default function World() {
     <Frame wide={desk}>
       <div data-testid="world-page" className={desk ? "h-full overflow-hidden grid grid-cols-[minmax(0,1fr)_440px] gap-4 px-4 pb-2" : "flex flex-col"}>
         <div className={`flex flex-col ${desk ? "min-h-0 h-full" : ""}`}>
-          <div data-testid="world-title" className="px-4 pt-3 pr-[92px] lg:pr-4"><h1 className="f-display text-[34px] md:text-[44px] leading-none">explore the world</h1><p data-testid="world-subtitle" className="text-[12.5px] font-bold text-[var(--muted)] mt-1">drag to spin · tap a country · arrow keys + enter</p></div>
+          <div data-testid="world-title" className="px-4 pt-3 pr-[92px] lg:pr-4"><h1 className="f-display f-hero text-[34px] md:text-[44px] leading-none">explore the world</h1><p data-testid="world-subtitle" className="text-[12.5px] font-bold text-[var(--muted)] mt-1">drag to spin · tap a country · arrow keys + enter</p></div>
           {/* pins live inside this box, so they always keep >=24px from the subtitle */}
           <div ref={boxRef} data-testid="world-globe-area" className={`relative overflow-hidden mt-6 ${desk ? "flex-1 min-h-0" : "h-[46vh] min-h-[300px]"}`}>
             {box.w > 0 && box.h > 0 && <WorldGlobe stats={stats} onPick={pick} selected={country?.cc} globeRef={globeRef} width={box.w} height={box.h} />}

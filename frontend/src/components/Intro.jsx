@@ -114,7 +114,7 @@ export const Intro = ({ onDone }) => {
       </div>
       <div className="absolute left-0 right-0 top-[40%] flex flex-col items-center">
         {!leaving && (
-          <motion.div layoutId="sniffr-wordmark" className="f-display text-[64px] md:text-[110px] lg:text-[140px] lowercase text-[var(--ink)] flex" transition={{ type: "spring", stiffness: 320, damping: 26 }}>
+          <motion.div layoutId="sniffr-wordmark" className="f-display f-hero text-[64px] md:text-[110px] lg:text-[140px] lowercase text-[var(--ink)] flex" transition={{ type: "spring", stiffness: 320, damping: 26 }}>
             {"sniffr".split("").map((ch, i) => (
               <motion.span key={i} initial={reduce ? false : { y: 40, opacity: 0, scale: 0.6 }} animate={{ y: 0, opacity: 1, scale: 1 }}
                 transition={{ delay: d(end + 0.45 + i * 0.07), type: "spring", stiffness: 420, damping: 13 }}>{ch}</motion.span>
