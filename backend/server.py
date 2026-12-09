@@ -1,4 +1,5 @@
 import asyncio
+import hashlib
 import logging
 import os
 import random
@@ -531,6 +532,35 @@ async def leaderboard():
         p["weekly_sniffs"] = p.get("seed_weekly", 0) + weekly.get(p["id"], 0)
     pets.sort(key=lambda p: -p["weekly_sniffs"])
     return pets[:10]
+
+
+# ---------- homepage pet park ----------
+PARK_CAST = ["seed01", "seed14", "seed30", "seed02", "seed08", "seed21", "seed25", "seed03"]
+ZOOMY = {"zoomies at 3am", "loves car rides", "steals socks", "barks at the delivery guy"}
+CALM = {"professional napper", "sleeps on your face", "judges you silently"}
+
+
+@api.get("/park/cast")
+async def park_cast():
+    pets = {p["id"]: p for p in await db.pets.find({"id": {"$in": PARK_CAST}, "hidden": {"$ne": True}},
+                                                   {"_id": 0, "id": 1, "name": 1, "species": 1, "bio": 1, "photo_url": 1, "cutout": 1}).to_list(20)}
+    return [pets[i] for i in PARK_CAST if i in pets]
+
+
+@api.get("/compat")
+async def compat(a: str = Query(..., min_length=1, max_length=64), b: str = Query(..., min_length=1, max_length=64)):
+    if a == b:
+        raise HTTPException(422, "a pet can't boop itself")
+    proj = {"_id": 0, "traits": 1, "looking_for": 1, "species": 1}
+    pa, pb = [await db.pets.find_one({"id": x, "hidden": {"$ne": True}}, proj) for x in (a, b)]
+    if not pa or not pb:
+        raise HTTPException(404, "pet not found")
+    ta, tb = set(pa.get("traits") or []), set(pb.get("traits") or [])
+    h = int(hashlib.md5("|".join(sorted([a, b])).encode()).hexdigest(), 16)
+    overall = 58 + 11 * len(ta & tb) + (7 if pa.get("looking_for") == pb.get("looking_for") else 0) + (4 if pa.get("species") == pb.get("species") else 0) + h % 13
+    za, zb = len(ta & ZOOMY) - len(ta & CALM), len(tb & ZOOMY) - len(tb & CALM)
+    zoom = 74 - 13 * abs(za - zb) + (h // 13) % 22
+    return {"overall": clamp(overall, 55, 99), "zoomies_sync": clamp(zoom, 20, 99)}
 
 
 app.include_router(api)

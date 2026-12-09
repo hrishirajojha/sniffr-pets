@@ -42,7 +42,7 @@ const Story = ({ me, pet, rep }) => (
   </div>
 );
 
-const Square = ({ me, pet, rep }) => (
+export const Square = ({ me, pet, rep }) => (
   <div className="relative w-[400px] h-[400px] bg-[#FFF8F0] overflow-hidden p-5 flex flex-col text-[#3B2A25]">
     <BG />
     <div className="relative flex items-center justify-between"><WordmarkText className="text-[24px]" /><span className="text-[10px] font-extrabold bg-[var(--surface)] rounded-full px-2.5 py-1">it's a match!</span></div>

@@ -4,15 +4,9 @@ import { useNavigate } from "react-router-dom";
 import { motion, LayoutGroup } from "framer-motion";
 import Frame, { WordmarkText } from "../components/Frame";
 import { Intro, shouldPlayIntro } from "../components/Intro";
-import { Hero } from "../components/Hero";
+import { PetPark } from "../components/park/PetPark";
+import { NearRow, HowSniffr, WorldPeek, ShareExample, PageFooter } from "../components/park/ParkSections";
 import { prefetchDeck, getActivePet, ev } from "../lib/api";
-
-const HOW = [
-  ["make a profile", "upload a photo. we cut your pet into a sticker and write their bio.", "var(--peach)"],
-  ["swipe as your pet", "sniff, pass or send a super treat.", "var(--butter)"],
-  ["match & chat", "when both humans sniff, you can talk. or let the pets do it.", "var(--mint)"],
-  ["share the report", "zoomies sync, nap compatibility, one red flag.", "var(--sky)"],
-];
 
 export default function Landing() {
   const nav = useNavigate();
@@ -34,22 +28,14 @@ export default function Landing() {
           </header>
           {!intro && (
             <>
-              <div className="-mx-5 md:-mx-12 mt-3 lg:mt-4 lg:mx-[calc(50%-50vw+0px)] lg:w-auto">
-                <Hero me={me} />
+              <div className="-mx-5 md:-mx-12 mt-3 lg:mt-4 lg:mx-[calc(50%-50vw)]">
+                <PetPark me={me} />
               </div>
-              <section id="how-it-works" data-testid="landing-how-it-works" className="mt-10 lg:mt-16 pb-6">
-                <h2 className="f-display f-hero text-[28px] lg:text-[44px]">how it works</h2>
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-6 mt-3 lg:mt-6">
-                  {HOW.map(([t, d, c], i) => (
-                    <motion.div key={t} initial={{ opacity: 0, scale: 0.85 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }}
-                      transition={{ type: "spring", stiffness: 320, damping: 18, delay: i * 0.06 }} className="card-paper p-4 lg:p-7 lg:hover:-rotate-1 transition-transform">
-                      <span className="w-9 h-9 rounded-full flex items-center justify-center f-display text-lg" style={{ background: c }}>{i + 1}</span>
-                      <div className="f-display text-[17px] mt-2 leading-tight">{t}</div>
-                      <p className="text-[12.5px] text-[var(--text-muted)] mt-1 leading-snug">{d}</p>
-                    </motion.div>
-                  ))}
-                </div>
-              </section>
+              <NearRow />
+              <HowSniffr />
+              <WorldPeek />
+              <ShareExample />
+              <PageFooter />
             </>
           )}
         </div>
