@@ -21,6 +21,7 @@ export const ParkScene = ({ L }) => (
       ))}
     </div>
     <div className="park-night-only">
+      <span data-testid="park-moon" className="scene-moon" style={{ right: L.mobile ? "8%" : "10%", top: L.mobile ? "2%" : "6%" }} />
       {STARS.map((s, i) => <span key={i} className="tw-star" style={{ left: `${s.l}%`, top: `${s.t}%`, animationDelay: `${s.d}s` }} />)}
     </div>
     <div className="pk-props">

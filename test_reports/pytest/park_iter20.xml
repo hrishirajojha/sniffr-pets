@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="6" skipped="0" tests="46" time="159.665" timestamp="2026-12-09T12:45:05.158244+00:00" hostname="agent-env-14349f7b-7032-48ff-9138-5f3276e701d3"><testcase classname="tests.park.test_park" name="test_cta_nav[park-cta-create-/create]" time="6.215" /><testcase classname="tests.park.test_park" name="test_look[light-390]" time="7.311" /><testcase classname="tests.park.test_park" name="test_look[dark-390]" time="7.024" /><testcase classname="tests.park.test_park" name="test_cta_nav[park-cta-near-/swipe]" time="4.497" /><testcase classname="tests.park.test_park" name="test_look[dark-1440]" time="5.485" /><testcase classname="tests.park.test_park" name="test_look[light-1440]" time="5.321" /><testcase classname="tests.park.test_park" name="test_behaviours" time="10.213" /><testcase classname="tests.park.test_park" name="test_look[dark-1920]" time="5.038" /><testcase classname="tests.park.test_park" name="test_look[light-1920]" time="5.128" /><testcase classname="tests.park.test_park" name="test_grass_mouse_moved_away" time="6.705" /><testcase classname="tests.park.test_park" name="test_reduced[390]" time="6.512" /><testcase classname="tests.park.test_park" name="test_hover_bubble" time="6.485" /><testcase classname="tests.park.test_park" name="test_grass_mouse_stays" time="6.821" /><testcase classname="tests.park.test_park" name="test_reduced[1440]" time="7.018" /><testcase classname="tests.park.test_park" name="test_hover_dog_freezes" time="5.111" /><testcase classname="tests.park.test_park" name="test_grass_near_dog_mouse_stays" time="5.298" /><testcase classname="tests.park.test_park" name="test_pause_offscreen" time="6.086" /><testcase classname="tests.park.test_park" name="test_drag_boop" time="7.485" /><testcase classname="tests.park.test_park" name="test_keyboard" time="4.701" /><testcase classname="tests.park.test_park" name="test_visitor_pet" time="5.683" /><testcase classname="tests.park.test_park" name="test_frisbee" time="6.798" /><testcase classname="tests.park.test_park" name="test_near_row_no_area" time="4.715" /><testcase classname="tests.park.test_park" name="test_mobile_touch[light]" time="9.412" /><testcase classname="tests.park.test_park" name="test_near_row_with_area[390]" time="25.409"><failure message="playwright._impl._errors.TimeoutError: Page.wait_for_selector: Timeout 25000ms exceeded.&#10;Call log:&#10;  - waiting for locator(&quot;[data-testid=park-hero]&quot;) to be visible">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/pw-browsers/chromium-1255/chrome-linux-arm64/chrome&gt; version=159.0.8154.6&gt;
+width = 390
+
+    @pytest.mark.parametrize("width", [390, 1440])
+    def test_near_row_with_area(browser, width):
+        extra = "localStorage.setItem('sniffr_area', JSON.stringify({lat:12.97,lon:77.59,area:'Bengaluru',country:'IN'}));"
+&gt;       ctx, page, errs = open_page(browser, width, mobile=width == 390, extra=extra)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/park/test_park.py:457: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/park/test_park.py:45: in open_page
+    page.wait_for_selector("[data-testid=park-hero]", timeout=25000)
+/root/pwenv/lib/python3.11/site-packages/playwright/sync_api/_generated.py:21403: in wait_for_selector
+    self._sync(
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/page.py:464: in wait_for_selector
+    return await self._main_frame.wait_for_selector(
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/frame.py:418: in wait_for_selector
+    result = await self._channel.waitForSelector(
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/channel_owner.py:398: in _mapped
+    return mapper(await awaitable)
+                  ^^^^^^^^^^^^^^^
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/channel_owner.py:387: in finish
+    raise e from None
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/channel_owner.py:352: in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;playwright._impl.utils.zones.Zone object at 0xf9060011ca10&gt;
+func = &lt;function ChannelOwner._wrap_api_call.&lt;locals&gt;.finish.&lt;locals&gt;.&lt;lambda&gt; at 0xf9060030e7a0&gt;
+
+    async def run_async(self, func: Callable[[], Awaitable[R]]) -&gt; R:
+        # Python: run() of an async function. The coroutine runs when it is awaited,
+        # so the zone must be current while it is awaited, not while it is created.
+        token = _async_local_storage.set(self)
+        try:
+&gt;           return await func()
+                   ^^^^^^^^^^^^
+E           playwright._impl._errors.TimeoutError: Page.wait_for_selector: Timeout 25000ms exceeded.
+E           Call log:
+E             - waiting for locator("[data-testid=park-hero]") to be visible
+
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/utils/zones.py:58: TimeoutError</failure></testcase><testcase classname="tests.park.test_park" name="test_frisbee_keyboard_and_hint_persist" time="25.204"><failure message="playwright._impl._errors.TimeoutError: Page.wait_for_selector: Timeout 25000ms exceeded.&#10;Call log:&#10;  - waiting for locator(&quot;[data-testid=park-hero]&quot;) to be visible">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/pw-browsers/chromium-1255/chrome-linux-arm64/chrome&gt; version=159.0.8154.6&gt;
+
+    def test_frisbee_keyboard_and_hint_persist(browser):
+&gt;       ctx, page, _ = open_page(browser, 1440)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/park/test_park.py:261: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/park/test_park.py:45: in open_page
+    page.wait_for_selector("[data-testid=park-hero]", timeout=25000)
+/root/pwenv/lib/python3.11/site-packages/playwright/sync_api/_generated.py:21403: in wait_for_selector
+    self._sync(
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/page.py:464: in wait_for_selector
+    return await self._main_frame.wait_for_selector(
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/frame.py:418: in wait_for_selector
+    result = await self._channel.waitForSelector(
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/channel_owner.py:398: in _mapped
+    return mapper(await awaitable)
+                  ^^^^^^^^^^^^^^^
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/channel_owner.py:387: in finish
+    raise e from None
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/channel_owner.py:352: in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;playwright._impl.utils.zones.Zone object at 0xfffa515d9150&gt;
+func = &lt;function ChannelOwner._wrap_api_call.&lt;locals&gt;.finish.&lt;locals&gt;.&lt;lambda&gt; at 0xfffa515bfec0&gt;
+
+    async def run_async(self, func: Callable[[], Awaitable[R]]) -&gt; R:
+        # Python: run() of an async function. The coroutine runs when it is awaited,
+        # so the zone must be current while it is awaited, not while it is created.
+        token = _async_local_storage.set(self)
+        try:
+&gt;           return await func()
+                   ^^^^^^^^^^^^
+E           playwright._impl._errors.TimeoutError: Page.wait_for_selector: Timeout 25000ms exceeded.
+E           Call log:
+E             - waiting for locator("[data-testid=park-hero]") to be visible
+
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/utils/zones.py:58: TimeoutError</failure></testcase><testcase classname="tests.park.test_park" name="test_mobile_touch[dark]" time="25.489"><failure message="playwright._impl._errors.TimeoutError: Page.wait_for_selector: Timeout 25000ms exceeded.&#10;Call log:&#10;  - waiting for locator(&quot;[data-testid=park-hero]&quot;) to be visible">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/pw-browsers/chromium-1255/chrome-linux-arm64/chrome&gt; version=159.0.8154.6&gt;
+theme = 'dark'
+
+    @pytest.mark.parametrize("theme", ["light", "dark"])
+    def test_mobile_touch(browser, theme):
+&gt;       ctx, page, errs = open_page(browser, 390, theme, mobile=True)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/park/test_park.py:419: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/park/test_park.py:45: in open_page
+    page.wait_for_selector("[data-testid=park-hero]", timeout=25000)
+/root/pwenv/lib/python3.11/site-packages/playwright/sync_api/_generated.py:21403: in wait_for_selector
+    self._sync(
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/page.py:464: in wait_for_selector
+    return await self._main_frame.wait_for_selector(
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/frame.py:418: in wait_for_selector
+    result = await self._channel.waitForSelector(
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/channel_owner.py:398: in _mapped
+    return mapper(await awaitable)
+                  ^^^^^^^^^^^^^^^
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/channel_owner.py:387: in finish
+    raise e from None
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/channel_owner.py:352: in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;playwright._impl.utils.zones.Zone object at 0xffb1bd865990&gt;
+func = &lt;function ChannelOwner._wrap_api_call.&lt;locals&gt;.finish.&lt;locals&gt;.&lt;lambda&gt; at 0xffb1bcd56700&gt;
+
+    async def run_async(self, func: Callable[[], Awaitable[R]]) -&gt; R:
+        # Python: run() of an async function. The coroutine runs when it is awaited,
+        # so the zone must be current while it is awaited, not while it is created.
+        token = _async_local_storage.set(self)
+        try:
+&gt;           return await func()
+                   ^^^^^^^^^^^^
+E           playwright._impl._errors.TimeoutError: Page.wait_for_selector: Timeout 25000ms exceeded.
+E           Call log:
+E             - waiting for locator("[data-testid=park-hero]") to be visible
+
+/root/pwenv/lib/python3.11/site-packages/playwright/_impl/utils/zones.py:58: TimeoutError</failure></testcase><testcase classname="tests.park.test_park" name="test_near_row_with_area[1440]" time="3.700" /><testcase classname="tests.park.test_park" name="test_intro_plays" time="3.843" /><testcase classname="tests.park.test_park" name="test_sections" time="8.112" /><testcase classname="tests.park.test_park" name="test_contrast[light-390]" time="13.610" /><testcase classname="tests.park.test_park" name="test_contrast[light-1440]" time="14.502" /><testcase classname="tests.park.test_park" name="test_contrast[dark-390]" time="13.795" /><testcase classname="tests.park.test_park" name="test_contrast[dark-1440]" time="13.784" /><testcase classname="tests.park.test_park" name="test_frisbee_midair_catch_rate" time="29.695"><failure message="AssertionError: assert 3 &gt;= 4&#10; +  where 3 = len([{'id': 'toast', 'd': 0.16, 'fz': 170.41392413762384, 'st': 'fly'}, {'id': 'toast', 'd': 0, 'fz': 0, 'st': 'ground'}, {'id': 'toast', 'd': 0, 'fz': 0, 'st': 'ground'}])">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/pw-browsers/chromium-1255/chrome-linux-arm64/chrome&gt; version=159.0.8154.6&gt;
+
+    def test_frisbee_midair_catch_rate(browser):
+        """throw 5 times (mouse fling); record whether the catch happened mid-air (catchBy delay&gt;0 =&gt; jump)"""
+        ctx, page, errs = open_page(browser, 1440)
+        page.evaluate("(()=&gt;{const P=window.__park;window.__catches=[];const o=P.catchBy.bind(P);P.catchBy=(p,d)=&gt;{window.__catches.push({id:p.id,d,fz:P.fr.z,st:P.fr.state});o(p,d)}})()")
+        for n in range(5):
+            page.wait_for_function("window.__park.fr.state==='rest'", timeout=25000)
+            x, y = center(page, "park-frisbee")
+            page.mouse.move(x, y); page.mouse.down()
+            dirx = -1 if x &gt; 720 else 1
+            for i in range(1, 7):
+                page.mouse.move(x + dirx * 35 * i, y - 28 * i); page.wait_for_timeout(16)
+            page.mouse.up()
+            page.mouse.move(720 + dirx * 200, 700)
+            page.wait_for_timeout(1500)
+        page.wait_for_function("window.__park.fr.state==='rest'", timeout=25000)
+        c = page.evaluate("window.__catches")
+        print("catches", c)
+&gt;       assert len(c) &gt;= 4
+E       AssertionError: assert 3 &gt;= 4
+E        +  where 3 = len([{'id': 'toast', 'd': 0.16, 'fz': 170.41392413762384, 'st': 'fly'}, {'id': 'toast', 'd': 0, 'fz': 0, 'st': 'ground'}, {'id': 'toast', 'd': 0, 'fz': 0, 'st': 'ground'}])
+
+tests/park/test_park.py:549: AssertionError</failure></testcase><testcase classname="tests.park.test_park" name="test_nav_and_pages[390]" time="26.997" /><testcase classname="tests.park.test_park" name="test_nav_and_pages[1440]" time="24.384" /><testcase classname="tests.park.test_park" name="test_parrot_bubble_not_covered[390]" time="6.202" /><testcase classname="tests.park.test_park" name="test_parrot_bubble_not_covered[1440]" time="6.100" /><testcase classname="tests.park.test_park" name="test_parrot_bubble_not_covered[1920]" time="5.607" /><testcase classname="tests.park.test_park" name="test_boop_parrot_ctas_clickable[390]" time="10.213" /><testcase classname="tests.park.test_park" name="test_boop_parrot_ctas_clickable[1440]" time="7.791" /><testcase classname="tests.park.test_park" name="test_assets_and_props" time="6.299"><failure message="AssertionError: ['https://sniffr-pets--71uf70ts.preview.emergentagent.com/park/pet_beagle_jump.webp']&#10;assert not ['https://sniffr-pets--71uf70ts.preview.emergentagent.com/park/pet_beagle_jump.webp']">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/pw-browsers/chromium-1255/chrome-linux-arm64/chrome&gt; version=159.0.8154.6&gt;
+
+    def test_assets_and_props(browser):
+        for theme in ["light", "dark"]:
+            ctx, page, errs = open_page(browser, 1440, theme)
+            page.wait_for_timeout(1500)
+            bad = page.evaluate("[...document.querySelectorAll('[data-testid=park-hero] img')].filter(i=&gt;!i.complete||i.naturalWidth===0).map(i=&gt;i.src)")
+&gt;           assert not bad, bad
+E           AssertionError: ['https://sniffr-pets--71uf70ts.preview.emergentagent.com/park/pet_beagle_jump.webp']
+E           assert not ['https://sniffr-pets--71uf70ts.preview.emergentagent.com/park/pet_beagle_jump.webp']
+
+tests/park/test_park.py:617: AssertionError</failure></testcase><testcase classname="tests.park.test_park" name="test_frisbee_wakes_cat" time="8.503"><failure message="AssertionError: assert 'peek' == 'sleep'&#10;  &#10;  - sleep&#10;  + peek">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/pw-browsers/chromium-1255/chrome-linux-arm64/chrome&gt; version=159.0.8154.6&gt;
+
+    def test_frisbee_wakes_cat(browser):
+        ctx, page, _ = open_page(browser, 1440)
+        page.get_by_test_id("park-frisbee").focus(); page.keyboard.press("Enter")
+        page.wait_for_timeout(150)
+        assert page.locator("[data-park-pet=mango]").get_attribute("data-pose") == "peek"
+        page.wait_for_timeout(2300)
+&gt;       assert page.locator("[data-park-pet=mango]").get_attribute("data-pose") == "sleep"
+E       AssertionError: assert 'peek' == 'sleep'
+E         
+E         - sleep
+E         + peek
+
+tests/park/test_park.py:661: AssertionError</failure></testcase><testcase classname="tests.park.test_park" name="test_poses_static" time="19.017" /><testcase classname="tests.park.test_park" name="test_dogs_sniff_nose_to_nose" time="19.489" /><testcase classname="tests.park.test_park" name="test_frisbee_pose_jump_or_run" time="9.717" /></testsuite></testsuites>

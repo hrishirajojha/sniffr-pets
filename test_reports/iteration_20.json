@@ -1,0 +1,34 @@
+{
+  "summary": "Frontend-only test of the redesigned painted / animated pet park hero on '/'. I updated tests/park/test_park.py for the new local cast: ids renamed, bubble asserts no profile link, boop asserts heart + 'boop!' and no card. I added 6 new tests: assets/props, static poses, frisbee wakes the cat, dogs sniff nose-to-nose, chase/carry poses, and boop poses. Full run: 46 tests, 40 passed. Of the 6 failures, 5 were timing flakes under 3 workers and all passed when rerun with -n 2. 1 is a real bug: the beagle jump image is missing. Ad-hoc probes (tests/park/probe20.py) found 2 more issues: dark mode shows no moon at all, and tapping a pet or pressing Enter on it does not make it stop or look at you. Working: CTAs at 390/1440/1920 in both themes; day/night backgrounds; props; clouds, sun, stars, fireflies, lamp glow; one pose image visible per pet; cat sleep->peek on hover and on frisbee throw; kitten sleep->sit on hover; bunny hop; two dogs sniff nose-to-nose (faces opposite, close, sniff pose, puffs shown); hover bubble with name + cute line and no link, closes on leave/Escape; drag/long-press boop heart that disappears; frisbee fling/chase/carry, mid-air jump catch, drop near cursor, hint gone and remembered, Enter throws; grass click gives paw prints + 'sniff sniff', including with the cursor left in place; parrot bubble not covered; reduced motion; pause off-screen / tab hidden; visitor pet 'you' tag; below-hero sections; Tab through all 8 pets; no console errors; axe contrast clean (light/dark x 390/1440).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "parkSim POSES / public/park", "issue": "/park/pet_beagle_jump.webp does not exist. The server answers with the SPA index.html (200 text/html), so the image's naturalWidth is 0. Pepper (beagle) has the 'jump' pose whenever it is dragged or airborne (frisbee jump catch). In that pose the dog disappears and an empty box with a broken-image icon shows instead (confirmed in tests/park/shots/pepper_drag.jpg). The golden and corgi jump images exist.", "selector": "[data-park-pet=pepper] img[data-pose=jump]", "priority": "HIGH"},
+      {"component": "ParkScene night background", "issue": "Dark mode shows NO moon at any width. The Frame .scene-moon is hidden on the landing page, as intended. But .park-bg uses object-fit: cover with object-position 50% 100%, which crops the painted moon (at about 73%,18% of the image) off the top on desktop (1440x713 and 1920x893) and off the right edge at 390. The brief asks for exactly one moon.", "selector": ".park-bg.park-night-only", "priority": "MEDIUM"},
+      {"component": "ParkPet tap/Enter", "issue": "Only mouse hover calls sim.hover(). Tapping a pet (touch) or pressing Enter on it opens the bubble, but the pet keeps walking: it moved 70-105px in 1.2s while the bubble was open, and it does not look at you. The cat also stays in the 'sleep' pose instead of 'peek'. The brief says 'hover/tap pet -> stops, looks at you'. setOpen() sets p.open, but tick() never checks p.open.", "selector": "[data-testid^=park-pet-]", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Mobile 390 hero", "issues": ["The 'throw the frisbee ↓' hint sits right on top of the dogs (corgi/golden) near the frisbee, often covering most of a pet until the first throw.", "All 4 ground pets crowd into the bottom ~25% of the hero; dogs sniffing often fully overlap the tortoise."]}
+    ]
+  },
+  "test_report_links": ["/app/frontend/tests/park/test_park.py", "/app/frontend/tests/park/probe20.py", "/app/test_reports/pytest/park_iter20.xml"],
+  "action_items": [
+    "Add a beagle jump image (/app/frontend/public/park/pet_beagle_jump.webp), or map 'beagle:jump' to an existing image in poseSrc. Right now Pepper turns into a broken image when dragged or jumping.",
+    "Make the painted moon visible in dark mode, e.g. object-position 50% 0-30% for .park-night-only, or a separate moon element placed at top-right. Keep the Frame .scene-moon hidden so there is only one moon.",
+    "Freeze a pet and make it look at you when its bubble is opened by tap or Enter. For example, in tick() treat p.open like p.hover (skip movement, face the pointer or the viewer). Also use p.open in pose() so the cat peeks and the kitten sits.",
+    "Optional: move the mobile frisbee hint so it does not cover the pets."
+  ],
+  "critical_code_review_comments": [
+    "poseSrc falls back to `pet_${kind}_${pose}` with no check that the file exists, and the SPA fallback returns 200, so a missing asset fails silently. Consider an onError handler on pose images that falls back to the 'sit' or default image.",
+    "Bubble open state (p.open) is only used for z-index; behaviour freezing relies on the mouse-only hover path.",
+    "throwF sets a setTimeout for the cat's '…nope. zzz' line and never clears it on destroy. It is guarded by pets.has(), so this is minor."
+  ],
+  "updated_files": ["/app/frontend/tests/park/test_park.py", "/app/frontend/tests/park/probe20.py"],
+  "success_rate": {"backend": "N/A (frontend only)", "frontend": "~88% of requirements met (3 issues: missing beagle jump image, no moon in dark mode, tap/Enter does not freeze or look)"},
+  "flaky_tests": ["test_frisbee_midair_catch_rate and test_frisbee_wakes_cat fail when run with 3 workers (sim dt is capped at 0.05s, so sim time runs slower than wall clock). Both pass with -n 2.", "With 3 workers, 3 tests intermittently timed out loading park-hero (25s) and passed on rerun: near_row_with_area[390], frisbee_keyboard_and_hint_persist, mobile_touch[dark]."],
+  "seed_data_creation": "none",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: cd /app/frontend && /root/pwenv/bin/pytest tests/park/test_park.py -q -p no:cacheprovider -n 2 (46 tests). The old iteration-19 suite is backed up at /tmp/test_park_iter19.py. Ids: biscuit/toast/pepper (dogs), mango (bench cat), mochi (tree kitten), cotton (bunny), kiwi (parrot), shelly (tortoise); mobile cast is biscuit, toast, mango, kiwi, shelly. test_assets_and_props catches broken pose/prop images (it waits 1.5s for lazy loads; pepper's jump image fails). probe20.py checks tap/Enter freezing, pepper's drag pose and moon cropping. Screenshots are in tests/park/shots/ (pepper_drag.jpg shows the broken image). The moon check in test_look now only asserts the Frame .scene-moon is hidden; add a check for the painted moon once it is fixed."
+}

@@ -129,3 +129,8 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 - Below hero: pets near you row, how sniffr works, world peek mini globe, example share card, footer.
 - iteration_19: backend 7/7, frontend 38/41; fixed parrot bubble covered by CTA, boop card covering CTAs, dog freezing under cursor on grass click.
 - Open: two moons in dark mode; kite tip clipped; frisbee hint over dogs; header/park seam; cramped 390 header.
+
+## 2026-12 Pet Park v2: painted + animated 3D-style pets
+- Replaced real-pet stickers with local animated cast (CAST in parkSim.js; pose images in /frontend/public/park, AI-generated + bg removed via scripts/park_cutouts.py). Painted day/night backgrounds + image props. Bubbles = cute lines, boop = heart only.
+- iteration_20: 40/46 (5 timing flakes). Fixed: missing beagle jump image, dark-mode moon, tap/Enter now freezes pet + looks.
+- Open: frisbee hint covers pets on mobile; ground pets crowd at 390; open bubble can sit over the CTA briefly.

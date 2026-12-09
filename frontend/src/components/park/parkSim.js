@@ -126,7 +126,7 @@ export class ParkSim {
       if (p.drag) return;
       if ((p.z > 0 || p.vz > 0) && p.state !== "flyhome") { p.vz -= G * dt; p.z = Math.max(0, p.z + p.vz * dt); if (p.z === 0) p.vz = 0; }
       p.moving = false;
-      if (p.hover) { if (this.ptr) p.face = this.ptr.x > p.x ? 1 : -1; return; }
+      if (p.hover || p.open) { if (this.ptr) p.face = this.ptr.x > p.x ? 1 : -1; return; }
       if (p.state === "boop") { if ((p.t -= dt) <= 0) this.afterBoop(p); return; }
       this[p.role === "napper" || p.role === "bench" || p.role === "tree" ? "nap" : p.role](p, dt);
     });
@@ -384,7 +384,7 @@ export class ParkSim {
   }
   anim(p) {
     if (p.drag) return "drag";
-    if (p.hover) return "look";
+    if (p.hover || p.open) return "look";
     if (p.state === "boop") return "boop";
     if (p.role === "tortoise") return this.reduced ? "still" : "crawl";
     if (NAPS.includes(p.role)) return "nap";
@@ -392,11 +392,11 @@ export class ParkSim {
     return p.role === "rabbit" ? "twitch" : p.role === "parrot" ? "perch" : "idle";
   }
   pose(p) {
-    const up = p.z > 2, k = p.kind;
+    const up = p.z > 2, k = p.kind, look = p.hover || p.open;
     if (!k) return null;
-    if (["golden", "corgi", "beagle"].includes(k)) return p.drag || up ? "jump" : p.hover ? "sit" : ["sniff", "boop"].includes(p.state) ? "sniff" : p.moving || p.state === "carry" ? "run" : "sit";
-    if (k === "cat") return p.drag || p.hover || p.peekT > 0 || p.state === "boop" ? "peek" : "sleep";
-    if (k === "kitten") return p.drag || p.hover || p.peekT > 0 || p.state === "boop" ? "sit" : "sleep";
+    if (["golden", "corgi", "beagle"].includes(k)) return p.drag || up ? "jump" : look ? "sit" : ["sniff", "boop"].includes(p.state) ? "sniff" : p.moving || p.state === "carry" ? "run" : "sit";
+    if (k === "cat") return p.drag || look || p.peekT > 0 || p.state === "boop" ? "peek" : "sleep";
+    if (k === "kitten") return p.drag || look || p.peekT > 0 || p.state === "boop" ? "sit" : "sleep";
     if (k === "bunny") return up || p.drag ? "hop" : "sit";
     if (k === "parrot") return up || p.drag || p.state === "flyhome" || (p.sayT > 0 && p.sayEl?.textContent === "squawk!") ? "flap" : "stand";
     return "walk";
