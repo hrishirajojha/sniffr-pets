@@ -4,6 +4,7 @@ import { WordmarkText } from "../Frame";
 import { Paw } from "../Doodles";
 
 const M = (n) => `/meadow/${n}.webp`;
+const GLOWS = [[6, 9, 34], [15, 18, 22], [24, 6, 28], [33, 14, 18], [41, 4, 24], [58, 12, 20], [66, 5, 30], [74, 16, 22], [83, 7, 26], [92, 13, 20], [97, 4, 28], [50, 20, 16]];
 const useReduced = () => {
   const q = "(prefers-reduced-motion: reduce)";
   const [r, setR] = useState(() => window.matchMedia?.(q).matches || false);
@@ -124,7 +125,7 @@ export const Meadow = () => {
     later(() => setCat("lick"), reduced ? 300 : 700);
     later(() => setCat("curl"), 3600);
   };
-  const dogSrc = dog === "none" ? "m_dog_noflower" : hover && dog !== "blink" ? "m_dog_wide" : `m_dog_${dog}`;
+  const dogSrc = `m_dog_head_${dog === "none" ? "noflower" : hover && dog !== "blink" ? "wide" : dog}`;
 
   return (
     <section ref={root} data-testid="meadow-hero" data-reduced={reduced ? "true" : "false"} data-dog={dog} data-cat={cat} className={`meadow ${hover ? "is-hover" : ""}`}
@@ -134,7 +135,7 @@ export const Meadow = () => {
       <div className="m-layer m-hills" style={{ "--d": 12 }}><img src={M("m_hills")} alt="" /></div>
       <div className="m-layer m-field" style={{ "--d": 18 }}>
         <img src={M("m_meadow")} alt="" className="m-meadow-img" />
-        <img src="/park/wc_bunny_hop.webp" alt="" className="m-bunny" data-testid="meadow-bunny" />
+        <img src={M("m_bunny")} alt="" className="m-bunny" data-testid="meadow-bunny" />
       </div>
       <div className="m-layer m-chars" style={{ "--d": 24 }}>
         <button type="button" data-testid="meadow-cat" aria-label="ginger cat. press enter to pounce on the butterfly" onClick={clickCat} className="m-cat">
@@ -145,11 +146,18 @@ export const Meadow = () => {
         <button type="button" data-testid="meadow-dog" aria-label="fluffy white dog with a flower. press enter to get the flower" onClick={clickDog}
           onPointerEnter={(e) => e.pointerType === "mouse" && setHover(true)} onPointerLeave={() => setHover(false)} onFocus={() => setHover(true)} onBlur={() => setHover(false)} className="m-dog">
           <img src={M("m_tail")} alt="" className="m-tail" />
-          <img src={M(dogSrc)} alt="" className="m-dog-img" data-testid="meadow-dog-img" />
+          <span className="m-dog-rig">
+            <img src={M("m_dog_body")} alt="" className="m-dog-part" data-testid="meadow-dog-body" />
+            <span className="m-dog-head" data-testid="meadow-dog-head">
+              <img src={M("m_dog_earL")} alt="" className="m-dog-part m-ear l" />
+              <img src={M("m_dog_earR")} alt="" className="m-dog-part m-ear r" />
+              <img src={M(dogSrc)} alt="" className="m-dog-part" data-testid="meadow-dog-img" />
+            </span>
+          </span>
         </button>
         <span className="m-bird" data-testid="meadow-bird"><Bird /></span>
       </div>
-      <div className="m-layer m-fore" style={{ "--d": 34 }}><img src={M("m_fore")} alt="" /></div>
+      <div className="m-layer m-fore" style={{ "--d": 34 }}><img src={M("m_fore")} alt="" /><div className="m-glow" aria-hidden="true">{GLOWS.map(([l, b, s], i) => <i key={i} style={{ left: `${l}%`, bottom: `${b}%`, width: s, height: s, animationDelay: `${-i * 0.7}s` }} />)}</div></div>
       <canvas ref={canvas} className="absolute inset-0 pointer-events-none z-[6]" aria-hidden="true" />
       {flower && <img key={flower.k} src={M("m_flower")} alt="" data-testid="meadow-flower" className="m-flower-fly" style={{ "--tx": `${flower.x}px`, "--ty": `${flower.y}px` }} />}
       <div className="m-copy">
