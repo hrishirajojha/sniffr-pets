@@ -46,7 +46,7 @@ export const WordmarkText = ({ className = "" }) => (
 );
 
 // page-level wordmark; on desktop the top bar already carries it
-export const Wordmark = ({ className = "", toggle = true }) => (
+export const Wordmark = ({ className = "", toggle = false }) => (
   <span className="inline-flex items-center gap-2 page-wm">
     <Link to="/" data-testid="sniffr-wordmark-logo" aria-label="sniffr home" className="inline-flex"><WordmarkText className={className} /></Link>
     {toggle && <ThemeToggle />}
@@ -112,7 +112,7 @@ export const DesktopNav = () => {
   );
 };
 
-export default function Frame({ children, wide = false }) {
+export default function Frame({ children, wide = false, toggle = true }) {
   return (
     <div data-testid="page-shell" className="relative h-[100dvh] w-full overflow-hidden flex flex-col">
       <Scene />
@@ -120,6 +120,7 @@ export default function Frame({ children, wide = false }) {
       <div id="frame-scroll" className="relative z-[10] flex-1 min-h-0 overflow-y-auto overflow-x-hidden hide-scroll flex flex-col">
         <div className={wide ? "w-full flex-1 min-h-0" : "w-full max-w-[720px] mx-auto flex-1"}>{children}</div>
       </div>
+      {toggle && <div data-testid="mobile-theme-toggle" className="lg:hidden fixed right-3 z-[110]" style={{ top: "max(10px, env(safe-area-inset-top))" }}><ThemeToggle /></div>}
       <BottomNav />
       <Footer />
     </div>

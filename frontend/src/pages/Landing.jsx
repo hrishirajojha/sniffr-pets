@@ -31,7 +31,7 @@ export default function Landing() {
   const how = () => document.getElementById("how-it-works")?.scrollIntoView({ behavior: "smooth" });
   return (
     <LayoutGroup>
-      <Frame wide>
+      <Frame wide toggle={false}>
         <div data-testid="landing-screen-container" className="relative min-h-full w-full max-w-[1280px] mx-auto px-5 md:px-12 pt-4 lg:pt-6 pb-6 flex flex-col">
           <header className="flex items-center justify-between">
             {!intro ? <motion.div className="lg:invisible" layoutId="sniffr-wordmark" transition={{ type: "spring", stiffness: 320, damping: 26 }}><WordmarkText className="text-[38px] lg:text-[46px]" /></motion.div> : <span className="h-[42px]" />}

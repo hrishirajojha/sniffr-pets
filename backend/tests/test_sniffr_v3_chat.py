@@ -300,25 +300,7 @@ def _jpeg(path):
     return b.getvalue()
 
 
-class TestUpload:
-    def test_person_rejected(self):
-        r = requests.post(f"{API}/upload", files={"file": ("p.jpg", _jpeg("/tmp/person.jpg"), "image/jpeg")}, timeout=90)
-        assert r.status_code == 422 and r.json()["detail"] == "sniffr is for pets only. show us the floof."
-
-    def test_pet_upload_and_cutout(self):
-        r = requests.post(f"{API}/upload", files={"file": ("d.jpg", _jpeg("/tmp/pet.jpg"), "image/jpeg")}, timeout=90)
-        assert r.status_code == 200, r.text
-        d = r.json()
-        assert d["photo_url"].endswith(".webp") and d["upload_id"]
-        assert requests.get(f"{BASE_URL}{d['photo_url']}").status_code == 200
-        st = None
-        for _ in range(45):
-            st = requests.get(f"{API}/upload/{d['upload_id']}").json()
-            if st["status"] != "processing":
-                break
-            time.sleep(2)
-        mdb.uploads.delete_one({"id": d["upload_id"]})
-        assert st["status"] == "done" and "/api/files/sniffr/cutouts/" in st["photo_url"] and st["photo_url"].endswith(".webp"), st
+# upload tests live in test_upload_mocked.py (fal, storage and the pet check are mocked there)
 
 
 # ---------- share / og / packs / events ----------

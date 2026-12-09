@@ -240,9 +240,12 @@ export default function World() {
   return (
     <Frame wide={desk}>
       <div data-testid="world-page" className={desk ? "h-full overflow-hidden grid grid-cols-[minmax(0,1fr)_440px] gap-4 px-4 pb-2" : "flex flex-col"}>
-        <div ref={boxRef} className={`relative overflow-hidden ${desk ? "min-h-0 h-full" : "h-[50vh] min-h-[320px]"}`}>
-          <div className="absolute left-4 top-3 z-[2] pointer-events-none"><h1 className="f-display text-[34px] md:text-[44px]">explore the world</h1><p className="text-[12.5px] font-bold text-[var(--muted)]">drag to spin · tap a country · arrow keys + enter</p></div>
-          {box.w > 0 && box.h > 0 && <WorldGlobe stats={stats} onPick={pick} selected={country?.cc} globeRef={globeRef} width={box.w} height={box.h} />}
+        <div className={`flex flex-col ${desk ? "min-h-0 h-full" : ""}`}>
+          <div data-testid="world-title" className="px-4 pt-3 pr-[92px] lg:pr-4"><h1 className="f-display text-[34px] md:text-[44px] leading-none">explore the world</h1><p data-testid="world-subtitle" className="text-[12.5px] font-bold text-[var(--muted)] mt-1">drag to spin · tap a country · arrow keys + enter</p></div>
+          {/* pins live inside this box, so they always keep >=24px from the subtitle */}
+          <div ref={boxRef} data-testid="world-globe-area" className={`relative overflow-hidden mt-6 ${desk ? "flex-1 min-h-0" : "h-[46vh] min-h-[300px]"}`}>
+            {box.w > 0 && box.h > 0 && <WorldGlobe stats={stats} onPick={pick} selected={country?.cc} globeRef={globeRef} width={box.w} height={box.h} />}
+          </div>
         </div>
         {desk ? (
           <aside data-testid="world-side-panel" className="card-paper overflow-y-auto hide-scroll min-h-0">

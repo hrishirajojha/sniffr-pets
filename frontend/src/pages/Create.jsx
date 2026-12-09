@@ -128,7 +128,7 @@ export default function Create() {
   return (
     <Frame>
       <div data-testid="profile-creator-container" className="px-5 pt-4 pb-10">
-        <div className="flex items-center justify-between"><Wordmark className="text-[30px]" /><span className="text-[12px] font-black text-[var(--muted)]">step {step + 1} of 5</span></div>
+        <div className="flex items-center justify-between pr-[72px] lg:pr-0"><Wordmark className="text-[30px]" /><span className="text-[12px] font-black text-[var(--muted)]">step {step + 1} of 5</span></div>
         <PawTrail step={step} />
         <form data-testid="pet-creator-form" onSubmit={(e) => e.preventDefault()}>
           <AnimatePresence mode="wait">

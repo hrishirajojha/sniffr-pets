@@ -75,7 +75,7 @@ export default function Inbox({ embedded, onOpen, activeId }) {
   return (
     <Wrap>
       <div data-testid={embedded ? "sidebar-inbox" : "inbox-page"} className="pb-6">
-        <div className="flex items-center justify-between px-5 pt-4 pb-3">
+        <div className="flex items-center justify-between px-5 pr-[92px] lg:pr-5 pt-4 pb-3">
           {embedded ? <span className="f-display text-[22px]">matches</span> : <Wordmark className="text-[28px]" />}
           <span className="f-mono text-[11px] text-[var(--muted)]">{items ? `${items.length} ${items.length === 1 ? "match" : "matches"}` : ""}</span>
         </div>

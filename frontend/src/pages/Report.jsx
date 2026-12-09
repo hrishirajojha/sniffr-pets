@@ -78,7 +78,7 @@ export default function Report() {
       {data && !rep && !err && <Loading me={data.my_pet} pet={data.pet} />}
       {data && rep && !share && (
         <div data-testid="compatibility-report-container" className="px-5 pt-4 pb-8">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between pr-[72px] lg:pr-0">
             <BackButton testId="btn-close-report" />
             <span className="f-mono text-[10px] text-[var(--muted)]">compatibility report · no. {id.slice(0, 6)}</span>
           </div>

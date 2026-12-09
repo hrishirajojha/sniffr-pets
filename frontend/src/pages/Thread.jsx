@@ -34,7 +34,7 @@ const Header = ({ data, onMenu, onBack }) => {
   const nav = useNavigate();
   const rep = data.match.report;
   return (
-    <div className="flex items-center gap-2 px-3 py-2.5 bg-white/80 rounded-b-[28px] shadow-soft">
+    <div className="flex items-center gap-2 px-3 pr-[92px] lg:pr-3 py-2.5 bg-white/80 rounded-b-[28px] shadow-soft">
       <button data-testid="btn-chat-back" aria-label="back" onClick={onBack} className="min-h-[44px] pl-1.5 pr-2.5 rounded-full inline-flex items-center gap-0.5 text-[13px] font-extrabold hover:bg-[var(--card)]"><ArrowLeft size={18} />back</button>
       <Sticker pet={data.pet} size={42} bounce={false} rotate={-4} />
       <div className="flex-1 min-w-0">

@@ -132,6 +132,19 @@ const SwipingAs = ({ me }) => me ? (
   <Link to="/create" data-testid="active-pet-badge-trigger" className="f-mono text-[10px] bg-[var(--lime)] border-2 border-[var(--edge)] rounded-full px-3 py-1.5 -rotate-2">swiping as a guest · add your pet →</Link>
 );
 
+// long area names truncate inside a pill; tap shows the full name (wraps to two lines at most)
+const AreaName = ({ area }) => {
+  const [full, setFull] = useState(false);
+  const name = area && !["your area", "near you", "unknown"].includes(area.area) ? area.area : "";
+  return (
+    <span data-testid="near-you-area" className="min-w-0 flex items-center gap-1 text-[14px] font-black">
+      <span className="shrink-0">near you</span>
+      {name && <button type="button" data-testid="near-you-area-name" title={name} aria-label={`area: ${name}`} aria-expanded={full} onClick={() => setFull((x) => !x)}
+        className={`min-w-0 max-w-[118px] sm:max-w-[220px] px-2.5 py-0.5 rounded-full bg-[var(--card)] shadow-soft text-left leading-tight ${full ? "line-clamp-2 break-words max-w-[150px]" : "truncate"}`}>{name}</button>}
+    </span>
+  );
+};
+
 export default function Swipe() {
   const nav = useNavigate();
   const [deck, setDeck] = useState(null);
@@ -213,8 +226,8 @@ export default function Swipe() {
   }); // eslint-disable-line react-hooks/exhaustive-deps
 
   const deckUI = (
-      <div data-testid="swipe-deck-container" className={`h-full flex flex-col pb-2 ${mode !== "phone" ? "w-full max-w-[440px] mx-auto" : ""}`}>
-        <header className={`flex items-center justify-between px-4 pt-3 pb-2.5 ${mode === "phone" ? "border-b-[1.5px] border-[var(--edge)]" : ""}`}>
+      <div data-testid="swipe-deck-container" className={`h-full flex flex-col pb-2 ${mode !== "phone" && !(view === "map" && w >= 1440) ? "w-full max-w-[440px] mx-auto" : "w-full"}`}>
+        <header className={`flex items-center justify-between px-4 pt-3 pb-2.5 ${mode === "phone" ? "pr-[92px] border-b-[1.5px] border-[var(--edge)]" : ""}`}>
           <IconBtn label="deck filters and settings" testId="btn-open-filters" onClick={() => setFilters(true)}><SlidersHorizontal size={19} /></IconBtn>
           {mode === "desk" ? (
             <div className="flex gap-2">
@@ -231,7 +244,7 @@ export default function Swipe() {
         <div data-testid="near-you-header" className="flex items-center justify-between px-4 mt-2.5 gap-2">
           <div className="min-w-0 flex items-center gap-1.5">
             <MapPin size={16} className="shrink-0 text-[var(--coral-ink)]" />
-            <span data-testid="near-you-area" className="text-[14px] font-black truncate">near you{area && !["your area", "near you", "unknown"].includes(area.area) ? ` · ${area.area}` : ""}</span>
+            <AreaName area={area} />
             <button data-testid="btn-change-location" onClick={() => setAskLoc(true)} className="min-h-[44px] px-1.5 text-[12px] font-extrabold text-[var(--coral-ink)] underline underline-offset-4 shrink-0">{area ? "change" : "set location"}</button>
           </div>
           <div data-testid="view-toggle" role="group" aria-label="list or map view" className="shrink-0 inline-flex p-1 rounded-full bg-[var(--card)] shadow-soft">
@@ -249,7 +262,7 @@ export default function Swipe() {
           {pack && mode !== "desk" && <button data-testid="active-pack-pill" onClick={() => setFilters(true)} className="pill py-1 text-xs pill-on">{pack} pack</button>}
           {isDemo() && <span data-testid="demo-mode-pill" className="f-mono text-[10px] bg-[var(--lime)] border-[1.5px] border-[var(--edge)] rounded-full px-2 py-0.5">demo mode</span>}
         </div>
-        {view === "map" ? <div data-testid="map-view-area" className="relative z-0 flex-1 min-h-[440px] mt-3 mb-3 mx-4"><S><MapView area={area} /></S></div> : <>
+        {view === "map" ? <div data-testid="map-view-area" className={`relative z-0 flex-1 min-h-[440px] mt-3 mb-3 ${w >= 1440 ? "mx-6" : "mx-4"}`}><S><MapView area={area} /></S></div> : <>
         <div className="relative flex-1 min-h-[440px] mt-3 mb-3 mx-4">
           {mode !== "phone" && <DogTail wag={wag} />}
           {deck === null && <div className="absolute inset-0 flex items-center justify-center"><PawSpinner size={30} label="loading the deck" /></div>}
