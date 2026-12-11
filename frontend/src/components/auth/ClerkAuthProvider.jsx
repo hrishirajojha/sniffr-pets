@@ -20,7 +20,7 @@ const appearanceFor = (theme) => {
     variables: {
       colorPrimary: "#FF8A73", colorPrimaryForeground: t.onAccent, colorBackground: t.surface, colorForeground: t.text, colorText: t.text,
       colorMutedForeground: t.muted, colorTextSecondary: t.muted, colorInput: t.surface2, colorInputBackground: t.surface2, colorInputForeground: t.text, colorInputText: t.text,
-      colorBorder: t.border, colorDanger: t.danger, colorNeutral: t.text, colorShimmer: "transparent", fontFamily: "'Nunito', sans-serif", borderRadius: "20px",
+      colorBorder: t.border, colorDanger: t.danger, colorNeutral: t.text, colorShimmer: "transparent", fontFamily: "'Geist', sans-serif", borderRadius: "20px",
     },
   };
 };

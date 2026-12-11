@@ -1,0 +1,31 @@
+{
+  "summary": "Frontend-only test of the new filmed-meadow homepage hero (RunHero + engine.js). All 11 requested checks pass. Headless Chromium plays run.mp4 (H.264 supported, currentSrc=run.mp4). Desktop 1920x800 ?debug=1: the letters popped at currentTime 3.69/4.01/4.29/4.58/5.04/5.44s. The debug ticks read 3.68/4.00/4.28/4.57/5.04/5.42s, so every pop lands within 0.03s of its tick. Paw appeared at 5.74s (pawT 5.72 = r + 0.3s) and is-done was added at 6.04s. Tick times match RUN_TRAIL linear interpolation for the measured centers (e.g. 18.0%->3.68s, 81.8%->5.42s) and increase in order. Mobile 390x844: font 70.2px (18vw), video 1500px / offset -555px, pops 4.19-4.73s each within 0.02s of its tick, word bottom 745px is above the tab bar top 780px. Tablet 768x1024 resize re-measured the ticks; the word sits above the tab bar. Speed 0.5x stays in sync. Skip, CTAs during the run, replay, the play loop (55s observed: play-2, play-1, play-2, play-3, play-2 with 2.3-3.9s rests and the first clip 0.81s after the run), dark mode, reduced motion, offscreen pause/resume, scroll and below-hero sections all pass. Asset sizes are all under 4MB. No app console errors or page errors.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Mobile hero top-right (390px)", "issue": "The 'made with emergent' pill (right edge 312px) touches or overlaps the mobile-theme-toggle container (left edge 310px) by about 2px with no gap. The visible pills do not overlap, but they touch. Increase .rh-emergent right offset on <768px from 78px to about 86px.", "selector": "[data-testid='rh-emergent-link'], [data-testid='mobile-theme-toggle']", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Hero during run", "issues": ["The CTAs and near-you card are clickable while invisible (fade opacity 0) during the first ~6s. The spec asks for this, so it is noted only: users can hit an invisible button."]},
+      {"screen": "Debug overlay mobile/tablet", "issues": ["Per-letter tick labels overlap each other at <=768px (debug only)."]},
+      {"screen": "Landing footer", "issues": ["Footer links ('near you', 'world', ... 'made with emergent') have low contrast over the meadow photo at the bottom (existing issue, not part of this change)."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "(Low) Add a gap between the mobile rh-emergent link and the theme toggle (right: ~86px at <768px).",
+    "(Optional) Don't log 'run video failed AbortError' in debug mode when the instance was unmounted (StrictMode first mount). It is just noise in the console."
+  ],
+  "critical_code_review_comments": [
+    "engine.js: runV 'error' listener on <video> won't fire for <source> failures (source errors don't bubble). This is covered by the play() rejection -> finish() path, so it works, but listening for 'error' on the last <source> would be more robust.",
+    "engine.js startRun catch: console.warn fires for the cancelled StrictMode instance (phase 'gone'). The guard prevents finish(), but the warning still logs. Consider skipping the warn when S.phase === 'gone'.",
+    "Glyph baseline measured at ~745px on an 800px hero, about 15px above the 95% debug base line (760px). This is acceptable, but it is not exactly on the line."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (frontend only)", "frontend": "100% (11/11 requested checks)"},
+  "seed_data_creation": "none",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Hero scroll container is #frame-scroll (not window). Use an in-page requestAnimationFrame sampler to record runV.currentTime when each [data-testid=rh-letter-i] style.opacity > 0, and compare with the [data-testid=rh-debug-tick-i] text. Headless Chromium here supports H.264 (mp4 is used). In wait_for_function, null-guard the hero query: an unguarded predicate throw shows the Emergent 'Unhandled rejection' overlay. Desktop theme toggle: [data-testid=desktop-top-nav] [data-testid=theme-toggle]."
+}

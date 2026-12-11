@@ -1,20 +1,24 @@
 import { useEffect, useMemo, useRef } from "react";
-import { Link, useNavigate } from "react-router-dom";
 import { Paw } from "../Doodles";
 import { EMERGENT_URL, ev } from "../../lib/api";
 import { createRun } from "./engine";
-import { useNearCount } from "./useNearCount";
+import { Biscuit } from "./Biscuit";
 import "./run.css";
 
 const LETTERS = ["s", "n", "ı", "f", "f", "r"];
-const BIT = ["#5D7E40", "#86A862", "#6E8F4E", "#6B4F33", "#8A6A45"];
 
 const Word = () => (
   <h1 className="rh-h1" aria-label="sniffr" data-testid="rh-wordmark">
     <button type="button" className="rh-word" data-rh="word" data-testid="rh-replay-btn" aria-label="replay the sniffr run">
       {LETTERS.map((c, i) => (
-        <span key={i} data-rh-l data-testid={`rh-letter-${i}`} aria-hidden="true" className="rh-l" style={{ opacity: 0 }}>
-          {c}{i === 2 && <span className="rh-paw" data-rh="paw" data-testid="rh-paw-dot" style={{ opacity: 0 }}><Paw size="100%" /></span>}
+        <span key={i} data-rh-l data-testid={`rh-letter-${i}`} aria-hidden="true" className={`rh-l${i === 3 || i === 4 ? " rh-tail" : ""}`} style={{ opacity: 0 }}>
+          <span className="rh-glyph">{c}</span>
+          {i === 2 && (
+            <span className="rh-paw" data-rh="paw" data-testid="rh-paw-dot" style={{ opacity: 0 }}>
+              <Paw size="100%" />
+              <svg className="rh-heart" data-rh="heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.8 4.5c2.2 0 3.7 1.3 5.2 3.2 1.5-1.9 3-3.2 5.2-3.2 3.8 0 5.9 3.9 4.4 7.3C19.5 16.4 12 21 12 21z" /></svg>
+            </span>
+          )}
         </span>
       ))}
     </button>
@@ -43,7 +47,7 @@ const Media = ({ reduced }) => (
 const Debug = () => (
   <div className="rh-debug" data-testid="rh-debug">
     <i className="rh-dbg-line" data-rh="dbg-line" />
-    <i className="rh-dbg-base" />
+    <i className="rh-dbg-mid" />
     {LETTERS.map((_, i) => <span key={i} className="rh-dbg-tick" data-rh="dbg-tick" data-testid={`rh-debug-tick-${i}`} />)}
     <div className="rh-dbg-panel">
       <pre data-rh="dbg-txt" data-testid="rh-debug-text" />
@@ -52,18 +56,8 @@ const Debug = () => (
   </div>
 );
 
-const NearCard = ({ near }) => (
-  <Link to="/swipe" className="rh-near" data-testid="rh-near-card" onClick={() => ev("hero_near_card")}>
-    <span className="rh-near-k">near you</span>
-    <span key={near ? "n" : "f"} className="rh-near-t rh-swap" data-testid="rh-near-count">{near ? `${near} pets near you` : "pets nearby"}</span>
-    <span className="rh-near-s" data-testid="rh-near-sub">{near ? "within 3 km · tap to say hi" : "see who's around · tap to explore"}</span>
-  </Link>
-);
-
 export const RunHero = () => {
-  const nav = useNavigate();
   const root = useRef(null);
-  const near = useNearCount();
   const reduced = useMemo(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches, []);
   const debug = useMemo(() => new URLSearchParams(window.location.search).get("debug") === "1", []);
   useEffect(() => createRun(root.current, { reduced, debug }), [reduced, debug]);
@@ -71,21 +65,13 @@ export const RunHero = () => {
   return (
     <section ref={root} className="rh" data-testid="rh-hero" data-reduced={reduced ? "true" : "false"} aria-label="sniffr">
       <Media reduced={reduced} />
-      <div className="rh-scrim" aria-hidden="true" />
       <Word />
       <div className="rh-fx" aria-hidden="true">
-        {Array.from({ length: 40 }, (_, i) => <i key={i} className="rh-bit" style={{ background: BIT[i % 5], width: 3 + (i % 4), height: 3 + ((i * 3) % 4) }} />)}
+        {Array.from({ length: 30 }, (_, i) => <i key={i} className="rh-wisp" style={{ width: 8 + (i % 4) * 2, height: 4 + (i % 3) }} />)}
       </div>
-      <div className="rh-copy" data-testid="rh-copy">
-        <div className="rh-text rh-fade" style={{ "--i": 0 }}>
-          <h2 className="rh-headline" data-testid="rh-headline">the happiest corner of the internet</h2>
-          <p className="rh-sub">swipe, match and plan playdates for your pet.</p>
-        </div>
-        <div className="rh-ctas rh-fade" style={{ "--i": 1 }}>
-          <button type="button" data-testid="rh-cta-create" onClick={() => nav("/create")} className="rh-btn rh-btn-coral">make my pet's profile</button>
-          <button type="button" data-testid="rh-cta-near" onClick={() => nav("/swipe")} className="rh-btn rh-btn-cream">find pets near me</button>
-        </div>
-        <div className="rh-side rh-fade" style={{ "--i": 2 }}><NearCard near={near} /></div>
+      <div className="rh-biscuits" data-testid="rh-biscuits">
+        <Biscuit to="/create" label="make my pet's profile" tone="light" testId="rh-cta-create" />
+        <Biscuit to="/swipe" label="find pets near me" tone="dark" testId="rh-cta-near" />
       </div>
       {debug && !reduced && <Debug />}
       <button type="button" data-testid="rh-scroll-cue" aria-label="scroll down to the rest of the page" className="rh-cue" onClick={down}><span aria-hidden="true">↓</span></button>

@@ -67,7 +67,7 @@ export const Bento = () => {
   const region = (cc) => { try { return new Intl.DisplayNames(["en"], { type: "region" }).of(cc); } catch { return cc; } };
   return (
     <section ref={ref} data-testid="landing-bento" className="mt-16 lg:mt-24">
-      <h2 className="reveal text-[28px] lg:text-[40px] font-semibold tracking-[-0.03em] leading-[1.1] max-w-[18ch]">everything your pet needs to make friends.</h2>
+      <h2 className="reveal text-[28px] lg:text-[40px] font-semibold tracking-[-0.03em] leading-[1.1] max-w-[18ch]">everything your pet needs to make <em>friends</em>.</h2>
       <div className="bento-grid mt-8">
         <Tile i={0} to="/swipe" testId="bento-swipe" className="lg:col-span-7 lg:row-span-2" icon={<MapPin size={18} strokeWidth={1.5} />} title="swipe nearby pets" line="real pets around you, shown by rough distance only."><DeckSnip pets={pets} /></Tile>
         <Tile i={1} to="/inbox" testId="bento-chat" className="lg:col-span-5" icon={<MessageCircle size={18} strokeWidth={1.5} />} title="match & chat" line="when both humans sniff, the chat opens."><ChatSnip /></Tile>
@@ -91,7 +91,7 @@ export const HowStrip = () => {
   const ref = useReveal();
   return (
     <section ref={ref} id="how-it-works" data-testid="landing-how-it-works" className="mt-16 lg:mt-24">
-      <h2 className="reveal text-[28px] lg:text-[40px] font-semibold tracking-[-0.03em]">how it works</h2>
+      <h2 className="reveal text-[28px] lg:text-[40px] font-semibold tracking-[-0.03em]">how it <em>works</em></h2>
       <ol className="mt-6 grid sm:grid-cols-3 border-t border-[var(--hair)]">
         {STEPS.map(([t, d], i) => (
           <li key={t} data-testid={`how-card-${i + 1}`} className="reveal py-6 sm:pr-8 sm:[&:not(:first-child)]:pl-8 sm:[&:not(:first-child)]:border-l border-[var(--hair)] border-b sm:border-b-0" style={{ transitionDelay: `${i * 80}ms` }}>

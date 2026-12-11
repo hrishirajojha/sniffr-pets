@@ -70,7 +70,7 @@ function App() {
           </Routes>
         </Suspense>
       </ClerkAuthProvider>
-      <Toaster position="top-center" offset={{ top: 34 }} mobileOffset={{ top: 34 }} toastOptions={{ style: { fontFamily: "Nunito, sans-serif", fontWeight: 800, color: "var(--text)", border: "1.5px solid var(--border)", borderRadius: 24, boxShadow: "var(--soft)", background: "var(--surface)" } }} style={{ zIndex: 200 }} />
+      <Toaster position="top-center" offset={{ top: 34 }} mobileOffset={{ top: 34 }} toastOptions={{ style: { fontFamily: "Geist, sans-serif", fontWeight: 500, color: "var(--text)", border: "1.5px solid var(--border)", borderRadius: 24, boxShadow: "var(--soft)", background: "var(--surface)" } }} style={{ zIndex: 200 }} />
     </BrowserRouter>
   );
 }

@@ -27,8 +27,8 @@ export const SleepingPet = ({ size = 150, className = "" }) => (
         <ellipse cx="39" cy="82" rx="2.4" ry="1.6" fill="#3B2A25" />
         <path d="M98 84c8 0 10-8 4-12" stroke="#F2B880" strokeWidth="7" fill="none" strokeLinecap="round" />
       </g>
-      <text x="66" y="40" fontFamily="Gaegu" fontSize="16" fill="#3B2A25" className="zzz">z</text>
-      <text x="78" y="28" fontFamily="Gaegu" fontSize="12" fill="#3B2A25" className="zzz" style={{ animationDelay: ".6s" }}>z</text>
+      <text x="66" y="40" fontFamily="Geist" fontSize="16" fill="#3B2A25" className="zzz">z</text>
+      <text x="78" y="28" fontFamily="Geist" fontSize="12" fill="#3B2A25" className="zzz" style={{ animationDelay: ".6s" }}>z</text>
     </svg>
   </div>
 );

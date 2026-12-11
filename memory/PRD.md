@@ -165,3 +165,11 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 - Tested: iteration_27 (27/28 pass, no issues; one non-reproducible transient 422 on first load).
 - Intentional compromises: phones rest dogs lying below the word and may overlap lower part of last letters during tug/bow; CTAs side by side on phones shorter than 900px; near card is a one-line chip on phones; sub-line hidden below 1180px.
 - Backlog: split engine.js; investigate transient 422 for anonymous visitors; guard /map errors in useNearCount.
+
+## 2026-12-11 — Filmed meadow hero + biscuit buttons + new type system
+- Hero (`/`) is now video: plate + run.mp4 (letters pop from RUN_TRAIL table, cover-crop maths for x and y; word centred at 52% of video height = tail line), 3s hold after paw stamp + heart + one wag, then play-1/2/3 random (no repeat) with 4–6s gaps; "r" hops when a clip starts; f's wag on hover; fur wisps on pops. `?debug=1` overlay kept.
+- Videos re-encoded H.264 + VP9 webm, each <4MB, in /frontend/public/hero/. Biscuit images (AI-generated, cut out, middle docking holes retouched) biscuit-light/dark .png/.webp.
+- Hero clean-up: headline, subline, CTA pills, near-you count card (+ useNearCount) removed; theme toggle + small logo hidden while hero on screen; nav white 14px text.
+- Two biscuit buttons (make my pet's profile → /create, find pets near me → /swipe): drop-in after hold, hover lift, click bite mask + crumbs, navigate in 0.34s; reduced motion = instant.
+- Fonts site-wide: Instrument Serif (headings/.f-hero/.f-display) + Geist 400/500; Nunito/Gluten/Fredoka/Gaegu/Dancing Script/Inter removed; Sniffr Display only for wordmarks.
+- Backlog: word is ~30% wide at the requested 12vw/220px (spec also said 50–55%); hidden /font-test page still references Gluten.

@@ -106,35 +106,37 @@ const useSolidAfterHero = (on) => {
   return solid;
 };
 
-export const DesktopNav = ({ overlay = false, extra = null }) => {
+export const DesktopNav = ({ overlay = false, extra = null, solid: solidProp }) => {
   const me = getActivePet();
-  const solid = useSolidAfterHero(overlay);
+  const own = useSolidAfterHero(overlay && solidProp === undefined);
+  const solid = solidProp ?? own;
   return (
-    <header data-testid="desktop-top-nav" data-overlay={overlay ? "true" : "false"} data-solid={solid ? "true" : "false"}
+    <header data-testid="desktop-top-nav" data-overlay={overlay ? "true" : "false"} data-solid={solid ? "true" : "false"} data-hero={overlay && !solid ? "true" : "false"}
       className={`hidden lg:block z-[60] shrink-0 ${overlay ? "absolute top-0 inset-x-0 nav-overlay" : "relative"}`}>
       <div className="w-full px-6 xl:px-8 py-2.5 flex items-center gap-6">
-        <Link to="/" data-testid="topnav-wordmark" aria-label="sniffr home" className="inline-flex"><WordmarkText className="text-[32px]" /></Link>
+        <Link to="/" data-testid="topnav-wordmark" aria-label="sniffr home" className="inline-flex nav-logo"><WordmarkText className="text-[32px]" /></Link>
         <nav aria-label="main" className="flex items-center gap-1">
           <TopLink to="/swipe" label="near you" testId="topnav-swipe" />
           <TopLink to="/world" label="world" testId="topnav-world" />
           <TopLink to="/inbox" label="matches" testId="topnav-chats" />
           <TopLink to={petTab(me)} label="my pet" testId="topnav-pet" />
         </nav>
-        <div className="ml-auto flex items-center gap-3">{extra}<ThemeToggle /><Account /></div>
+        <div className="ml-auto flex items-center gap-3">{extra}<span className="nav-toggle inline-flex"><ThemeToggle /></span><Account /></div>
       </div>
     </header>
   );
 };
 
 export default function Frame({ children, wide = false, toggle = true, immersive = false, navExtra = null }) {
+  const solid = useSolidAfterHero(immersive);
   return (
     <div data-testid="page-shell" className="relative h-[100dvh] w-full overflow-hidden flex flex-col">
       <Scene />
-      <DesktopNav overlay={immersive} extra={navExtra} />
+      <DesktopNav overlay={immersive} extra={navExtra} solid={immersive ? solid : undefined} />
       <div id="frame-scroll" className="relative z-[10] flex-1 min-h-0 overflow-y-auto overflow-x-hidden hide-scroll flex flex-col">
         <div className={wide ? "w-full flex-1 min-h-0" : "w-full max-w-[720px] mx-auto flex-1"}>{children}</div>
       </div>
-      {toggle && <div data-testid="mobile-theme-toggle" className="lg:hidden fixed right-3 z-[110]" style={{ top: "max(10px, env(safe-area-inset-top))" }}><ThemeToggle /></div>}
+      {toggle && (!immersive || solid) && <div data-testid="mobile-theme-toggle" className="lg:hidden fixed right-3 z-[110]" style={{ top: "max(10px, env(safe-area-inset-top))" }}><ThemeToggle /></div>}
       <div className={immersive ? "absolute bottom-0 inset-x-0 z-[60]" : "contents"}><BottomNav /></div>
       {!immersive && <Footer />}
     </div>

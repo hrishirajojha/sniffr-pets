@@ -20,8 +20,8 @@ const MoonCat = () => (
     <path d="M11 23l1.5-4.5 3 3M21 23l-1.5-4.5-3 3" fill="#7A6E8F" />
     <ellipse cx="16" cy="25.5" rx="6.5" ry="4.2" fill="#7A6E8F" />
     <path d="M12.6 25.2q1.2 1 2.4 0M17 25.2q1.2 1 2.4 0" stroke="#F4E7C8" strokeWidth="1.1" fill="none" strokeLinecap="round" />
-    <text x="25" y="15" fontSize="6.5" fontWeight="900" fill="#7A6E8F" fontFamily="Nunito">z</text>
-    <text x="29" y="11" fontSize="5" fontWeight="900" fill="#7A6E8F" fontFamily="Nunito">z</text>
+    <text x="25" y="15" fontSize="6.5" fontWeight="500" fill="#7A6E8F" fontFamily="Geist">z</text>
+    <text x="29" y="11" fontSize="5" fontWeight="500" fill="#7A6E8F" fontFamily="Geist">z</text>
   </svg>
 );
 
