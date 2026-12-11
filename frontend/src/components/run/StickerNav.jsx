@@ -4,8 +4,8 @@ import { UserButton } from "@clerk/react";
 import { getActivePet } from "../../lib/api";
 import { useSignedIn } from "../../lib/session";
 
-const Badge = ({ to, label, icon, rot, i, tone = "cream", testId, onGo }) => (
-  <NavLink to={to} end data-testid={testId} onClick={onGo} style={{ "--rot": `${rot}deg`, "--i": i }}
+const Badge = ({ to, label, icon, tone = "cream", testId, onGo }) => (
+  <NavLink to={to} end data-testid={testId} onClick={onGo}
     className={({ isActive }) => `sbadge sbadge-${tone}${isActive ? " is-active" : ""}`}>
     <img className="sbadge-icon" src={`/stickers/${icon}.png`} alt="" aria-hidden="true" draggable="false" />
     <span className="sbadge-label">{label}</span>
@@ -17,13 +17,13 @@ const Badges = ({ onGo }) => {
   const { loaded, signedIn } = useSignedIn();
   return (
     <>
-      <Badge i={0} rot={-2} to="/swipe" label="near you" icon="icon-paw" testId="snav-near-you" onGo={onGo} />
-      <Badge i={1} rot={1.5} to="/world" label="world" icon="icon-collar" testId="snav-world" onGo={onGo} />
-      <Badge i={2} rot={-1} to="/inbox" label="matches" icon="icon-heart-paw" testId="snav-matches" onGo={onGo} />
-      <Badge i={3} rot={2} to={me ? `/pet/${me.id}` : "/create"} label="my pet" icon="icon-dog-face" testId="snav-my-pet" onGo={onGo} />
+      <Badge to="/swipe" label="near you" icon="icon-paw" testId="snav-near-you" onGo={onGo} />
+      <Badge to="/world" label="world" icon="icon-collar" testId="snav-world" onGo={onGo} />
+      <Badge to="/inbox" label="matches" icon="icon-heart-paw" testId="snav-matches" onGo={onGo} />
+      <Badge to={me ? `/pet/${me.id}` : "/create"} label="my pet" icon="icon-dog-face" testId="snav-my-pet" onGo={onGo} />
       {loaded && (signedIn
         ? <span data-testid="snav-profile" className="sbadge-user"><UserButton /></span>
-        : <Badge i={4} rot={-1.5} to="/sign-in" label="sign in" icon="icon-bone-small" tone="coral" testId="snav-sign-in" onGo={onGo} />)}
+        : <Badge to="/sign-in" label="sign in" icon="icon-bone-small" tone="coral" testId="snav-sign-in" onGo={onGo} />)}
     </>
   );
 };

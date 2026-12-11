@@ -6,7 +6,6 @@ export const RUN_TRAIL = [
   [5.50, 85], [5.62, 88], [5.75, 94], [5.88, 100],
 ];
 const VW = 1920, VH = 1080, TAIL_Y = .52, PAW_DELAY = .3, HOLD = 3, SPEEDS = [1, .5, .25];
-const FUR = ["#D9A35F", "#F3E3C3"];
 
 const lerpTable = (rows, v, from, to) => {
   if (v <= rows[0][from]) return rows[0][to];
@@ -26,9 +25,8 @@ const eio = (u) => (u < .5 ? 4 * u * u * u : 1 - (-2 * u + 2) ** 3 / 2);
 export function createRun(root, { reduced, debug }) {
   const q = (s) => root.querySelector(s), qa = (s) => [...root.querySelectorAll(s)];
   const runV = q('[data-rh="run"]'), plays = qa('[data-rh="play"]'), h1 = q(".rh-h1");
-  const letterEls = qa("[data-rh-l]"), pawEl = q('[data-rh="paw"]'), heartEl = q('[data-rh="heart"]');
-  const L = letterEls.map((el) => ({ el, pop: -1, out: -1, wag: 9, hop: 9, wig: 9 }));
-  const wisps = qa(".rh-wisp").map((el) => ({ el, life: 0, x: 0, y: 0, vx: 0, vy: 0, a: 0 }));
+  const letterEls = qa("[data-rh-l]"), pawEl = q('[data-rh="paw"]');
+  const L = letterEls.map((el) => ({ el, pop: -1, out: -1 }));
   const dbg = debug && { line: q('[data-rh="dbg-line"]'), txt: q('[data-rh="dbg-txt"]'), ticks: qa('[data-rh="dbg-tick"]'), speed: q('[data-rh="dbg-speed"]') };
   const S = { W: 0, H: 0, ox: 0, vw: 1, wy: 0, lx: [], pct: [], times: [], pawT: 9, phase: "run", next: 0, paw: -1, holdT: -1, cur: null, prev: -1, timer: 0, speed: 0 };
   let raf = 0, last = 0, visible = true, onscreen = true;
@@ -38,8 +36,11 @@ export function createRun(root, { reduced, debug }) {
     S.W = root.clientWidth; S.H = root.clientHeight;
     const sc = Math.max(S.W / VW, S.H / VH); S.vw = VW * sc; S.ox = (S.W - S.vw) / 2;
     S.wy = (S.H - VH * sc) / 2 + TAIL_Y * VH * sc;
+    const ctas = q(".rh-ctas"), wh = h1.offsetHeight, gap = S.W < 768 ? 20 : 18;
+    const lim = S.H - 40 - (S.W < 768 ? 34 : 0) - (ctas ? ctas.offsetHeight : 0) - gap - wh / 2;
+    S.wy = Math.max(wh / 2 + 60, Math.min(S.wy, lim));
     root.style.setProperty("--wy", `${S.wy.toFixed(1)}px`);
-    root.style.setProperty("--wh", `${h1.offsetHeight}px`);
+    root.style.setProperty("--wh", `${wh}px`);
     S.lx = letterEls.map((l) => offX(l) + l.offsetWidth / 2);
     S.pct = S.lx.map((x) => ((x - S.ox) / S.vw) * 100);
     S.times = S.pct.map(trailTime);
@@ -48,21 +49,8 @@ export function createRun(root, { reduced, debug }) {
   };
 
   const ready = () => root.classList.add("is-done");
-  const furPuff = (x, y) => {
-    let n = 4 + Math.round(Math.random());
-    for (const w of wisps) {
-      if (w.life > 0) continue;
-      w.life = .7; w.a = rnd(.3, .5); w.x = x + rnd(-14, 14); w.y = y + rnd(-18, 10); w.vx = -rnd(25, 70); w.vy = rnd(12, 40);
-      w.el.style.background = FUR[n % 2];
-      if (!--n) break;
-    }
-  };
-  const pop = (i) => { L[i].pop = 0; L[i].out = -1; furPuff(S.lx[i], S.wy); };
-  const landPaw = () => {
-    S.paw = 0;
-    heartEl.classList.remove("is-up"); void heartEl.offsetWidth; heartEl.classList.add("is-up");
-    L.forEach((l, i) => { l.wag = -(.75 + i * .06); });
-  };
+  const pop = (i) => { L[i].pop = 0; L[i].out = -1; };
+  const landPaw = () => { S.paw = 0; };
 
   const stopClip = () => { clearTimeout(S.timer); S.timer = 0; if (S.cur) { S.cur.pause(); S.cur.classList.remove("is-on"); S.cur = null; } };
   const nextClip = (wait) => {
@@ -72,7 +60,7 @@ export function createRun(root, { reduced, debug }) {
       let i; do { i = Math.floor(Math.random() * plays.length); } while (plays.length > 1 && i === S.prev);
       S.prev = i; const v = plays[i]; S.cur = v; root.dataset.scene = `play-${i + 1}`;
       v.muted = true; v.currentTime = 0;
-      v.play().then(() => { v.classList.add("is-on"); L[5].hop = 0; }).catch(() => { S.cur = null; nextClip(rnd(4, 6) * 1000); });
+      v.play().then(() => v.classList.add("is-on")).catch(() => { S.cur = null; nextClip(rnd(4, 6) * 1000); });
     }, wait);
   };
   const onClipEnd = (e) => { e.target.classList.remove("is-on"); if (S.cur === e.target) S.cur = null; root.dataset.scene = "rest"; nextClip(rnd(4, 6) * 1000); };
@@ -85,7 +73,7 @@ export function createRun(root, { reduced, debug }) {
 
   const settle = () => {
     L.forEach((l) => { l.pop = 1; l.out = -1; });
-    S.next = 6; wisps.forEach((w) => { w.life = 0; w.el.style.opacity = 0; });
+    S.next = 6;
   };
   const finish = () => {
     if (runV) { runV.pause(); if (runV.duration) runV.currentTime = runV.duration; }
@@ -113,36 +101,22 @@ export function createRun(root, { reduced, debug }) {
     for (const l of L) {
       if (l.pop >= 0 && l.pop < 1) l.pop = Math.min(1, l.pop + dt / .45);
       if (l.out > -1) { l.out += dt / .25; if (l.out >= 1) { l.out = -1; l.pop = -1; } }
-      l.wag += dt; l.hop += dt; l.wig += dt;
     }
     if (S.paw >= 0 && S.paw < 1) S.paw = Math.min(1, S.paw + dt / .35);
-    for (const w of wisps) { if (w.life <= 0) continue; w.life -= dt; w.x += w.vx * dt; w.y += w.vy * dt; w.vx *= 1 - dt; }
   };
   const render = () => {
     L.forEach((l) => {
-      let op = 0, s = .85, y = 12, r = 0;
+      let op = 0, s = .85, y = 12;
       if (l.pop >= 0) {
         const u = l.pop;
         s = u < .55 ? .85 + .19 * eo(u / .55) : 1.04 - .04 * eio((u - .55) / .45);
         y = 12 * (1 - eo(u)); op = clamp(u / .45);
       }
       if (l.out >= 0) { op *= 1 - l.out; y += 10 * l.out; }
-      if (l.wag >= 0 && l.wag < .36) y -= 8 * Math.sin(Math.PI * l.wag / .36);
-      if (l.hop >= 0 && l.hop < .3) y -= 4 * Math.sin(Math.PI * l.hop / .3);
-      if (l.wig >= 0 && l.wig < .5) r = 4 * Math.sin(4 * Math.PI * l.wig / .5);
-      l.el.style.transform = `translate3d(0,${y.toFixed(2)}px,0) rotate(${r.toFixed(2)}deg) scale(${s.toFixed(3)})`;
+      l.el.style.transform = `translate3d(0,${y.toFixed(2)}px,0) scale(${s.toFixed(3)})`;
       l.el.style.opacity = op.toFixed(3);
     });
-    if (S.paw < 0) { pawEl.style.opacity = 0; } else {
-      const u = S.paw, s = u < .4 ? 1.2 - .3 * eo(u / .4) : .9 + .1 * eo((u - .4) / .6);
-      pawEl.style.opacity = clamp(u * 5).toFixed(2);
-      pawEl.style.transform = `translate(-50%, 0) scale(${s.toFixed(3)})`;
-    }
-    for (const w of wisps) {
-      if (w.life <= 0) { if (w.on) { w.on = false; w.el.style.opacity = 0; } continue; }
-      w.on = true; w.el.style.opacity = (w.a * clamp(w.life / .7) * Math.min(1, (.7 - w.life) * 12 + .2)).toFixed(3);
-      w.el.style.transform = `translate3d(${w.x.toFixed(1)}px,${w.y.toFixed(1)}px,0)`;
-    }
+    pawEl.style.opacity = S.paw < 0 ? 0 : clamp(S.paw * 3).toFixed(2);
     if (dbg && runV) {
       const t = runV.currentTime, pc = trailPct(t), x = S.ox + S.vw * pc / 100;
       dbg.line.style.transform = `translate3d(${x.toFixed(1)}px,0,0)`;
@@ -179,15 +153,12 @@ export function createRun(root, { reduced, debug }) {
     if (S.phase === "play" && e.target.closest('[data-rh="word"]')) replay();
   };
   const onRunEnd = () => { if (S.phase !== "run") return; while (S.next < 6) pop(S.next++); if (S.paw < 0) landPaw(); toHold(); };
-  const onHover = (e) => { if (e.pointerType !== "mouse" || S.next < 6 || S.phase === "run") return; [3, 4].forEach((i) => { if (L[i].wig >= .5) L[i].wig = 0; }); };
-  const word = q('[data-rh="word"]');
 
   measure();
   if (reduced || !runV) { settle(); S.paw = 1; ready(); render(); } else { render(); startRun(); }
   runV?.addEventListener("ended", onRunEnd);
   plays.forEach((v) => v.addEventListener("ended", onClipEnd));
   root.addEventListener("click", onClick);
-  word.addEventListener("pointerenter", onHover);
   window.addEventListener("resize", onResize);
   document.addEventListener("visibilitychange", onVis);
   io.observe(root); onVis();
@@ -198,7 +169,7 @@ export function createRun(root, { reduced, debug }) {
     media().forEach((v) => v.pause());
     runV?.removeEventListener("ended", onRunEnd);
     plays.forEach((v) => v.removeEventListener("ended", onClipEnd));
-    root.removeEventListener("click", onClick); word.removeEventListener("pointerenter", onHover);
+    root.removeEventListener("click", onClick);
     window.removeEventListener("resize", onResize); document.removeEventListener("visibilitychange", onVis);
   };
 }

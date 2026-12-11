@@ -17,7 +17,6 @@ const Word = () => (
           {i === 2 && (
             <span className="rh-paw" data-rh="paw" data-testid="rh-paw-dot" style={{ opacity: 0 }}>
               <Paw size="100%" />
-              <svg className="rh-heart" data-rh="heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.8 4.5c2.2 0 3.7 1.3 5.2 3.2 1.5-1.9 3-3.2 5.2-3.2 3.8 0 5.9 3.9 4.4 7.3C19.5 16.4 12 21 12 21z" /></svg>
             </span>
           )}
         </span>
@@ -67,12 +66,9 @@ export const RunHero = () => {
     <section ref={root} className="rh" data-testid="rh-hero" data-reduced={reduced ? "true" : "false"} aria-label="sniffr">
       <Media reduced={reduced} />
       <Word />
-      <div className="rh-fx" aria-hidden="true">
-        {Array.from({ length: 30 }, (_, i) => <i key={i} className="rh-wisp" style={{ width: 8 + (i % 4) * 2, height: 4 + (i % 3) }} />)}
-      </div>
       <div className="rh-ctas" data-testid="rh-ctas">
-        <StickerCta to="/create" label="make my pet's profile" art="/stickers/sticker-bone-dog.png" kind="bone" testId="rh-cta-create" />
-        <StickerCta to="/swipe" label="find pets near me" art="/stickers/sticker-fish-cat.png" kind="fish" testId="rh-cta-near" />
+        <StickerCta to="/create" label={["make my", "pet's profile"]} art="/stickers/sticker-bone-dog.png" kind="bone" testId="rh-cta-create" />
+        <StickerCta to="/swipe" label={["find pets", "near me"]} art="/stickers/sticker-fish-cat.png" kind="fish" testId="rh-cta-near" />
       </div>
       <div className="rh-nav"><StickerNav /></div>
       {debug && !reduced && <Debug />}

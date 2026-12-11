@@ -137,7 +137,7 @@ export default function Frame({ children, wide = false, toggle = true, immersive
         <div className={wide ? "w-full flex-1 min-h-0" : "w-full max-w-[720px] mx-auto flex-1"}>{children}</div>
       </div>
       {toggle && (!immersive || solid) && <div data-testid="mobile-theme-toggle" className="lg:hidden fixed right-3 z-[110]" style={{ top: "max(10px, env(safe-area-inset-top))" }}><ThemeToggle /></div>}
-      <div className={immersive ? "absolute bottom-0 inset-x-0 z-[60]" : "contents"}><BottomNav /></div>
+      {!immersive && <BottomNav />}
       {!immersive && <Footer />}
     </div>
   );

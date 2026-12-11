@@ -183,3 +183,8 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 - Bone.jsx/TagNav.jsx deleted. New StickerCta.jsx (bone-dog + fish-cat stickers, real Sniffr Display text 21→19px auto-fit, peel-lift + head pop on hover, CSS radial-mask bite top-right + squash, navigate 0.25s) and StickerNav.jsx (5 die-cut badges with overlapping icon stickers; mobile = paw sticker opening a stack).
 - Stickers generated on chroma green, keyed to transparent, quantised (<100KB) in /frontend/public/stickers/.
 - Mobile CTA width 220px (260 overflowed the tab bar); mobile "made with emergent" moved top-left.
+
+## 2026-12-11 (d) — static stickers, fitted labels, mobile row
+- Removed all decorative motion: sticker lift/head pop/split image/squash/drop-in, badge lift/wiggle/tilts, wordmark wag/f-wag/r-hop/heart/paw stamp, fur wisps, scroll-cue bob, mobile menu stagger. Kept: letter pops synced to video, paw dot fade, videos.
+- Sticker labels in fixed % text boxes (bone 17/17/55/20, fish 10/31/50/18), auto-fit 18→12px desktop, 13→11px two lines on mobile (<br class="m-only">). Bite instant, navigate after 0.2s.
+- Mobile: bone + fish side by side ((100vw-42px)/2), 20px under word; bottom tab bar hidden on homepage (Frame immersive); "made with emergent" bottom centre. Engine clamps word height so stickers keep ≥40px free on short screens.
