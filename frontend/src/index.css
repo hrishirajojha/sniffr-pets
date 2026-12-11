@@ -601,10 +601,6 @@ button, input, select, textarea { font-family: 'Geist', sans-serif; letter-spaci
 .f-wm, .f-wm * { font-family: 'Sniffr Display', sans-serif !important; font-weight: 800 !important; font-style: normal; }
 .f-hero { font-weight: 400 !important; }
 
-/* homepage hero: minimal nav floating on the video */
-.nav-logo, .nav-toggle { transition: opacity .35s ease, visibility .35s; }
-.nav-overlay[data-hero="true"] .nav-logo, .nav-overlay[data-hero="true"] .nav-toggle { opacity: 0; visibility: hidden; pointer-events: none; }
-.nav-overlay[data-hero="true"] nav a, .nav-overlay[data-hero="true"] [data-testid="topnav-sign-in"] { min-height: 36px; padding: 0 12px; background: none !important; border: 0; box-shadow: none; color: #fff !important; font-size: 14px; font-weight: 500; text-shadow: 0 1px 2px rgba(0,0,0,.55), 0 0 14px rgba(0,0,0,.45); }
-.nav-overlay[data-hero="true"] nav + div { margin-left: 0; }
-.nav-overlay[data-hero="true"] nav a:hover, .nav-overlay[data-hero="true"] [data-testid="topnav-sign-in"]:hover { background: none !important; opacity: .82; }
-.nav-overlay[data-hero="true"] nav { margin-left: auto; }
+/* homepage hero: the hero draws its own dog-tag nav, so the top bar waits until you scroll past */
+.nav-overlay { transition: opacity .35s ease, visibility .35s, background-color .3s ease, box-shadow .3s ease; }
+.nav-overlay[data-hero="true"] { opacity: 0; visibility: hidden; pointer-events: none; }

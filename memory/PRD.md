@@ -173,3 +173,8 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 - Two biscuit buttons (make my pet's profile → /create, find pets near me → /swipe): drop-in after hold, hover lift, click bite mask + crumbs, navigate in 0.34s; reduced motion = instant.
 - Fonts site-wide: Instrument Serif (headings/.f-hero/.f-display) + Geist 400/500; Nunito/Gluten/Fredoka/Gaegu/Dancing Script/Inter removed; Sniffr Display only for wordmarks.
 - Backlog: word is ~30% wide at the requested 12vw/220px (spec also said 50–55%); hidden /font-test page still references Gluten.
+
+## 2026-12-11 (b) — real "i", bone buttons, dog-tag nav
+- "i" now uses the real Sniffr Display "i" glyph (font has no "ı"); its dot is clipped at .277em, paw (#D27E60) sits where the dot was.
+- Photo biscuits removed. Bone.jsx: flat SVG terracotta bones (300×104 / 250×88), clay 3D on hover/focus (12 stacked edge layers, mouse tilt, highlight), fixed 8° tilt on touch, one SVG-mask bite top-right + squash, navigate after 0.25s.
+- TagNav.jsx: hero-only 3D dog-tag nav (cream tags + terracotta sign in, ring, swing on hover, clink, active pressed); mobile = paw button dropping the tags. Desktop top bar hidden while hero is on screen. Mobile bottom tab bar kept.

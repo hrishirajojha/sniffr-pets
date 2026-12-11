@@ -2,17 +2,18 @@ import { useEffect, useMemo, useRef } from "react";
 import { Paw } from "../Doodles";
 import { EMERGENT_URL, ev } from "../../lib/api";
 import { createRun } from "./engine";
-import { Biscuit } from "./Biscuit";
+import { Bone } from "./Bone";
+import { TagNav } from "./TagNav";
 import "./run.css";
 
-const LETTERS = ["s", "n", "ı", "f", "f", "r"];
+const LETTERS = ["s", "n", "i", "f", "f", "r"];
 
 const Word = () => (
   <h1 className="rh-h1" aria-label="sniffr" data-testid="rh-wordmark">
     <button type="button" className="rh-word" data-rh="word" data-testid="rh-replay-btn" aria-label="replay the sniffr run">
       {LETTERS.map((c, i) => (
         <span key={i} data-rh-l data-testid={`rh-letter-${i}`} aria-hidden="true" className={`rh-l${i === 3 || i === 4 ? " rh-tail" : ""}`} style={{ opacity: 0 }}>
-          <span className="rh-glyph">{c}</span>
+          <span className={`rh-glyph${i === 2 ? " rh-glyph-i" : ""}`}>{c}</span>
           {i === 2 && (
             <span className="rh-paw" data-rh="paw" data-testid="rh-paw-dot" style={{ opacity: 0 }}>
               <Paw size="100%" />
@@ -69,10 +70,11 @@ export const RunHero = () => {
       <div className="rh-fx" aria-hidden="true">
         {Array.from({ length: 30 }, (_, i) => <i key={i} className="rh-wisp" style={{ width: 8 + (i % 4) * 2, height: 4 + (i % 3) }} />)}
       </div>
-      <div className="rh-biscuits" data-testid="rh-biscuits">
-        <Biscuit to="/create" label="make my pet's profile" tone="light" testId="rh-cta-create" />
-        <Biscuit to="/swipe" label="find pets near me" tone="dark" testId="rh-cta-near" />
+      <div className="rh-bones" data-testid="rh-bones">
+        <Bone to="/create" label="make my pet's profile" testId="rh-cta-create" />
+        <Bone to="/swipe" label="find pets near me" testId="rh-cta-near" />
       </div>
+      <div className="rh-tags"><TagNav /></div>
       {debug && !reduced && <Debug />}
       <button type="button" data-testid="rh-scroll-cue" aria-label="scroll down to the rest of the page" className="rh-cue" onClick={down}><span aria-hidden="true">↓</span></button>
       <a data-testid="rh-emergent-link" href={EMERGENT_URL} target="_blank" rel="noopener noreferrer" onClick={() => ev("emergent_clicked")} className="rh-emergent">made with emergent ↗</a>
