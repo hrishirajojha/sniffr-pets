@@ -100,7 +100,7 @@ async def countries():
                                                                        "top": {"$first": "$id"}}}]).to_list(300)
     out = []
     for a in agg:
-        top = await db.pets.find(country_q(a["_id"]), {"_id": 0, "id": 1, "name": 1, "photo_url": 1, "cutout": 1, "species": 1}).sort([("rating_n", -1), ("id", 1)]).to_list(1)
+        top = await db.pets.find(country_q(a["_id"]), {"_id": 0, "id": 1, "name": 1, "photo_url": 1, "crop": 1, "frame": 1, "cutout": 1, "species": 1}).sort([("rating_n", -1), ("id", 1)]).to_list(1)
         out.append({"cc": a["_id"], "pets": a["pets"], "ratings": a["n"], "score": round(a["s"] / a["w"], 1) if a["w"] else None,
                     "raw": a["s"] / a["w"] if a["w"] else 0, "pin": top[0] if top else None})
     out.sort(key=lambda c: c["cc"])
@@ -196,7 +196,7 @@ async def leaderboard():
     rows = [c for c in await countries() if c["ratings"] >= MIN_RATINGS and c["score"] is not None]
     rows.sort(key=lambda c: (-c["raw"], -c["ratings"], c["cc"]))  # stable ties: unrounded avg, ratings, code
     for c in rows[:10]:
-        top = await db.pets.find({**country_q(c["cc"]), "rating_w": {"$gt": 0}}, {"_id": 0, "id": 1, "name": 1, "photo_url": 1, "cutout": 1, "rating_sum": 1, "rating_w": 1}).to_list(60)
+        top = await db.pets.find({**country_q(c["cc"]), "rating_w": {"$gt": 0}}, {"_id": 0, "id": 1, "name": 1, "photo_url": 1, "crop": 1, "frame": 1, "cutout": 1, "rating_sum": 1, "rating_w": 1}).to_list(60)
         top.sort(key=lambda p: (-(p["rating_sum"] / p["rating_w"]), p["id"]))
         c["top"] = [{"id": p["id"], "name": p["name"], "photo_url": p["photo_url"], "cutout": p.get("cutout", False)} for p in top[:3]]
     since = (now() - timedelta(days=7)).isoformat()

@@ -4,7 +4,8 @@ import { PetFrame, THEMES } from "../components/PetFrame";
 import { KraftCard, EdgePets, PawsReach } from "../components/Patterns";
 import { StoryCard, ShareDialog, cardFor } from "../components/share/StoryCard";
 import { EmptyState, Loading, StepProgress, Tag, Kicker } from "../components/Kit";
-import { http, deviceId } from "../lib/api";
+import { http, deviceId, imgSrc } from "../lib/api";
+import { autoCrop } from "../lib/crop";
 
 const B = { name: "First playdate", art: "badge-first-playdate" };
 
@@ -13,6 +14,7 @@ export default function Kit() {
   const [pets, setPets] = useState([]);
   const [open, setOpen] = useState(null);
   useEffect(() => { http.get("/deck", { params: { device_id: deviceId() } }).then((r) => setPets(r.data.slice(0, 9))); }, []);
+  useEffect(() => { window.__autoCrop = (u) => autoCrop(imgSrc(u)); return () => { delete window.__autoCrop; }; }, []);
   const [a, b] = pets;
   const cards = a && b ? { pet: cardFor.pet({ ...a, motto: "zoomies at 9pm sharp" }), match: cardFor.match(a, b), playdate: cardFor.playdate(a, b, { park: "Cubbon Park", day: "saturday", time: "5 pm" }, true), potd: cardFor.potd(a), badge: cardFor.badge(a, B) } : {};
   return (

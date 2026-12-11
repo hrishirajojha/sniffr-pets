@@ -42,7 +42,7 @@ async def packs():
 async def admin_reports(admin=Depends(admin_only)):
     reps = await db.reports.find({}, {"_id": 0, "reporter": 0, "pet_owner": 0}).sort("created_at", -1).to_list(200)
     for r in reps:
-        r["pet"] = await db.pets.find_one({"id": r.get("pet_id")}, {"_id": 0, "id": 1, "name": 1, "photo_url": 1, "cutout": 1,
+        r["pet"] = await db.pets.find_one({"id": r.get("pet_id")}, {"_id": 0, "id": 1, "name": 1, "photo_url": 1, "crop": 1, "frame": 1, "cutout": 1,
                                                                   "owner_name": 1, "hidden": 1, "auto_hidden": 1, "species": 1})
         msgs = await db.messages.find({"match_id": r["match_id"]}, {"_id": 0, "sender_owner": 0}).sort("created_at", -1).to_list(20)
         r["messages"] = list(reversed(msgs))

@@ -1,3 +1,4 @@
+import json
 import asyncio
 import hashlib
 import logging
@@ -86,7 +87,15 @@ class PromptAns(BaseModel):
     a: str = Field(max_length=200)
 
 
+class Crop(BaseModel):
+    focalX: float = Field(ge=0, le=1)
+    focalY: float = Field(ge=0, le=1)
+    zoom: float = Field(ge=1, le=3)
+    rotation: Literal[0, 90, 180, 270] = 0
+
+
 class PetIn(ProfileIn):
+    crop: Optional[Crop] = None
     device_id: str = Field(min_length=8, max_length=64)
     photo_url: str = Field(max_length=500)
     cutout: bool = False
@@ -187,6 +196,7 @@ class OwnerIn(BaseModel):
 
 
 class SettingsIn(OwnerIn):
+    crop: Optional[Crop] = None
     show_distance: Optional[bool] = None
     lat: Optional[float] = Field(default=None, ge=-90, le=90)
     lon: Optional[float] = Field(default=None, ge=-180, le=180)
@@ -202,6 +212,8 @@ async def pet_settings(pid: str, body: SettingsIn):
     upd = {}
     if body.show_distance is not None:
         upd["show_distance"] = body.show_distance
+    if body.crop is not None:
+        upd["crop"] = body.crop.model_dump()
     if body.lat is not None and body.lon is not None:
         upd.update({"loc": {"lat": geo.r2(body.lat), "lon": geo.r2(body.lon)}, "area": body.area, "country": body.country})
     if upd:
@@ -542,7 +554,7 @@ CALM = {"professional napper", "sleeps on your face", "judges you silently"}
 @api.get("/park/cast")
 async def park_cast():
     pets = {p["id"]: p for p in await db.pets.find({"id": {"$in": PARK_CAST}, "hidden": {"$ne": True}},
-                                                   {"_id": 0, "id": 1, "name": 1, "species": 1, "bio": 1, "photo_url": 1, "cutout": 1}).to_list(20)}
+                                                   {"_id": 0, "id": 1, "name": 1, "species": 1, "bio": 1, "photo_url": 1, "crop": 1, "frame": 1, "cutout": 1}).to_list(20)}
     return [pets[i] for i in PARK_CAST if i in pets]
 
 
@@ -616,6 +628,10 @@ async def seed():
         if old and old.get("cutout") and old.get("seed_src") == p["photo_url"]:
             p.pop("photo_url"); p.pop("cutout", None)
         await db.pets.update_one({"id": p["id"]}, {"$set": p, "$setOnInsert": {**stat, "created_at": now().isoformat()}}, upsert=True)
+    crops = ROOT_DIR / "seed_crops.json"
+    if crops.exists():
+        for pid, c in json.loads(crops.read_text()).items():
+            await db.pets.update_one({"id": pid, "crop": {"$exists": False}}, {"$set": {"crop": c}})
 
 
 async def seed_cutouts():

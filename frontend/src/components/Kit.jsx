@@ -19,7 +19,7 @@ export const Loading = ({ className = "" }) => (
   </div>
 );
 
-export const StepProgress = ({ step, total = 5 }) => (
+export const StepProgress = ({ step, total = 6 }) => (
   <div data-testid="step-progress" role="img" aria-label={`step ${step} of ${total}`} className="flex items-center justify-center gap-3">
     {Array.from({ length: total }).map((_, i) => (
       <img key={i} src="/art/prop-paw-stamp.png" alt="" className="w-8 h-8 object-contain" style={{ opacity: i < step ? 1 : 0.2 }} />

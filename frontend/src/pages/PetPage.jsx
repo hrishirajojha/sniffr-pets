@@ -14,6 +14,7 @@ import { PetCard } from "../components/PetCard";
 import { Paw, Heart, Star } from "../components/Doodles";
 import { http, deviceId, shareLink, getActivePet, setActivePet, ev } from "../lib/api";
 import { useSwipe, ME_FALLBACK } from "./Swipe";
+import { AdjustOverlay } from "../components/PhotoAdjust";
 
 const Stat = ({ label, value, icon, testId, r }) => (
   <div className="card-paper p-2 text-center" style={{ transform: `rotate(${r}deg)` }}>
@@ -23,7 +24,8 @@ const Stat = ({ label, value, icon, testId, r }) => (
   </div>
 );
 
-const OwnerView = ({ pet }) => {
+const OwnerView = ({ pet, onPet }) => {
+  const [adjust, setAdjust] = useState(false);
   const nav = useNavigate();
   const link = shareLink("pet", pet.id);
   const [retrying, setRetrying] = useState(false);
@@ -61,8 +63,10 @@ const OwnerView = ({ pet }) => {
         </div>
       </div>
       <div className="relative h-[520px] mt-6" onClick={() => setFlip((x) => !x)}><PetCard pet={pet} flipped={flip} /></div>
+      <div className="mt-4 flex justify-center"><button type="button" data-testid="adjust-photo-btn" className="btn" onClick={() => setAdjust(true)}>adjust photo</button></div>
+      {adjust && <AdjustOverlay pet={pet} onClose={() => setAdjust(false)} onSaved={(p) => { onPet(p); if (getActivePet()?.id === p.id) setActivePet({ id: p.id, name: p.name, photo_url: p.photo_url, cutout: p.cutout, species: p.species, crop: p.crop, frame: p.frame }); }} />}
       <div className="mt-8 flex flex-col gap-3">
-        <button data-testid="btn-swipe-as-pet" onClick={() => { setActivePet({ id: pet.id, name: pet.name, photo_url: pet.photo_url, cutout: pet.cutout, species: pet.species }); nav("/swipe"); }} className="btn btn-red w-full text-lg">
+        <button data-testid="btn-swipe-as-pet" onClick={() => { setActivePet({ id: pet.id, name: pet.name, photo_url: pet.photo_url, cutout: pet.cutout, species: pet.species, crop: pet.crop, frame: pet.frame }); nav("/swipe"); }} className="btn btn-red w-full text-lg">
           {active ? `keep swiping as ${pet.name}` : `swipe as ${pet.name}`}
         </button>
         <Link to="/create" data-testid="btn-add-another-pet" className="btn btn-paper w-full">add another pet</Link>
@@ -128,7 +132,7 @@ export default function PetPage() {
     http.get(`/pets/${id}`, { params: { device_id: deviceId() } }).then((r) => {
       setPet(r.data);
       const p = r.data;
-      if (p.is_owner && getActivePet()?.id === p.id) setActivePet({ id: p.id, name: p.name, photo_url: p.photo_url, cutout: p.cutout, species: p.species });
+      if (p.is_owner && getActivePet()?.id === p.id) setActivePet({ id: p.id, name: p.name, photo_url: p.photo_url, cutout: p.cutout, species: p.species, crop: p.crop, frame: p.frame });
     }).catch(() => setMissing(true));
   }, [id]);
   return (
@@ -137,7 +141,7 @@ export default function PetPage() {
         <div className="flex items-center gap-3"><BackButton testId="btn-pet-back" /><Wordmark className="text-[28px]" /></div>
         {missing && <div className="card-paper p-6 mt-6 text-center"><p className="f-marker text-xl">this pet ran off. no profile here.</p><Link to="/swipe" className="btn btn-red mt-4">swipe on others</Link></div>}
         {!pet && !missing && <div className="py-24 flex justify-center"><PawSpinner size={26} /></div>}
-        {pet && (pet.is_owner ? <OwnerView pet={pet} /> : <VisitorView pet={pet} />)}
+        {pet && (pet.is_owner ? <OwnerView pet={pet} onPet={setPet} /> : <VisitorView pet={pet} />)}
         {pet && <StickerBook pet={pet} own={pet.is_owner} />}
         <div className="mt-12"><Leaderboard /></div>
       </div>

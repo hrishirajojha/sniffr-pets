@@ -3,7 +3,7 @@ import { toPng } from "html-to-image";
 import { toast } from "sonner";
 import { Modal } from "../Modal";
 import { WordmarkText } from "../Frame";
-import { THEMES, themeOf } from "../PetFrame";
+import { THEMES, themeOf, CropImg } from "../PetFrame";
 import { imgSrc, ev } from "../../lib/api";
 import "../art.css";
 
@@ -20,9 +20,9 @@ export const quoteLines = (text, max = 4) => {
   return lines;
 };
 
-const Photo = ({ src, style, children }) => (
+const Photo = ({ src: p, style, children }) => (
   <div style={{ position: "absolute", background: "#fff", padding: 12, borderRadius: 4, ...style }}>
-    {src ? <img src={src} alt="" crossOrigin="anonymous" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : <div style={{ width: "100%", height: "100%", background: "#EDE4D3" }} />}
+    <div style={{ position: "relative", width: "100%", height: "100%" }}><div className="pf-photo" style={{ borderRadius: 0 }}>{p?.src ? <CropImg src={p.src} crop={p.crop} /> : <span className="pf-empty" />}</div></div>
     {children}
   </div>
 );
@@ -73,7 +73,7 @@ export const StoryCard = forwardRef(({ card }, ref) => {
   );
 });
 
-const ph = (p) => (p?.photo_url ? imgSrc(p.photo_url) : null);
+const ph = (p) => (p?.photo_url ? { src: imgSrc(p.photo_url), crop: p.crop } : null);
 const today = () => new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 export const cardFor = {
   pet: (p) => ({ theme: themeOf(p), photos: [ph(p), ph(p)], quote: quoteLines(p.motto || (p.bio || "").split("\n")[0] || `meet ${p.name}`), quirks: (p.traits || []).slice(0, 3), tag: `meet ${p.name}` }),

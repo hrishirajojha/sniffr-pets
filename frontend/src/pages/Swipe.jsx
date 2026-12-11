@@ -189,7 +189,7 @@ export default function Swipe() {
     http.get("/world/notifications", { params: { device_id: deviceId() } }).then((r) => r.data.forEach((n) => toast(`someone${n.from_country ? ` in ${n.from_country}` : " abroad"} sent ${n.pet_name} a paw`))).catch(() => {});
     takeDeck().then(setDeck);
     if (me?.id) http.get(`/pets/${me.id}`, { params: { device_id: deviceId() } })
-      .then(({ data: p }) => setActivePet({ id: p.id, name: p.name, photo_url: p.photo_url, cutout: p.cutout, species: p.species })).catch(() => {});
+      .then(({ data: p }) => setActivePet({ id: p.id, name: p.name, photo_url: p.photo_url, cutout: p.cutout, species: p.species, crop: p.crop, frame: p.frame })).catch(() => {});
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const switchMode = async (key) => {

@@ -1,4 +1,6 @@
+import { useState } from "react";
 import "./art.css";
+import { normCrop } from "../lib/crop";
 import { imgSrc, hashNum } from "../lib/api";
 
 const poly = (nx, ny, amp, f, a = 0.04) => {
@@ -44,7 +46,20 @@ const DOODLES = [["prop-paw-stamp", 6, 5, -20], ["prop-bone", 44, 3, 14], ["prop
 const SIZES = { xl: 420, lg: 340, md: 220, sm: 96 };
 const pct = (pos) => Object.fromEntries(Object.entries(pos).map(([k, v]) => [k, `${v}%`]));
 
-export const PetFrame = ({ pet, photo, theme, size = "md", className = "", testId, alt, style }) => {
+// the one place a pet photo is drawn: same crop in every frame, size and share card
+export const CropImg = ({ src, crop, alt = "" }) => {
+  const c = normCrop(crop);
+  const [ar, setAr] = useState(null);
+  const rot = c.rotation % 180 !== 0;
+  return (
+    <div className="pf-crop" style={{ "--ar": ar ? (rot ? 1 / ar : ar) : 1, "--z": c.zoom, "--fx": c.focalX, "--fy": c.focalY, visibility: ar ? "visible" : "hidden" }}>
+      <img key={src} src={src} alt={alt} draggable={false} crossOrigin="anonymous" onLoad={(e) => setAr(e.target.naturalWidth / e.target.naturalHeight)}
+        style={{ width: rot ? "var(--bh)" : "var(--bw)", height: rot ? "var(--bw)" : "var(--bh)", transform: `translate(-50%, -50%) rotate(${c.rotation}deg)` }} />
+    </div>
+  );
+};
+
+export const PetFrame = ({ pet, photo, crop, overlay, theme, size = "md", className = "", testId, alt, style }) => {
   const n = theme || themeOf(pet);
   const t = THEMES[n - 1];
   const sm = size === "sm";
@@ -56,7 +71,8 @@ export const PetFrame = ({ pet, photo, theme, size = "md", className = "", testI
         {!sm && DOODLES.map(([a, x, y, r], i) => <img key={i} src={`/art/${a}.png`} alt="" className="pf-doodle" style={{ left: `${x}%`, top: `${y}%`, transform: `rotate(${r}deg)` }} />)}
         <div className={`pf-inner pf-in-${t.inner}`} style={t.inner === "garden" ? { clipPath: WAVETOP } : undefined}>
           <div className="pf-photo" style={t.clip ? { clipPath: t.clip } : undefined}>
-            {src ? <img src={src} alt={alt ?? pet?.name ?? ""} draggable={false} crossOrigin="anonymous" style={t.clip ? { clipPath: t.clip } : undefined} /> : <span className="pf-empty" />}
+            {src ? <CropImg src={src} crop={crop ?? pet?.crop} alt={alt ?? pet?.name ?? ""} /> : <span className="pf-empty" />}
+            {overlay}
           </div>
         </div>
         {t.bubble && !sm && <span className="pf-bubble" aria-hidden="true"><img src="/art/prop-bone.png" alt="" /></span>}

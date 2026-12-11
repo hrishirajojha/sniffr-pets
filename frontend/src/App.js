@@ -39,7 +39,7 @@ const AuthPage = ({ mode }) => {
 const DemoBoot = () => {
   useEffect(() => {
     if (!isDemo() || getActivePet()) return;
-    http.post("/demo/setup", { device_id: deviceId() }).then(({ data: p }) => setActivePet({ id: p.id, name: p.name, photo_url: p.photo_url, cutout: p.cutout, species: p.species })).catch(() => {});
+    http.post("/demo/setup", { device_id: deviceId() }).then(({ data: p }) => setActivePet({ id: p.id, name: p.name, photo_url: p.photo_url, cutout: p.cutout, species: p.species, crop: p.crop, frame: p.frame })).catch(() => {});
   }, []);
   return null;
 };

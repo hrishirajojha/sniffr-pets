@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import Frame from "../components/Frame";
@@ -9,9 +9,11 @@ import { ShareDialog, cardFor } from "../components/share/StoryCard";
 import { http, deviceId, setActivePet, errMsg, imgSrc } from "../lib/api";
 import { getArea } from "../lib/theme";
 import { ping } from "../lib/hooks";
+import { PhotoAdjust, Finding } from "../components/PhotoAdjust";
+import { autoCrop, loadModel } from "../lib/crop";
 
 const QUIRKS = ["scared of the vacuum", "zoomies at 9pm", "steals socks", "loves the vet (weirdo)", "chai-time walker", "professional napper", "barks at the doorbell", "sleeps on your face", "extremely food motivated", "hates baths"];
-const TITLES = [["First, the ", "photo"], ["Pick a ", "frame"], ["The ", "basics"], ["The ", "quirks"], ["Ta-", "da"]];
+const TITLES = [["First, the ", "photo"], ["Get the ", "good", " side"], ["Pick a ", "frame"], ["The ", "basics"], ["The ", "quirks"], ["Ta-", "da"]];
 const Label = ({ children, text }) => <label className="block"><span className="kicker !text-[var(--ink-2)] block mb-1.5">{text}</span>{children}</label>;
 
 export default function Create() {
@@ -19,6 +21,10 @@ export default function Create() {
   const file = useRef(null);
   const [step, setStep] = useState(0);
   const [photo, setPhoto] = useState(null);
+  const [auto, setAuto] = useState(null);
+  const [crop, setCrop] = useState(null);
+  const job = useRef(0);
+  useEffect(() => { loadModel().catch(() => {}); }, []);
   const [frame, setFrame] = useState(() => 1 + Math.floor(Math.random() * 9));
   const [f, setF] = useState({ name: "", species: "dog", breed: "", age: "", area: getArea()?.area || "" });
   const [quirks, setQuirks] = useState([]);
@@ -31,7 +37,10 @@ export default function Create() {
 
   const pick = async (fl) => {
     if (!fl) return;
-    setPhoto({ preview: URL.createObjectURL(fl), uploading: true });
+    const blob = URL.createObjectURL(fl);
+    const id = ++job.current;
+    setPhoto({ preview: blob, uploading: true }); setAuto(null); setCrop(null);
+    autoCrop(blob).then((a) => { if (job.current === id) { setAuto(a); setCrop(a); } });
     try {
       const fd = new FormData(); fd.append("file", fl);
       const { data } = await http.post("/upload", fd, { timeout: 60000 });
@@ -40,17 +49,17 @@ export default function Create() {
   };
   const toggle = (q) => setQuirks((cur) => (cur.includes(q) ? cur.filter((x) => x !== q) : cur.length < 3 ? [...cur, q] : cur));
   const addCustom = () => { const q = custom.trim().slice(0, 40); if (q && !quirks.includes(q) && quirks.length < 3) { setQuirks([...quirks, q]); setCustom(""); } };
-  const ok = [!!photo?.url, true, f.name.trim() && f.age !== "" && Number(f.age) >= 0, true, true][step];
-  const pet = { id: saved?.id || "new", name: f.name || "Your pet", photo_url: photo?.url, frame, traits: quirks, motto, bio: motto };
+  const ok = [!!photo?.url, !!crop, true, f.name.trim() && f.age !== "" && Number(f.age) >= 0, true, true][step];
+  const pet = { id: saved?.id || "new", name: f.name || "Your pet", photo_url: photo?.url, crop, frame, traits: quirks, motto, bio: motto };
 
   const save = async () => {
     if (saved) return saved;
     setSaving(true);
     try {
       const a = getArea();
-      const { data } = await http.post("/pets", { device_id: deviceId(), name: f.name.trim(), species: f.species, breed: f.breed.trim(), age: Number(f.age), traits: quirks, motto: motto.trim(), frame,
+      const { data } = await http.post("/pets", { device_id: deviceId(), name: f.name.trim(), species: f.species, breed: f.breed.trim(), age: Number(f.age), traits: quirks, motto: motto.trim(), frame, crop,
         photo_url: photo.url, upload_id: photo.upload_id, area: f.area.trim() || undefined, ...(a ? { lat: a.lat, lon: a.lon, country: a.country } : {}) });
-      setActivePet({ id: data.id, name: data.name, photo_url: data.photo_url, species: data.species, frame: data.frame });
+      setActivePet({ id: data.id, name: data.name, photo_url: data.photo_url, species: data.species, frame: data.frame, crop: data.crop });
       setSaved(data); ping("profile");
       return data;
     } catch (e) { toast(errMsg(e)); return null; } finally { setSaving(false); }
@@ -61,8 +70,8 @@ export default function Create() {
       <div data-testid="profile-creator-container" className="mx-auto w-full max-w-[720px] px-4 py-10 md:py-16">
         <KraftCard testId="create-card">
           <StepProgress step={step + 1} />
-          <p className="kicker text-center mt-6">Step {step + 1} of 5</p>
-          <h1 data-testid="create-step-title" className="t-h2 text-center mt-3">{TITLES[step][0]}<em>{TITLES[step][1]}</em></h1>
+          <p className="kicker text-center mt-6">Step {step + 1} of 6</p>
+          <h1 data-testid="create-step-title" className="t-h2 text-center mt-3">{TITLES[step][0]}<em>{TITLES[step][1]}</em>{TITLES[step][2]}</h1>
           <div className="mt-8">
             {step === 0 && (
               <div className="flex flex-col md:flex-row items-center gap-6">
@@ -70,24 +79,25 @@ export default function Create() {
                   className="flex-1 w-full min-h-[260px] rounded-[6px] border-2 border-dashed border-[var(--ink-2)] bg-transparent cursor-pointer flex flex-col items-center justify-center gap-2 p-6 text-center">
                   {photo ? <img src={photo.preview} alt="your pet" className="max-h-[240px] rounded-[4px] object-contain" style={{ opacity: photo.uploading ? 0.5 : 1 }} />
                     : <><span className="t-h3">Drop your floof here</span><span className="text-[15px] text-[var(--ink-2)]">or tap to pick a photo</span></>}
-                  {photo?.uploading && <span className="text-[15px] text-[var(--ink-2)]">fetching…</span>}
+                  {photo && (photo.uploading || !crop) && <span data-testid="finding-angle-inline" className="flex items-center gap-2 text-[15px] text-[var(--ink-2)]"><img src="/art/prop-ball.png" alt="" className="w-6 h-6 object-contain" />finding the cutest angle…</span>}
                 </button>
                 <img src="/art/critter-golden-sitting.png" alt="" className="w-[150px] object-contain" />
                 <input ref={file} data-testid="photo-file-input" type="file" accept="image/*" className="hidden" onChange={(e) => pick(e.target.files[0])} />
               </div>
             )}
-            {step === 1 && (
+            {step === 1 && (crop ? <PhotoAdjust src={photo.preview} crop={crop} auto={auto} onChange={setCrop} /> : <Finding />)}
+            {step === 2 && (
               <div data-testid="frame-grid" className="grid grid-cols-3 gap-3 md:gap-5 justify-items-center">
                 {THEMES.map((t, i) => (
                   <button key={t.key} type="button" data-testid={`frame-option-${t.key}`} aria-pressed={frame === i + 1} aria-label={t.name} onClick={() => setFrame(i + 1)}
                     className="relative p-1.5 bg-transparent cursor-pointer rounded-[8px] border-0 w-full max-w-[190px]" style={{ outline: frame === i + 1 ? "3px solid var(--paw)" : "none" }}>
-                    <PetFrame photo={photo?.preview} theme={i + 1} size="md" style={{ "--pf-w": "100%" }} />
+                    <PetFrame photo={photo?.preview} crop={crop} theme={i + 1} size="md" style={{ "--pf-w": "100%" }} />
                     {frame === i + 1 && <img src="/art/prop-paw-stamp.png" alt="" className="absolute -right-2 -top-2 w-8 h-8 z-[3]" />}
                   </button>
                 ))}
               </div>
             )}
-            {step === 2 && (
+            {step === 3 && (
               <div className="grid md:grid-cols-2 gap-5">
                 <Label text="Name"><input data-testid="input-name" className="field" value={f.name} onChange={set("name")} maxLength={40} placeholder="Biscuit" /></Label>
                 <div><span className="kicker !text-[var(--ink-2)] block mb-1.5">Species</span>
@@ -97,7 +107,7 @@ export default function Create() {
                 <div className="md:col-span-2"><Label text="Area (rough, about 1 km)"><input data-testid="input-area" className="field" value={f.area} onChange={set("area")} maxLength={80} placeholder="Indiranagar" /></Label></div>
               </div>
             )}
-            {step === 3 && (
+            {step === 4 && (
               <div>
                 <p className="t-body">Pick up to 3.</p>
                 <div data-testid="quirk-tags" className="mt-4 flex flex-wrap gap-2">
@@ -108,7 +118,7 @@ export default function Create() {
                 <div className="mt-6"><Label text="One-line motto"><input data-testid="input-motto" className="field" value={motto} onChange={(e) => setMotto(e.target.value)} maxLength={80} placeholder="zoomies at 9pm sharp" /></Label></div>
               </div>
             )}
-            {step === 4 && (
+            {step === 5 && (
               <div className="flex flex-col items-center">
                 <PetFrame pet={pet} photo={photo?.preview} theme={frame} size="xl" testId="create-preview-frame" />
                 <p className="caption mt-5">{[f.name, f.breed || f.species, f.area].filter(Boolean).join(" · ")}</p>
@@ -121,7 +131,7 @@ export default function Create() {
           </div>
           <div className="mt-10 flex items-center justify-between">
             {step > 0 ? <button type="button" data-testid="create-back-btn" className="btn-text" onClick={() => setStep(step - 1)}>back</button> : <span />}
-            {step < 4 && <button type="button" data-testid="create-next-btn" disabled={!ok} className="btn btn-red" onClick={() => setStep(step + 1)}>next</button>}
+            {step < 5 && <button type="button" data-testid="create-next-btn" disabled={!ok} className="btn btn-red" onClick={() => setStep(step + 1)}>next</button>}
           </div>
         </KraftCard>
       </div>
