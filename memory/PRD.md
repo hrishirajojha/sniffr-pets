@@ -196,3 +196,10 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 - Open review notes: de-dupe quirks in create_pet; first-sniff badge depends on swipe row; unused PetIn.cutout; duplicate testid sidebar-nav-top.
 - Art redo sheet: /art-redo-sheet.jpg (bone, fish, parrot, pug, frisbee, sausage toy). User may flag files for swap by filename.
 - Data rule: soft delete only; never drop collections.
+
+## Adjust photo (Dec 2026) — tested iteration_30 (no failures)
+- Crop {focalX, focalY, zoom, rotation} stored on pet (`crop`); original file untouched. Backend: Crop model, PetIn.crop, SettingsIn.crop via POST /api/pets/{id}/settings.
+- frontend/src/lib/crop.js (math + lazy TF.js COCO-SSD autoCrop, tile fallback for small pets), components/PhotoAdjust.jsx (editor + AdjustOverlay), PetFrame.CropImg (single renderer for frames and share cards, CSS container units).
+- /create is 6 steps (step 2 "Get the good side"). Owner pet page has "adjust photo".
+- All 158 existing pets auto-centred once; seed crops in backend/seed_crops.json (applied by seed() when a pet has no crop, so production seeds get them on deploy).
+- Not separately verified: two-finger pinch on a real phone, crop inside exported share-card PNG, map/globe pins (still plain thumbnails).
