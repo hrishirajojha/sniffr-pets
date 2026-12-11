@@ -23,6 +23,7 @@ export const ME_FALLBACK = { id: null, name: "mystery guest", photo_url: null };
 
 export const useSwipe = () => {
   const me = getActivePet();
+  const go = useNavigate();
   const [match, setMatch] = useState(null);
   const send = async (pet, action) => {
     try {
@@ -30,7 +31,14 @@ export const useSwipe = () => {
       (data.new_badges || []).forEach(badgeNote);
       if (action !== "pass") ping("sniff");
       if (data.match) { setMatch({ id: data.match_id, pet }); maybeEmergentToast(data.match_count); }
-      if (data.needs_profile) toast(`${pet.name} is a real pet. make your pet's profile so they can sniff you back.`);
+      if (data.no_pet) {
+        const n = Number(sessionStorage.getItem("sniffr_petless_swipes") || 0) + 1;
+        sessionStorage.setItem("sniffr_petless_swipes", String(n));
+        if (n % 5 === 0 && !sessionStorage.getItem("sniffr_addpet_toast")) {
+          sessionStorage.setItem("sniffr_addpet_toast", "1");
+          toast(<button type="button" data-testid="toast-add-pet" onClick={() => go("/my-pet")} className="bg-transparent border-0 p-0 cursor-pointer text-left text-[17px] text-[var(--ink)]">Sniffs saved. Add your pet to match →</button>, { duration: 6000 });
+        }
+      }
       return data;
     } catch (e) { toast.error(errMsg(e)); return null; }
   };
@@ -155,7 +163,7 @@ export default function Swipe() {
       <div data-testid="near-you-page" className="h-full flex flex-col wrap !px-4 md:!px-8">
         <header data-testid="near-you-header" className="shrink-0 pt-3 lg:pt-8 pb-2 -mx-4 px-4 md:-mx-8 md:px-8 bg-[color-mix(in_srgb,var(--paper)_90%,transparent)] lg:bg-transparent">
           <p className="kicker flex items-center gap-3 min-w-0"><span data-testid="near-you-area" className="truncate">Near you · {areaName}</span>
-            <button type="button" data-testid="btn-change-location" onClick={() => setAskLoc(true)} className="shrink-0 bg-transparent border-0 p-0 cursor-pointer underline underline-offset-2 text-[var(--collar)] normal-case tracking-normal text-[16px]">{area ? "change" : "set location"}</button>
+            <button type="button" data-testid="btn-change-location" onClick={() => setAskLoc(true)} className="btn-text shrink-0">{area ? "change" : "set location"}</button>
           </p>
           <h1 data-testid="near-you-title" className="t-h2 !text-[30px] lg:!text-[56px] mt-1 lg:mt-3">Who's <em>sniffing</em> around</h1>
           <div data-testid="deck-filter-row" className="mt-2 lg:mt-5 flex items-center gap-2 overflow-x-auto hide-scroll">
@@ -184,10 +192,10 @@ export default function Swipe() {
                   {deck && deck[1] && <UnderCard key={`u-${deck[1].id}`} pet={deck[1]} />}
                   {deck && deck[0] && <TopCard key={deck[0].id} ref={top} pet={deck[0]} onDone={onDone} onMore={setMore} />}
                 </div>
-                <div data-testid="swipe-actions" className="shrink-0 pt-3 pb-1 -mx-4 px-4 lg:mx-0 lg:px-0 bg-[color-mix(in_srgb,var(--paper)_90%,transparent)] lg:bg-transparent"><SwipeButtons disabled={!deck?.length} onAction={(a) => top.current?.fly(a)} /></div>
+                {deck?.length > 0 && <div data-testid="swipe-actions" className="shrink-0 pt-3 pb-1 -mx-4 px-4 lg:mx-0 lg:px-0 bg-[color-mix(in_srgb,var(--paper)_90%,transparent)] lg:bg-transparent"><SwipeButtons onAction={(a) => top.current?.fly(a)} /></div>}
               </>
             )}
-            {!phone && <p data-testid="keyboard-hint" className="caption text-center mt-3">← pass · → sniff · ↑ super treat · space flip</p>}
+            {!phone && view !== "map" && deck?.length > 0 && <p data-testid="keyboard-hint" className="caption text-center mt-3">← pass · → sniff · ↑ super treat · space flip</p>}
           </main>
           {!phone && <aside data-testid="near-you-right" className="panel !bg-[var(--paper)] p-5 min-h-0 overflow-y-auto hide-scroll"><ParksCol /></aside>}
         </div>

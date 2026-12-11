@@ -1,3 +1,4 @@
+import { JarArt, jarLine } from "../components/TreatJar";
 import { useEffect, useState } from "react";
 import Frame from "../components/Frame";
 import { PetFrame, THEMES } from "../components/PetFrame";
@@ -25,6 +26,10 @@ export default function Kit() {
             {THEMES.map((t, i) => <div key={t.key} className="flex flex-col items-center gap-3"><PetFrame pet={pets[i]} theme={i + 1} size="lg" testId={`kit-frame-${t.key}`} /><p className="caption">{i + 1}. {t.name}</p></div>)}
           </div>
           <div className="mt-10 flex flex-wrap items-end gap-8">{a && <><PetFrame pet={a} theme={1} size="xl" /><PetFrame pet={a} theme={4} size="md" /></>}{THEMES.map((t, i) => <PetFrame key={t.key} pet={pets[i]} theme={i + 1} size="sm" />)}</div>
+        </section>
+        <section data-testid="kit-jars">
+          <p className="kicker">Treat jar at 0, 1, 5, 30 and 45 treats</p>
+          <div className="mt-6 flex flex-wrap items-end gap-10">{[0, 1, 5, 30, 45].map((n) => <div key={n} className="flex flex-col items-center gap-2"><JarArt treats={n} size={200} /><JarArt treats={n} size={40} tag={false} /><span className="caption">{jarLine({ treats: n })}</span></div>)}</div>
         </section>
         <section className="grid md:grid-cols-2 gap-10">
           <div><Kicker>7a paw lines</Kicker><div data-testid="kit-pawlines" className="pat-pawlines mt-4 h-[360px] border border-[var(--rule)]" /></div>

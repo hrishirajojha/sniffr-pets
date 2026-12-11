@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 
 import services
 from clerk_auth import require_user, verify_session_token
-from core import PUBLIC, chat_actor, ai_quota, clean_text, current_member, db, logger, message_quota, now, track
+from core import PUBLIC, has_pet, chat_actor, ai_quota, clean_text, current_member, db, logger, message_quota, now, track
 from packs import date_hint
 from parks import nearby_parks, nearby_places
 import parks as parks_mod
@@ -176,6 +176,9 @@ async def inbox(who=Depends(chat_actor)):
     for m in ms:
         if m["id"] in hidden:
             continue
+        them = m.get("b_owner") if m.get("a_owner") == who["owner"] else m.get("a_owner")
+        if them and not await has_pet(them):
+            continue  # the other human has no finished pet right now: kept, just not shown
         v = await match_view(m, who["owner"])
         out.append({"id": m["id"], "pet": v["pet"], "my_pet": v["my_pet"], "overall": (m.get("report") or {}).get("overall"),
                     "last_message": m.get("last_message"), "last_at": m.get("last_at") or m["created_at"],
@@ -186,6 +189,8 @@ async def inbox(who=Depends(chat_actor)):
 
 @router.get("/inbox/badge")
 async def badge(device_id: str):
+    if not await has_pet(device_id):
+        return {"count": 0}
     ms = await db.matches.find({"$or": [{"a_owner": device_id}, {"b_owner": device_id}], "status": {"$in": ["active", None]}},
                                {"_id": 0, "a_owner": 1, "b_owner": 1, "unread": 1, "opened": 1}).to_list(300)
     n = 0

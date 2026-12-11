@@ -1,3 +1,4 @@
+import { MapPin } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "@/lib/toast";
 import { Sheet } from "./Sheet";
@@ -81,7 +82,7 @@ export const PlaydateSheet = ({ open, onClose, mid, onPosted, replace = null }) 
                         <div className="f-display text-[21px] leading-tight truncate">{s.name}</div>
                         {s.me && <div className="caption !text-[16px]">you: {s.me} · them: {s.them}</div>}
                       </div>
-                      {s.lat != null && <a href={mapsLink(s)} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} data-testid={`playdate-spot-maps-${i}`} className="btn-text inline-flex items-center !text-[16px] shrink-0">open in maps</a>}
+                      {s.lat != null && <a href={mapsLink(s)} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} data-testid={`playdate-spot-maps-${i}`} className="btn-text shrink-0"><MapPin size={14} />open in maps</a>}
                     </div>
                   </li>
                 );

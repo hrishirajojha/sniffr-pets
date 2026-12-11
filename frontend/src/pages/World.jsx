@@ -80,7 +80,7 @@ const CountryPanel = ({ country, focusId, onClose, onDone }) => {
       {!pets ? <div className="py-16 flex justify-center"><PawSpinner /></div> : !pets.length ? (
         <div data-testid="country-empty" className="py-10 flex flex-col items-center text-center">
           <SleepingPet size={140} />
-          <Link to="/create" className="f-display text-[20px] mt-4 underline underline-offset-4">no pets here yet. be the first from {country.name} →</Link>
+          <p className="f-display text-[20px] mt-4">No pets here yet.</p><Link to="/my-pet" className="btn-text mt-3">be the first from {country.name}</Link>
         </div>
       ) : !pet ? (
         <div data-testid="country-all-rated" className="py-10 flex flex-col items-center text-center">
@@ -194,26 +194,26 @@ const ShareCountry = ({ row, snap, onClose }) => {
 
 const Leaderboard = ({ data, names, onShare, onPet }) => (
   <section data-testid="cutest-country-leaderboard" className="px-5 py-6">
-    <p className="kicker">By average paw rating · min 20 ratings</p>
-    <h2 className="t-h3 mt-2">Cutest <em>countries</em></h2>
     {!data ? <div className="py-8 flex justify-center"><PawSpinner /></div> : (
       <>
+        {data.pet_of_week && (
+          <button type="button" data-testid="pet-of-week" onClick={() => onPet(data.pet_of_week.country, data.pet_of_week.id)} className="mt-5 w-full text-left panel !bg-[var(--butter)] p-5 flex items-center gap-5 cursor-pointer">
+            <PetFrame pet={data.pet_of_week} size="md" style={{ "--pf-w": "150px" }} />
+            <div className="min-w-0"><div className="kicker">Most-rated pet in the world this week</div><div className="f-display text-[34px] leading-none mt-2 truncate">{data.pet_of_week.name}</div><div className="caption mt-1">{names[data.pet_of_week.country] || data.pet_of_week.country} · {data.pet_of_week.avg != null ? fmt1(data.pet_of_week.avg) : "–"} paws</div></div>
+          </button>
+        )}
+        <p className="kicker mt-8">By average paw rating · min 20 ratings</p>
+        <h2 className="t-h3 mt-2">Cutest <em>countries</em></h2>
         <ol className="mt-5">
           {data.countries.map((c, k) => (
             <li key={c.cc} data-testid={`leader-row-${c.cc}`} className="flex items-center gap-4 py-3 border-t border-[var(--rule)]">
               <span className="f-display text-[32px] w-8 text-[var(--paw)]">{k + 1}</span>
               {c.top[0] && <PetFrame pet={c.top[0]} size="sm" style={{ "--pf-w": "56px" }} />}
               <div className="min-w-0 flex-1"><div className="f-display text-[24px] truncate">{SHORT[names[c.cc]] || names[c.cc] || c.cc}</div><div className="caption !text-[16px]">{fmt1(c.score)} paws · {c.ratings} ratings</div></div>
-              <button data-testid={`leader-share-${c.cc}`} aria-label={`share ${names[c.cc] || c.cc} card`} onClick={() => onShare({ ...c, name: names[c.cc] || c.cc })} className="btn-text">share</button>
+              <button data-testid={`leader-share-${c.cc}`} aria-label={`share ${names[c.cc] || c.cc} card`} onClick={() => onShare({ ...c, name: names[c.cc] || c.cc })} className="btn-text"><Share2 size={14} />share</button>
             </li>
           ))}
         </ol>
-        {data.pet_of_week && (
-          <button data-testid="pet-of-week" onClick={() => onPet(data.pet_of_week.country, data.pet_of_week.id)} className="mt-6 w-full text-left panel !bg-[var(--butter)] p-4 flex items-center gap-4 cursor-pointer">
-            <PetFrame pet={data.pet_of_week} size="sm" style={{ "--pf-w": "72px" }} />
-            <div><div className="kicker">Most-rated pet in the world this week</div><div className="f-display text-[26px] mt-1">{data.pet_of_week.name}</div><div className="caption !text-[16px]">{names[data.pet_of_week.country] || data.pet_of_week.country} · {data.pet_of_week.avg != null ? fmt1(data.pet_of_week.avg) : "–"} paws</div></div>
-          </button>
-        )}
       </>
     )}
   </section>
@@ -303,7 +303,7 @@ export default function World() {
           {/* pins live inside this box, so they always keep >=24px from the subtitle */}
           <div ref={boxRef} data-testid="world-globe-area" className={`relative overflow-hidden mt-6 ${desk ? "flex-1 min-h-0" : still ? "" : "h-[46vh] min-h-[300px]"}`}>
             {still ? <StillGlobe stats={stats} features={geoList} onPick={pick} names={names} />
-              : box.w > 0 && box.h > 0 && <WorldGlobe stats={stats} onPick={pick} selected={country?.cc} globeRef={globeRef} width={box.w} height={box.h} onReady={() => setGlobeUp(true)} />}
+              : box.w > 0 && box.h > 0 && <WorldGlobe stats={stats} onPick={pick} selected={country?.cc} globeRef={globeRef} width={box.w} height={box.h} onReady={() => setGlobeUp(true)} top={(board?.countries || []).slice(0, 10).map((c) => c.cc)} />}
             {!((still || globeUp) && stats && Object.keys(feats).length) && <div data-testid="world-globe-loading" className="absolute inset-0 z-[5] flex items-center justify-center bg-[var(--paper)]"><Loading /></div>}
           </div>
         </div>

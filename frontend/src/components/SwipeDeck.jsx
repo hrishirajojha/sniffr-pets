@@ -1,7 +1,6 @@
 import { forwardRef, useImperativeHandle, useState } from "react";
 import { motion, useMotionValue, useTransform, animate } from "framer-motion";
 import { PetCard } from "./PetCard";
-import { Cross, Heart, Star } from "./Doodles";
 
 const STAMPS = {
   sniff: { text: "SNIFF!", r: "-12deg", cls: "left-4 bg-[var(--accent)]", id: "marker-stamp-sniff" },
@@ -70,21 +69,22 @@ export const UnderCard = ({ pet }) => (
   <div className="absolute inset-0 scale-[.94] translate-y-4 rotate-[2deg] opacity-90 pointer-events-none"><PetCard pet={pet} /></div>
 );
 
-const ActBtn = ({ onClick, testId, label, className, children, disabled, onHover }) => (
-  <button data-testid={testId} onClick={onClick} disabled={disabled} aria-label={label}
-    onPointerEnter={() => onHover?.(true)} onPointerLeave={() => onHover?.(false)} onFocus={() => onHover?.(true)} onBlur={() => onHover?.(false)}
-    className={`group flex flex-col items-center gap-1.5 disabled:opacity-40 min-tap`}>
-    <span className={`btn !p-0 !min-h-0 text-[var(--text)] ${className}`}>
-      {children}
-    </span>
-    <span className="text-[16px] font-medium text-[var(--ink)]">{label}</span>
+const ActBtn = ({ onClick, testId, label, size, fill, children, disabled, onHover }) => (
+  <button type="button" data-testid={testId} onClick={onClick} disabled={disabled} aria-label={label} className="swipe-act"
+    onPointerEnter={() => onHover?.(true)} onPointerLeave={() => onHover?.(false)} onFocus={() => onHover?.(true)} onBlur={() => onHover?.(false)}>
+    <span className="swipe-btn" style={{ width: size, height: size, backgroundColor: fill }}>{children}</span>
+    <span data-testid={`${testId}-label`}>{label}</span>
   </button>
 );
 
 export const SwipeButtons = ({ onAction, disabled, onSniffHover }) => (
   <div className="flex items-end justify-center gap-6">
-    <ActBtn testId="btn-swipe-nope" label="pass" disabled={disabled} onClick={() => onAction("pass")} className="btn-cobalt w-[64px] h-[64px]"><Cross size={26} /></ActBtn>
-    <ActBtn testId="btn-swipe-treat" label="super treat" disabled={disabled} onClick={() => onAction("treat")} className="btn-lime w-[56px] h-[56px]"><Star size={25} filled /></ActBtn>
-    <ActBtn testId="btn-swipe-sniff" label="sniff" disabled={disabled} onHover={onSniffHover} onClick={() => onAction("sniff")} className="btn-red w-[72px] h-[72px]"><Heart size={32} filled /></ActBtn>
+    <ActBtn testId="btn-swipe-nope" label="pass" size={72} fill="var(--paper)" disabled={disabled} onClick={() => onAction("pass")}>
+      <svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="var(--ink)" strokeWidth="5.5" strokeLinecap="round" aria-hidden="true"><path d="M7 8c6 5 13 12 20 19" /><path d="M27 7C21 13 13 20 8 27" /></svg>
+    </ActBtn>
+    <ActBtn testId="btn-swipe-treat" label="super treat" size={64} fill="var(--butter)" disabled={disabled} onClick={() => onAction("treat")}><img src="/art/prop-treat.png" alt="" style={{ width: "62%" }} /></ActBtn>
+    <ActBtn testId="btn-swipe-sniff" label="sniff" size={84} fill="var(--paw)" disabled={disabled} onHover={onSniffHover} onClick={() => onAction("sniff")}>
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 21C5.5 16.2 2.5 12.6 2.5 8.6 2.5 5.7 4.7 3.5 7.4 3.5c1.8 0 3.5 1 4.6 2.6 1.1-1.6 2.8-2.6 4.6-2.6 2.7 0 4.9 2.2 4.9 5.1 0 4-3 7.6-9.500 12.4z" /></svg>
+    </ActBtn>
   </div>
 );

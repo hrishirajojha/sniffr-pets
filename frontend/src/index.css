@@ -138,7 +138,7 @@ body { font-family: 'Instrument Serif', serif; font-weight: 400; font-size: 19px
 .t-body { font-size: 19px; line-height: 1.5; color: var(--ink-2); max-width: 62ch; }
 .kicker { font-family: 'Instrument Serif', serif; font-weight: 400; font-size: 15px; line-height: 1.3; text-transform: uppercase; letter-spacing: .08em; color: var(--paw); }
 .caption { font-family: 'Instrument Serif', serif; font-style: italic; font-size: 17px; line-height: 1.3; color: var(--ink-2); }
-a.link, .link { color: var(--collar); text-decoration: underline; text-underline-offset: 3px; }
+a.link, .link { color: var(--collar); text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: color-mix(in srgb, var(--collar) 40%, transparent); text-underline-offset: 3px; }
 
 /* ---------- sticker buttons ---------- */
 .btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 48px; padding: .55rem 1.35rem; cursor: pointer; user-select: none;
@@ -151,7 +151,15 @@ a.link, .link { color: var(--collar); text-decoration: underline; text-underline
 .btn-red { background-color: var(--paw); color: var(--paper); }
 .btn-lime, .btn-cobalt, .btn-mint, .btn-paper { background-color: var(--paper); color: var(--ink); }
 .btn-round { width: 64px; height: 64px; min-height: 0; padding: 0; border-radius: 50%; }
-.btn-text { background: none; border: 0; padding: 0; min-height: 44px; font: 400 18px 'Instrument Serif', serif; color: var(--collar); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.btn-text { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; min-height: 36px; padding: 0 16px; background-color: var(--paper); border: 3px solid #fff; border-radius: 999px; box-shadow: 0 3px 6px rgba(0,0,0,.15); font: 700 15px/1 'Sniffr Display', sans-serif; color: var(--ink); text-decoration: none; text-transform: none; letter-spacing: 0; white-space: nowrap; cursor: pointer; transition: filter .1s, transform .1s; }
+.btn-text:hover { filter: brightness(.94); }
+.btn-text:active { transform: scale(.96); }
+.btn-text:disabled { opacity: .6; cursor: default; }
+/* swipe actions: full-strength die-cut stickers */
+.swipe-act { display: flex; flex-direction: column; align-items: center; gap: 6px; background: none; border: 0; padding: 0; cursor: pointer; font: 400 17px/1.1 'Instrument Serif', serif; color: var(--ink); }
+.swipe-btn { display: flex; align-items: center; justify-content: center; border-radius: 50%; border: 4px solid #fff; box-shadow: 0 4px 10px rgba(31,27,22,.2); transition: filter .1s, transform .1s; }
+.swipe-act:hover .swipe-btn { filter: brightness(.94); }
+.swipe-act:active .swipe-btn { transform: scale(.95); }
 
 /* ---------- collar tags (filters, chips) ---------- */
 .chip, .pill, .tag { position: relative; display: inline-flex; align-items: center; gap: .3rem; min-height: 32px; padding: 4px 12px 4px 26px; border-radius: 999px; border: 1px solid #9A9A94;
@@ -177,12 +185,12 @@ button.chip:active, button.pill:active, button.tag:active { transform: scale(.97
 .nav-sheet .nav-link { display: flex; min-height: 48px; border-top: 1px solid var(--rule); font-size: 20px; }
 .nav-sheet .nav-link.active::after { display: none; } .nav-sheet .nav-link.active { color: var(--paw); }
 .jar-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 6px; background: none; border: 0; cursor: pointer; font: 400 16px 'Instrument Serif', serif; color: var(--ink); }
-.jar-btn img { width: 28px; height: 28px; object-fit: contain; }
+.jar-btn > img { width: 28px; height: 28px; object-fit: contain; }
 .site-footer { position: relative; flex-shrink: 0; background: var(--park); color: var(--paper); margin-top: 120px; }
 .footer-heads { position: absolute; left: 0; right: 0; bottom: 100%; height: 120px; overflow: hidden; display: flex; justify-content: space-around; align-items: flex-end; pointer-events: none; }
 .footer-heads img { height: 150px; width: auto; margin-bottom: -46px; flex-shrink: 0; }
 .site-footer a { color: var(--paper); opacity: .7; transition: opacity .15s ease; font: 400 16px 'Instrument Serif', serif; }
-.site-footer a:hover { opacity: 1; text-decoration: underline; }
+.site-footer a:hover { opacity: 1; }
 @media (max-width: 767px) { .footer-heads { height: 84px; } .footer-heads img { height: 104px; margin-bottom: -32px; } .footer-heads img:nth-child(n+6) { display: none; } .site-footer { margin-top: 84px; } }
 .toast-kraft { display: flex; align-items: center; gap: 10px; background-color: var(--kraft); background-image: var(--grain); border: 1px solid var(--rule); border-radius: 6px; padding: 10px 14px; font: 400 16px 'Instrument Serif', serif; color: var(--ink); }
 

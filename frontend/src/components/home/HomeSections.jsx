@@ -125,7 +125,7 @@ const JarAndBook = () => {
       <Scatter seed={23} n={12} />
       <div className="wrap relative z-[1] grid md:grid-cols-12 gap-12 md:gap-8 items-center">
         <div className="md:col-span-4 flex items-center gap-6">
-          <JarArt treats={Math.max(h.treats, 12)} size={220} />
+          <JarArt treats={h.treats} size={220} />
           <p className="f-display text-[24px] leading-[1.15] max-w-[220px]">One treat for every day you come back. Don't let the jar go empty.</p>
         </div>
         <div className="md:col-span-8">

@@ -66,7 +66,7 @@ export const BackButton = ({ onClick, testId = "btn-back", className = "" }) => 
   const back = useBack();
   return (
     <button type="button" data-testid={testId} onClick={onClick || back} aria-label="back"
-      className={`btn-text inline-flex items-center gap-1 !no-underline ${className}`}>
+      className={`btn-text ${className}`}>
       <ArrowLeft size={18} />back
     </button>
   );

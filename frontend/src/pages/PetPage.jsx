@@ -126,7 +126,7 @@ const OwnerActions = ({ pet, onPet, onShare }) => {
         <p data-testid="pet-share-link" className="text-[16px] text-[var(--ink-2)] mt-2 truncate">{link}</p>
         <div className="flex flex-wrap items-center gap-x-6">
           <button type="button" data-testid="btn-copy-pet-link" onClick={copy} className="btn-text">copy link</button>
-          <Link to="/create" data-testid="btn-add-another-pet" className="btn-text inline-flex items-center">add another pet</Link>
+          <Link to="/create" data-testid="btn-add-another-pet" className="btn-text">add another pet</Link>
         </div>
         <div data-testid="pet-profile-settings" className="mt-3 flex items-center gap-3">
           <Tag on={showDist} data-testid="toggle-show-distance" role="switch" aria-checked={showDist} onClick={toggleDist}>show my distance: {showDist ? "on" : "off"}</Tag>

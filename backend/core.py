@@ -86,6 +86,21 @@ def require_role(*roles: str):
     return check
 
 
+# a human "has a pet" only when one profile is complete: photo + saved crop, name, species and at least one quirk
+COMPLETE_PET = {"photo_url": {"$nin": [None, ""]}, "crop": {"$type": "object"}, "name": {"$nin": [None, ""]}, "species": {"$nin": [None, ""]},
+                "traits.0": {"$exists": True}, "hidden": {"$ne": True}}
+NO_PET = "add your pet to start matching"
+
+
+async def has_pet(owner) -> bool:
+    return bool(owner and await db.pets.find_one({"owner_device": owner, **COMPLETE_PET}, {"_id": 1}))
+
+
+async def need_pet(owner):
+    if not await has_pet(owner):
+        raise HTTPException(403, NO_PET)
+
+
 async def chat_actor(request: Request) -> dict:
     """Signed-in owner (bearer), or a demo-mode device limited to AI demo matches."""
     if request.headers.get("authorization", "").lower().startswith("bearer "):
@@ -94,9 +109,11 @@ async def chat_actor(request: Request) -> dict:
             raise HTTPException(403, "this account can't chat right now.")
         if not member.get("owner_id"):
             raise HTTPException(409, "link this device first")
+        await need_pet(member["owner_id"])
         return {"owner": member["owner_id"], "demo_only": False, "member": member}
     dev = request.headers.get("x-demo-device", "")
     if len(dev) >= 8:
+        await need_pet(dev)
         return {"owner": dev, "demo_only": True, "member": None}
     raise HTTPException(401, "sign in to chat")
 

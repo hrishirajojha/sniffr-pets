@@ -28,6 +28,7 @@ from seed_data import seed_pets, Q  # noqa: E402
 from core import client, db, logger, track, PUBLIC, NOT_TEST, clean_text as core_clean  # noqa: E402
 from clerk_auth import clerk_router  # noqa: E402
 import chat  # noqa: E402
+import core  # noqa: E402
 import admin  # noqa: E402
 import parks  # noqa: E402
 import geo  # noqa: E402
@@ -303,7 +304,10 @@ async def create_pet(body: PetIn):
         elif up.get("photo_luma") is not None:
             doc["photo_luma"] = up["photo_luma"]
     doc["photos"] = [doc["photo_url"]]
+    first = not await core.has_pet(body.device_id)
     await db.pets.insert_one(doc)
+    if first:
+        await promote_saved(body.device_id, doc["id"])
     await track("profile_created")
     return await get_pet_public(doc["id"], body.device_id)
 
@@ -426,6 +430,32 @@ class SwipeIn2(SwipeIn):
     demo: bool = False
 
 
+async def promote_saved(owner: str, pet_id: str):
+    """The profile is done: sniffs saved while petless turn into matches (super treats first, at most 3)."""
+    saved = await db.swipes.find({"device_id": owner, "action": {"$in": ["sniff", "treat"]}}, {"_id": 0, "target_pet_id": 1, "action": 1}).sort("created_at", -1).to_list(60)
+    saved.sort(key=lambda s: s["action"] != "treat")
+    made = 0
+    for s in saved:
+        if made >= 3:
+            break
+        t = await db.pets.find_one({"id": s["target_pet_id"], "hidden": {"$ne": True}}, {"_id": 0, "id": 1, "owner_device": 1, "is_seed": 1, "pack": 1})
+        if not t or await db.matches.find_one({"$or": [{"a_owner": owner, "b_pet": t["id"]}, {"b_owner": owner, "a_pet": t["id"]}]}, {"_id": 1}):
+            continue
+        demo_pet = bool(t.get("is_seed") or not t.get("owner_device"))
+        if demo_pet:
+            mutual = s["action"] == "treat" or sum(map(ord, t["id"])) % 3 == 0
+        else:
+            mutual = bool(await db.swipes.find_one({"device_id": t["owner_device"], "target_pet_id": pet_id, "action": {"$in": ["sniff", "treat"]}}, {"_id": 1}))
+        if not mutual:
+            continue
+        m = {"id": uuid.uuid4().hex[:12], "a_owner": owner, "a_pet": pet_id, "b_owner": None if demo_pet else t["owner_device"], "b_pet": t["id"], "demo": demo_pet,
+             "demo_mode": False, "via": s["action"], "pack": t.get("pack"), "status": "active", "report": None, "unread": {"a": 0, "b": 0}, "opened": {}, "created_at": now().isoformat()}
+        await db.matches.insert_one(dict(m))
+        await db.pets.update_one({"id": pet_id}, {"$inc": {"matches": 1}})
+        await db.pets.update_one({"id": t["id"]}, {"$inc": {"matches": 1}})
+        made += 1
+
+
 @api.post("/swipe")
 async def swipe(body: SwipeIn2):
     target = await db.pets.find_one({"id": body.target_pet_id}, {"_id": 0, "id": 1, "owner_device": 1, "is_seed": 1, "pack": 1})
@@ -435,7 +465,9 @@ async def swipe(body: SwipeIn2):
         raise HTTPException(400, "you can't swipe on your own pet (we know, they're perfect)")
     swiper = None
     if body.swiper_pet_id:
-        swiper = await db.pets.find_one({"id": body.swiper_pet_id, "owner_device": body.device_id}, {"_id": 0, "id": 1})
+        swiper = await db.pets.find_one({"id": body.swiper_pet_id, "owner_device": body.device_id, **core.COMPLETE_PET}, {"_id": 0, "id": 1})
+    # no complete pet: the sniff is saved, but it never becomes a match
+    can_match = bool(swiper) or await core.has_pet(body.device_id)
     try:
         await db.swipes.insert_one({"device_id": body.device_id, "swiper_pet_id": swiper["id"] if swiper else None,
                                     "target_pet_id": body.target_pet_id, "action": body.action, "created_at": now()})
@@ -460,10 +492,11 @@ async def swipe(body: SwipeIn2):
         b_owner = None
     else:
         b_owner = target["owner_device"]
-        is_match = bool(right and swiper and await db.swipes.find_one(
+        is_match = bool(right and swiper and await core.has_pet(b_owner) and await db.swipes.find_one(
             {"device_id": b_owner, "target_pet_id": swiper["id"], "action": {"$in": ["sniff", "treat"]}}, {"_id": 1}))
-        if result["already"] is False and right and not swiper:
-            result["needs_profile"] = True
+    if not can_match:
+        is_match = False
+        result["no_pet"] = True
     if is_match:
         inc["matches"] = 1
         m = {"id": uuid.uuid4().hex[:12], "a_owner": body.device_id, "a_pet": swiper["id"] if swiper else None, "b_owner": b_owner,
@@ -488,11 +521,15 @@ async def load_match(mid: str, device_id: str):
     m = await db.matches.find_one({"id": mid}, {"_id": 0})
     if not m:
         raise HTTPException(404, "match not found")
+    if device_id in (m.get("a_owner"), m.get("b_owner")):
+        await core.need_pet(device_id)
     return await chat.match_view(m, device_id)
 
 
 @api.get("/matches")
 async def matches(device_id: str):
+    if not await core.has_pet(device_id):
+        return []
     ms = await db.matches.find({"$or": [{"a_owner": device_id}, {"b_owner": device_id}]}, {"_id": 0}).sort("created_at", -1).to_list(100)
     return [await chat.match_view(m, device_id) for m in ms]
 

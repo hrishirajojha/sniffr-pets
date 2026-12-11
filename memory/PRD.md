@@ -244,3 +244,12 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 - Homepage: pet of the day on blush with tilted notepad + scattered props; park section on sage with /art/park-strip.png (2400x360, generated, 3 trees repeated to reach the width); sticker book on butter with props; no gaps.
 - Sign in first: bone sticker + "my pet" -> /my-pet (App.js MyPet): signed out -> /sign-in?next=/my-pet (full-screen AuthPage sheet, Clerk card with "continue with Google" / "email me a link" via localization, "not now"); signed in -> own pet page, or /create if no pet. /create redirects signed-out visitors to sign-in (demo mode exempt). Create draft kept in localStorage sniffr_draft and restored.
 - /review folder recreated for this round's screenshots: delete before publishing.
+
+## Bug fix round (Dec 2026) — self-tested (API matrix via curl + screenshots), no testing-agent run
+- Complete-pet rule (core.py COMPLETE_PET / has_pet / need_pet): photo + crop + name + species + >=1 quirk, not hidden. chat_actor (all /inbox, /conversations/* routes, demo devices too) -> 403 "add your pet to start matching"; /swipe saves the sniff but never matches (returns no_pet); /matches -> [], /matches/{id} 403 for a petless member, /inbox/badge 0; inbox hides matches whose other human has no finished pet. server.promote_saved(): on the first finished pet, saved sniffs become matches (super treats first, max 3; real pets only if mutual).
+- Frontend: Inbox "Add your pet to start matching" panel; /chat/* redirects to /inbox; toast after 5 petless swipes once per session (-> /my-pet).
+- Swipe buttons: .swipe-act/.swipe-btn stickers 72/64/84, hidden with the keyboard hint when the deck is empty.
+- .btn-text is now a small sticker button everywhere (36px, Sniffr Display 15px); icons on open in maps / share / back. Inline links + OSM credit stay text.
+- Treat jar: 30 fixed slots, one treat per treat, "30+" tag, mini jar in nav shows treats; jarLine() copy; /kit shows 0/1/5/30/45.
+- World: globe painted in code (components/globePaint.js: pastel countries, waves, graticule, ice caps, grain; MeshBasicMaterial), default view fits whole globe at 78% (fitAltitude), hover lightens; pet of the week sits above the countries list.
+- /review folder holds this round's screenshots: delete before publishing. Test account + data from this round removed.

@@ -4,7 +4,10 @@ import * as THREE from "three";
 import { useTheme } from "../lib/theme";
 import { hashNum } from "../lib/api";
 import { startLoop, setLoop, stopLoop, trackGlobe } from "../lib/loops";
-import { addBeads, hidePolys, BEAD_OCEAN, softwareGL } from "./globeBeads";
+import { softwareGL } from "./globeBeads";
+import { paintGlobe, fitAltitude } from "./globePaint";
+
+const CLEAR = "rgba(0,0,0,0)";
 
 const FIX = { France: "FR", Norway: "NO", Kosovo: "XK" };
 export const ccOf = (f) => (f.properties.ISO_A2 !== "-99" ? f.properties.ISO_A2 : FIX[f.properties.ADMIN] || f.properties.ISO_A3);
@@ -23,12 +26,6 @@ const OCEAN = { light: ["#DCE6EC", "#CDDAE1"], dark: ["#DCE6EC", "#CDDAE1"] };
 const SAGE = "#C6D4B4", SAGE_2 = "#A9BC97", SAGE_3 = "#8FA37B";
 const face = (p) => `/art/face-${p.species === "cat" ? `cat-0${1 + (hashNum(p.id) % 4)}` : `dog-0${1 + (hashNum(p.id) % 8)}`}.png`;
 const ATMO = { light: "#BDEFF2", dark: "#6FE0E8" };
-const lightOcean = () => new THREE.ShaderMaterial({
-  uniforms: { day: { value: hex(OCEAN.light[0]) }, night: { value: hex(OCEAN.light[1]) } },
-  vertexShader: "varying vec3 vN; void main(){ vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-  fragmentShader: "uniform vec3 day; uniform vec3 night; varying vec3 vN; void main(){ float t = smoothstep(-0.2, 0.8, dot(vN, normalize(vec3(-0.45, 0.5, 0.75)))); gl_FragColor = vec4(mix(night, day, t), 1.0); }",
-});
-
 // free the GPU side once a globe leaves the page (kapsule's destructor already empties the scene)
 const release = (g, material) => {
   try {
@@ -123,7 +120,7 @@ const pinEl = (d, g, onPick) => {
   return wrap;
 };
 
-export const WorldGlobe = ({ stats, onPick, selected, globeRef, width, height, onReady }) => {
+export const WorldGlobe = ({ stats, onPick, selected, globeRef, width, height, onReady, top = [] }) => {
   const dark = useTheme() === "dark";
   const [geo, setGeo] = useState([]);
   const [hover, setHover] = useState(null);
@@ -137,15 +134,18 @@ export const WorldGlobe = ({ stats, onPick, selected, globeRef, width, height, o
   const base = useMemo(() => geo.filter((f) => byCc[ccOf(f)]?.pin).map((f) => ({ ...centroid(f), f, s: byCc[ccOf(f)] })), [geo, byCc]);
   const pins = useMemo(() => cluster(base, 4.6 * alt * Math.max(1, 620 / Math.min(width, height))), [base, alt, width, height]);
   // one material + one atmosphere for both themes: a theme switch only swaps colours, nothing is rebuilt or recompiled
-  const material = useMemo(lightOcean, []);
-  const [atmo0] = useState(() => ATMO[dark ? "dark" : "light"]);
+  const topKey = top.join(",");
+  const material = useMemo(() => (geo.length ? paintGlobe(geo, topKey.split(","), ccOf) : new THREE.MeshBasicMaterial({ color: "#BFD8E6" })), [geo, topKey]);
+  const zoomed = useRef(false);
   useEffect(() => {
-    const k = dark ? "dark" : "light";
-    material.uniforms.day.value.copy(hex(OCEAN[k][0])); material.uniforms.night.value.copy(hex(OCEAN[k][1]));
-    g()?.scene().traverse((o) => { if (o.__globeObjType === "atmosphere") o.material.uniforms.color.value.set(ATMO[k]); });
-    beads.current?.setTheme(dark);
-    bump(300);
-  }, [dark, ready]); // eslint-disable-line react-hooks/exhaustive-deps
+    bump(600);
+  }, [dark, ready, material]); // eslint-disable-line react-hooks/exhaustive-deps
+  // by default the whole globe sits inside the panel with room around it; a zoom by hand is kept
+  useEffect(() => {
+    if (!ready || zoomed.current || !g()) return;
+    const a = fitAltitude(width, height);
+    g().pointOfView({ altitude: a }, 0); setAlt(Math.round(a * 4) / 4); bump(600);
+  }, [ready, width, height]); // eslint-disable-line react-hooks/exhaustive-deps
   const g = () => globeRef.current;
 
   useEffect(() => {
@@ -154,8 +154,11 @@ export const WorldGlobe = ({ stats, onPick, selected, globeRef, width, height, o
     c.autoRotate = false; c.autoRotateSpeed = 0.35; c.enableDamping = true;
     g().renderer().setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     const stop = () => { c.autoRotate = false; };
+    const byHand = () => { zoomed.current = true; };
+    const rim = new THREE.Mesh(new THREE.SphereGeometry(100.9, 64, 40), new THREE.MeshBasicMaterial({ color: "#F6F0E4", side: THREE.BackSide }));
+    g().scene().add(rim);
     const el = box.current;
-    el.addEventListener("pointerdown", stop); el.addEventListener("wheel", stop, { passive: true });
+    el.addEventListener("pointerdown", stop); el.addEventListener("wheel", stop, { passive: true }); el.addEventListener("wheel", byHand, { passive: true }); el.addEventListener("touchmove", byHand, { passive: true });
     const inst = g();
     const build = (count, glow) => { beads.current?.dispose(); beads.current = null; box.current?.setAttribute("data-glow", "off"); };
     const soft = softwareGL(inst.renderer());
@@ -170,7 +173,7 @@ export const WorldGlobe = ({ stats, onPick, selected, globeRef, width, height, o
       if (!soft && !forceGlow && (performance.now() - t0) / 3 > 24) { build(6000, 0); box.current?.setAttribute("data-beads", "low"); }
     }, 1800);
     const untrack = trackGlobe(inst);
-    return () => { clearTimeout(probe); el.removeEventListener("pointerdown", stop); el.removeEventListener("wheel", stop); untrack(); beads.current?.dispose(); beads.current = null; release(inst, material); };
+    return () => { clearTimeout(probe); el.removeEventListener("pointerdown", stop); el.removeEventListener("wheel", stop); el.removeEventListener("wheel", byHand); el.removeEventListener("touchmove", byHand); untrack(); beads.current?.dispose(); beads.current = null; release(inst, material); };
   }, [geo.length]); // eslint-disable-line react-hooks/exhaustive-deps
   useRenderBudget(globeRef, box, ready);
   useEffect(() => {
@@ -196,7 +199,7 @@ export const WorldGlobe = ({ stats, onPick, selected, globeRef, width, height, o
       if (f) onPick(f);
     }
   };
-  const capColor = (f) => { const c = ccOf(f); return c === selected ? SAGE_3 : (hover && ccOf(hover) === c) || (kbd && ccOf(kbd) === c) ? SAGE_2 : SAGE; };
+  const capColor = (f) => { const c = ccOf(f); return c === selected ? "rgba(210,126,96,.4)" : (hover && ccOf(hover) === c) || (kbd && ccOf(kbd) === c) ? "rgba(255,255,255,.4)" : CLEAR; };
   const label = (f) => { const s = byCc[ccOf(f)]; return `<div class="globe-tip">${f.properties.NAME} · ${s?.pets || 0} pets${s?.score ? ` · cutest score ${Number(s.score).toFixed(1)} ${PAW}` : ""}</div>`; };
 
   return (
@@ -206,7 +209,7 @@ export const WorldGlobe = ({ stats, onPick, selected, globeRef, width, height, o
       <Globe ref={globeRef} width={width} height={height} backgroundColor="rgba(0,0,0,0)" globeMaterial={material} showAtmosphere={false}
         rendererConfig={{ antialias: !MOBILE, powerPreference: "high-performance" }}
         polygonsData={geo} polygonsTransitionDuration={MOBILE ? 0 : 250} polygonCapCurvatureResolution={MOBILE ? 12 : 5}
-        polygonAltitude={0.016} polygonCapColor={capColor} polygonSideColor={() => SAGE_2} polygonStrokeColor={() => SAGE_3}
+        polygonAltitude={0.006} polygonCapColor={capColor} polygonSideColor={() => CLEAR} polygonStrokeColor={() => CLEAR}
         polygonLabel={label} onPolygonHover={setHover} onPolygonClick={(f, ev) => { if (!ev?.target?.closest?.(".globe-pin,.globe-cluster")) onPick(f); }}
         onZoom={(pov) => setAlt(Math.round(pov.altitude * 4) / 4)}
         htmlElementsData={pins} htmlAltitude={0.06} htmlElement={htmlEl} />
@@ -223,7 +226,7 @@ export const SnapGlobe = ({ features, cc, onSnap }) => {
     const t = setTimeout(() => (window.requestIdleCallback ? window.requestIdleCallback(() => setMounted(true), { timeout: 600 }) : setMounted(true)), 120);
     return () => clearTimeout(t);
   }, []);
-  const material = useMemo(lightOcean, []);
+  const material = useMemo(() => paintGlobe(features, [], ccOf), [features]);
   useEffect(() => () => material.dispose(), [material]);
   const f = features.find((x) => ccOf(x) === cc);
   useEffect(() => {
@@ -247,7 +250,7 @@ export const SnapGlobe = ({ features, cc, onSnap }) => {
       {mounted && <Globe ref={ref} width={480} height={480} backgroundColor="rgba(0,0,0,0)" globeMaterial={material} showAtmosphere={false}
         rendererConfig={{ preserveDrawingBuffer: true, antialias: true }}
         polygonsData={features} polygonsTransitionDuration={0}
-        polygonAltitude={0.016} polygonCapColor={() => SAGE} polygonSideColor={() => SAGE_2} polygonStrokeColor={() => SAGE_3} />}
+        polygonAltitude={0.006} polygonCapColor={(x) => (ccOf(x) === cc ? "rgba(210,126,96,.75)" : CLEAR)} polygonSideColor={() => CLEAR} polygonStrokeColor={() => CLEAR} />}
     </div>
   );
 };

@@ -43,7 +43,7 @@ const popupNode = (p, go) => {
   const el = document.createElement("div");
   el.className = "text-center";
   el.dataset.testid = `map-pet-popup-${p.id}`;
-  el.innerHTML = `<div class="f-display text-[18px]">${esc(p.name)}</div><div class="text-[16px] font-bold">${esc(p.species)}${p.near ? ` · ${esc(p.near)}` : ""}${p.is_seed ? " · demo pet" : ""}</div><a href="/pet/${esc(p.id)}" class="text-[16px] font-black underline">view profile</a>`;
+  el.innerHTML = `<div class="f-display text-[18px]">${esc(p.name)}</div><div class="text-[16px] font-bold">${esc(p.species)}${p.near ? ` · ${esc(p.near)}` : ""}${p.is_seed ? " · demo pet" : ""}</div><a href="/pet/${esc(p.id)}" class="btn-text" style="margin-top:8px">view profile</a>`;
   el.querySelector("a").addEventListener("click", (e) => { e.preventDefault(); go(`/pet/${p.id}`); });
   return el;
 };

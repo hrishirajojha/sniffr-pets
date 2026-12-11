@@ -1,3 +1,4 @@
+import { ArrowLeft } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "@/lib/toast";
@@ -148,7 +149,7 @@ export default function Create() {
             )}
           </div>
           <div className="mt-10 flex items-center justify-between">
-            {step > 0 ? <button type="button" data-testid="create-back-btn" className="btn-text" onClick={() => setStep(step - 1)}>back</button> : <span />}
+            {step > 0 ? <button type="button" data-testid="create-back-btn" className="btn-text" onClick={() => setStep(step - 1)}><ArrowLeft size={14} />back</button> : <span />}
             {step < 5 && <button type="button" data-testid="create-next-btn" disabled={!ok} className="btn btn-red" onClick={() => setStep(step + 1)}>next</button>}
           </div>
         </KraftCard>

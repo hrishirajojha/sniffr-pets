@@ -57,17 +57,30 @@ export default function Inbox({ embedded, onOpen, activeId }) {
   const { loaded, signedIn } = useSignedIn();
   const [items, setItems] = useState(null);
   const [err, setErr] = useState(null);
+  const [noPet, setNoPet] = useState(false);
   const allowed = signedIn || isDemo();
 
   useEffect(() => {
     if (!loaded || !allowed) return undefined;
-    const load = () => api.get("/inbox").then((r) => setItems(r.data)).catch((e) => setErr(errMsg(e)));
+    const load = () => api.get("/inbox").then((r) => setItems(r.data)).catch((e) => (e?.response?.status === 403 && /add your pet/.test(e.response.data?.detail || "") ? setNoPet(true) : setErr(errMsg(e))));
     load();
     return onRt((e) => ["message", "match", "closed"].includes(e.type) && load());
   }, [loaded, allowed]);
 
   const Wrap = embedded ? "div" : Frame;
   if (loaded && !allowed) return embedded ? <div><SignInGate next="/inbox" /></div> : <Frame wide edge plainFooter><SignInGate next="/inbox" bare /></Frame>;
+  if (noPet) return (
+    <Wrap>
+      <div data-testid="inbox-add-pet" className="wrap py-16 md:py-24">
+        <div className="panel max-w-[640px] mx-auto px-6 py-10 flex flex-col items-center text-center">
+          <img src="/art/critter-golden-sitting.png" alt="" className="w-[150px] h-[150px] object-contain" />
+          <h2 className="t-h2 !text-[36px] md:!text-[48px] mt-4">Add your pet to start <em>matching</em></h2>
+          <p className="t-body mt-4">Your sniffs are saved. The moment your pet's profile is done, mutual sniffs turn into matches.</p>
+          <button type="button" data-testid="inbox-make-profile" onClick={() => nav("/my-pet")} className="btn btn-red mt-6">make my pet's profile</button>
+        </div>
+      </div>
+    </Wrap>
+  );
   const fresh = (items || []).filter((m) => m.new);
   const convos = (items || []).filter((m) => !m.new);
   return (

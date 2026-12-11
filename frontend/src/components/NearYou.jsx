@@ -1,3 +1,4 @@
+import { MapPin } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { http } from "../lib/api";
@@ -25,7 +26,7 @@ export const MostSniffed = () => {
           ))}
         </ol>
       )}
-      <Link to="/top" data-testid="most-sniffed-all" className="btn-text inline-flex items-center mt-2">see the top 10</Link>
+      <Link to="/top" data-testid="most-sniffed-all" className="btn-text mt-2">see the top 10</Link>
     </section>
   );
 };
@@ -76,7 +77,7 @@ export const ParksCol = () => {
                     <div className="flex items-center justify-between gap-3">
                       <span className="caption !text-[16px] truncate">{p.distance} · {p.vibe}</span>
                       <a data-testid="park-open-maps" href={`https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lon}#map=17/${p.lat}/${p.lon}`} target="_blank" rel="noopener noreferrer"
-                        aria-label={`open ${p.name} in maps`} className="btn-text shrink-0 inline-flex items-center !text-[16px]">open in maps</a>
+                        aria-label={`open ${p.name} in maps`} className="btn-text shrink-0"><MapPin size={14} />open in maps</a>
                     </div>
                   </li>
                 ))}

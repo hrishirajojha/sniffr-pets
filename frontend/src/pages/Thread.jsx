@@ -119,7 +119,10 @@ export default function Thread({ embedId, onClose }) {
       const { data: d } = await api.get(`/conversations/${id}`);
       setData(d); merge(d.messages);
       api.post(`/conversations/${id}/seen`).catch(() => {});
-    } catch (e) { if (e?.response?.status === 401) setErr("gate"); else setErr(errMsg(e)); }
+    } catch (e) {
+      if (e?.response?.status === 403 && /add your pet/.test(e.response.data?.detail || "")) nav("/inbox", { replace: true });
+      else if (e?.response?.status === 401) setErr("gate"); else setErr(errMsg(e));
+    }
   }, [id]);
 
   useEffect(() => {

@@ -51,7 +51,7 @@ export const LocationCard = ({ open, onDone, onClose }) => {
         )}
       </div>
       {busy && <div className="pt-4 flex justify-center"><PawSpinner label="finding your area" /></div>}
-      <button data-testid="btn-location-skip" onClick={skip} disabled={busy} className="min-h-[44px] mt-2 text-[16px] font-extrabold text-[var(--text-muted)] underline underline-offset-4">not now</button>
+      <button data-testid="btn-location-skip" onClick={skip} disabled={busy} className="btn-text mt-3">not now</button>
     </Modal>
   );
 };
