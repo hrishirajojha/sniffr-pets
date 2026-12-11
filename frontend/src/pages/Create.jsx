@@ -47,8 +47,9 @@ export default function Create() {
       setPhoto({ preview: imgSrc(data.photo_url), url: data.photo_url, upload_id: data.upload_id });
     } catch (e) { setPhoto(null); toast(errMsg(e, "That photo didn't upload. Try another one.")); }
   };
-  const toggle = (q) => setQuirks((cur) => (cur.includes(q) ? cur.filter((x) => x !== q) : cur.length < 3 ? [...cur, q] : cur));
-  const addCustom = () => { const q = custom.trim().slice(0, 40); if (q && !quirks.includes(q) && quirks.length < 3) { setQuirks([...quirks, q]); setCustom(""); } };
+  const has = (q) => quirks.some((x) => x.toLowerCase() === q.toLowerCase());
+  const toggle = (q) => setQuirks((cur) => (cur.some((x) => x.toLowerCase() === q.toLowerCase()) || cur.length >= 3 ? cur : [...cur, q]));
+  const addCustom = () => { const q = custom.trim().slice(0, 40); if (!q) return; if (has(q)) return toast("That quirk is already picked."); if (quirks.length >= 3) return toast("Three quirks max."); setQuirks([...quirks, q]); setCustom(""); };
   const ok = [!!photo?.url, !!crop, true, f.name.trim() && f.age !== "" && Number(f.age) >= 0, true, true][step];
   const pet = { id: saved?.id || "new", name: f.name || "Your pet", photo_url: photo?.url, crop, frame, traits: quirks, motto, bio: motto };
 
@@ -109,9 +110,14 @@ export default function Create() {
             )}
             {step === 4 && (
               <div>
-                <p className="t-body">Pick up to 3.</p>
+                <p className="t-body">Pick up to 3. {quirks.length}/3 picked.</p>
+                {quirks.length > 0 && (
+                  <div data-testid="picked-quirks" className="mt-3 flex flex-wrap gap-2">
+                    {quirks.map((q, i) => <Tag key={q} on data-testid={`picked-quirk-${i}`} aria-label={`remove ${q}`} onClick={() => setQuirks(quirks.filter((x) => x !== q))}>{q} ×</Tag>)}
+                  </div>
+                )}
                 <div data-testid="quirk-tags" className="mt-4 flex flex-wrap gap-2">
-                  {[...QUIRKS, ...quirks.filter((q) => !QUIRKS.includes(q))].map((q) => <Tag key={q} on={quirks.includes(q)} data-testid={`quirk-${q.replace(/[^a-z0-9]+/gi, "-")}`} onClick={() => toggle(q)}>{q}</Tag>)}
+                  {QUIRKS.map((q) => <Tag key={q} disabled={has(q) || quirks.length >= 3} className="disabled:opacity-40 disabled:cursor-not-allowed" data-testid={`quirk-${q.replace(/[^a-z0-9]+/gi, "-")}`} onClick={() => toggle(q)}>{q}</Tag>)}
                 </div>
                 <div className="mt-5 flex gap-3"><input data-testid="input-custom-quirk" className="field" value={custom} onChange={(e) => setCustom(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addCustom()} maxLength={40} placeholder="Add your own quirk" />
                   <button type="button" data-testid="add-quirk-btn" className="btn shrink-0" onClick={addCustom}>add</button></div>

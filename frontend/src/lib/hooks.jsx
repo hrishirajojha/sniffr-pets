@@ -15,6 +15,8 @@ const badgeToast = (b) => toast.custom(() => (
   <div data-testid="badge-toast" className="toast-kraft w-[320px] mx-auto"><img src={`/art/${b.art}.png`} alt="" className="w-12 h-12 object-contain shrink-0" /><span><span className="kicker block">New sticker</span>{b.name}</span></div>
 ), { duration: 3000, unstyled: true });
 
+export const badgeNote = (key) => badgeToast(getHooks().all?.find((x) => x.key === key) || { art: `badge-${key}`, name: key.replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase()) });
+
 // one treat per calendar day with an action (sniff, chat, profile edit); also re-checks badges
 export const ping = async (action) => {
   try {

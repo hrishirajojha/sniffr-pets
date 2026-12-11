@@ -10,6 +10,7 @@ import { Sheet } from "../components/Sheet";
 import { SignInGate } from "../components/SignInGate";
 import { Bubble, DateCard } from "../components/ChatBits";
 import { PlaydateSheet } from "../components/Playdate";
+import { ShareDialog, cardFor } from "../components/share/StoryCard";
 import { Paw } from "../components/Doodles";
 import { api, isDemo, errMsg } from "../lib/api";
 import { onRt, rtOpen, rtSend } from "../lib/rt";
@@ -35,11 +36,11 @@ const Header = ({ data, onMenu, onBack }) => {
   const nav = useNavigate();
   const rep = data.match.report;
   return (
-    <div className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 pr-[88px] lg:pr-3 py-2.5 bg-[color-mix(in_srgb,var(--surface)_80%,transparent)] rounded-b-[28px] shadow-soft">
+    <div className="flex items-center gap-2 sm:gap-3 px-3 py-2.5 bg-[var(--paper)] border-b border-[var(--rule)]">
       <button data-testid="btn-chat-back" aria-label="back" onClick={onBack} className="min-h-[44px] min-w-[44px] justify-center sm:pl-1.5 sm:pr-2.5 rounded-full inline-flex items-center gap-0.5 text-[13px] font-extrabold hover:bg-[var(--surface)]"><ArrowLeft size={18} /><span className="hidden sm:inline">back</span></button>
       <Sticker pet={data.pet} size={window.innerWidth < 640 ? 36 : 42} bounce={false} rotate={-4} />
       <div className="flex-1 min-w-0">
-        <div data-testid="chat-pet-name" className="font-extrabold text-[13.5px] sm:text-[16px] leading-[1.15] line-clamp-2 [overflow-wrap:anywhere]">{data.pet.name}</div>
+        <div data-testid="chat-pet-name" className="f-display text-[22px] sm:text-[26px] leading-none truncate">{data.pet.name}</div>
         <div data-testid="chat-owner-line" className="f-mono text-[10px] leading-tight text-[var(--text-muted)]">{data.match.demo ? "demo pet · replies by AI" : `chatting with ${data.other_owner_name}`}</div>
       </div>
       <button data-testid="chat-compat-pill" onClick={() => nav(`/match/${data.match.id}`)} aria-label="open compatibility report" className="btn btn-lime !min-h-[44px] !px-2.5 sm:!px-3 !py-0 text-[13px] shrink-0">
@@ -53,7 +54,7 @@ const Header = ({ data, onMenu, onBack }) => {
 const Composer = ({ pet, pre, onSend, chips, onChip, text, setText, asPet, setAsPet, onPhoto, busy, onTyping }) => {
   const file = useRef(null);
   return (
-    <div className="bg-[color-mix(in_srgb,var(--surface)_80%,transparent)] rounded-t-[28px] shadow-soft px-3 pt-2.5 pb-2">
+    <div className="bg-[var(--paper)] border-t border-[var(--rule)] px-3 pt-2.5 pb-2">
       <div data-testid="icebreaker-chips" className="flex gap-1.5 overflow-x-auto hide-scroll pb-2">
         {chips.map((c, i) => (
           <button key={c} data-testid={`icebreaker-chip-${i}`} onClick={() => onChip(c)} className="chip shrink-0 min-h-[36px] px-3.5 text-[12.5px]">{c}</button>
@@ -71,7 +72,7 @@ const Composer = ({ pet, pre, onSend, chips, onChip, text, setText, asPet, setAs
         <label className="flex items-center gap-2 mt-1.5 cursor-pointer select-none">
           <button role="switch" aria-checked={asPet} data-testid="toggle-speak-as-pet" onClick={() => setAsPet(!asPet)}
             className={`w-[52px] h-[30px] rounded-full relative transition-colors shadow-inner ${asPet ? "bg-[var(--butter)]" : "bg-[var(--border)]"}`}>
-            <span className={`absolute left-0 top-[3px] w-6 h-6 rounded-full bg-[var(--surface)] shadow-soft overflow-hidden transition-transform duration-300 ${asPet ? "translate-x-[25px]" : "translate-x-[3px]"}`} style={{ transitionTimingFunction: "cubic-bezier(.34,1.8,.5,1)" }}>
+            <span className={`absolute left-0 top-[3px] w-6 h-6 rounded-full bg-[var(--surface)] shadow-soft overflow-hidden ${asPet ? "translate-x-[25px]" : "translate-x-[3px]"}`}>
               <Sticker pet={pet} size={24} bounce={false} blob={false} />
             </span>
           </button>
@@ -97,6 +98,7 @@ export default function Thread({ embedId, onClose }) {
   const [busy, setBusy] = useState(false);
   const [chips, setChips] = useState(["plan a playdate", "let the pets flirt"]);
   const [plan, setPlan] = useState(false);
+  const [shareMsg, setShareMsg] = useState(null);
   const [typingUntil, setTypingUntil] = useState(0);
   const [menu, setMenu] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
@@ -136,7 +138,7 @@ export default function Thread({ embedId, onClose }) {
     return () => { off(); clearInterval(poll); };
   }, [loaded, allowed, id, load, back]);
 
-  useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [msgs.length, typingUntil]);
+  useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [msgs.length, typingUntil]);
   useEffect(() => { if (!typingUntil) return undefined; const t = setTimeout(() => setTypingUntil(0), 3600); return () => clearTimeout(t); }, [typingUntil]);
 
   const send = async () => {
@@ -183,12 +185,12 @@ export default function Thread({ embedId, onClose }) {
       <div data-testid="chat-thread-page" className="h-full flex flex-col">
         <Header data={data} onMenu={() => setMenu(true)} onBack={back} />
         <div className="flex-1 overflow-y-auto hide-scroll px-3.5 py-4 flex flex-col gap-3">
-          <div data-testid="chat-match-banner" className="scrap self-center px-5 py-2 text-center">
-            <span className="f-marker text-[19px]">you matched on {new Date(data.match.created_at).toLocaleDateString([], { day: "numeric", month: "short" })}{rep ? ` · ${rep.overall}% compatible` : ""}</span>
+          <div data-testid="chat-match-banner" className="self-center text-center">
+            <span className="caption">you matched on {new Date(data.match.created_at).toLocaleDateString([], { day: "numeric", month: "short" })}{rep ? ` · ${rep.overall}% compatible` : ""}</span>
           </div>
-          {msgs.map((m) => m.kind === "date" ? <DateCard key={m.id} msg={m} onAnswer={onDate} busy={busy} />
+          {msgs.map((m) => m.kind === "date" ? <DateCard key={m.id} msg={m} onAnswer={onDate} onShare={setShareMsg} busy={busy} />
             : <Bubble key={m.id} msg={m} mine={m.side === data.my_side} isLastMine={m.id === lastMineId} onReact={onReact} />)}
-          {typingUntil > Date.now() && <div data-testid="chat-typing-indicator" className="flex items-center gap-2"><span className="bg-[var(--surface)] shadow-soft rounded-full px-3 py-2 flex gap-1">{[0, 1, 2].map((k) => <Paw key={k} size={13} className="pawhop text-[var(--coral-ink)]" style={{ animationDelay: `${k * 0.15}s` }} />)}</span><span className="text-[11px] font-bold text-[var(--text-muted)]">{data.pet.name.toLowerCase()}'s human is typing…</span></div>}
+          {typingUntil > Date.now() && <div data-testid="chat-typing-indicator" className="flex items-center gap-2"><span className="bg-[var(--surface)] shadow-soft rounded-full px-3 py-2 flex gap-1">{[0, 1, 2].map((k) => <Paw key={k} size={13} className="text-[var(--paw)]" />)}</span><span className="text-[11px] font-bold text-[var(--text-muted)]">{data.pet.name.toLowerCase()}'s human is typing…</span></div>}
           <div ref={end} />
         </div>
         {data.match.status && data.match.status !== "active" ? <p className="text-center f-mono text-xs py-4 border-t">this chat is closed</p> : (
@@ -208,6 +210,8 @@ export default function Thread({ embedId, onClose }) {
         <p className="text-sm font-medium">they'll disappear from your deck, matches and chats, and can never message you again.</p>
         <button data-testid="btn-confirm-block" onClick={() => act("block", "blocked.")} className="btn btn-red w-full mt-4">block</button>
       </Sheet>
+      <ShareDialog open={!!shareMsg} onClose={() => setShareMsg(null)} name="sniffr-playdate"
+        card={shareMsg ? cardFor.playdate(data.my_pet, data.pet, { park: shareMsg.place.name, day: shareMsg.day, time: shareMsg.time }, shareMsg.status === "accepted") : null} />
       <PlaydateSheet open={plan} onClose={() => setPlan(false)} mid={id} onPosted={(m) => merge([m])} />
     </Wrap>
   );

@@ -5,7 +5,7 @@ import { http, deviceId, setAuth, api, getActivePet, setActivePet, isDemo } from
 import { startRt, stopRt, onRt } from "./rt";
 import { mergeHooks, ping } from "./hooks";
 
-const short = (p) => ({ id: p.id, name: p.name, photo_url: p.photo_url, cutout: p.cutout, species: p.species, crop: p.crop, frame: p.frame });
+const short = (p) => ({ id: p.id, name: p.name, photo_url: p.photo_url, species: p.species, crop: p.crop, frame: p.frame });
 
 // Links this device to the signed-in human and keeps the realtime socket alive.
 export function SessionSync() {

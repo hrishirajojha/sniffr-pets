@@ -200,3 +200,15 @@ button, input, select, textarea { font-family: 'Geist', sans-serif; letter-spaci
 [class*="rotate-"] { --tw-rotate: 0deg !important; }
 .confetti { display: none; }
 .bubble-me { background: var(--paw); color: var(--paper); }
+
+/* world globe: flat paper look, face-sticker pins */
+.globe-pin { width: 46px; height: 46px; background: none; border: 0; border-radius: 0; box-shadow: none; transition: none; }
+.globe-pin:hover, .globe-pin:focus-visible { transform: none; }
+.globe-pin img { border-radius: 0; object-fit: contain; }
+.globe-pin span { background: var(--paw); color: var(--paper); }
+.globe-cluster { background: var(--paper); border: 1px solid var(--rule); box-shadow: none; padding: 0 8px; gap: 2px; }
+.globe-cluster img { border: 0; background: none; border-radius: 0; object-fit: contain; width: 30px; height: 30px; }
+.globe-cluster b { color: var(--paper); background: var(--paw); border-radius: 9px; padding: 1px 6px; font-size: 11px; }
+.globe-box::after { content: ""; position: absolute; inset: 0; background-image: var(--grain); mix-blend-mode: multiply; pointer-events: none; }
+.globe-float-shadow { display: none; }
+.globe-tip { background: var(--paper); color: var(--ink); border: 1px solid var(--rule); border-radius: 6px; box-shadow: none; }

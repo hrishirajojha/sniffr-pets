@@ -98,7 +98,6 @@ class PetIn(ProfileIn):
     crop: Optional[Crop] = None
     device_id: str = Field(min_length=8, max_length=64)
     photo_url: str = Field(max_length=500)
-    cutout: bool = False
     owner_name: str = Field(default="their human", min_length=1, max_length=30)
     upload_id: Optional[str] = Field(default=None, max_length=40)
     bio: str = Field(default="", max_length=300)
@@ -221,26 +220,6 @@ async def pet_settings(pid: str, body: SettingsIn):
     return await get_pet_public(pid, body.device_id)
 
 
-@api.post("/pets/{pid}/retry-cutout")
-async def retry_cutout(pid: str, body: OwnerIn):
-    p = await db.pets.find_one({"id": pid, "owner_device": body.device_id}, {"_id": 0})
-    if not p:
-        raise HTTPException(404, "pet not found")
-    if p.get("cutout"):
-        return {"status": "done"}
-    up = await db.uploads.find_one({"id": p.get("upload_id")}, {"_id": 0}) if p.get("upload_id") else None
-    path = (up or {}).get("orig_path") or p["photo_url"].replace("/api/files/", "")
-    data, _ = await asyncio.to_thread(services.get_object, path)
-    jpg = await asyncio.to_thread(services.normalize, data)
-    uid = p.get("upload_id") or uuid.uuid4().hex
-    await db.uploads.update_one({"id": uid}, {"$set": {"status": "processing", "photo_url": p["photo_url"], "orig_path": path}}, upsert=True)
-    await db.pets.update_one({"id": pid}, {"$set": {"upload_id": uid, "cutout_failed": False}})
-    task = asyncio.create_task(run_cutout(uid, jpg))
-    BG_TASKS.add(task)
-    task.add_done_callback(BG_TASKS.discard)
-    return {"status": "processing", "upload_id": uid}
-
-
 @api.get("/upload/{uid}")
 async def upload_status(uid: str):
     u = await db.uploads.find_one({"id": uid}, {"_id": 0})
@@ -283,7 +262,7 @@ async def create_pet(body: PetIn):
     if lat is not None and lon is not None:
         doc["loc"] = {"lat": geo.r2(lat), "lon": geo.r2(lon)}
     doc["show_distance"] = True
-    doc["traits"] = [core_clean(t.strip()) for t in body.traits]
+    doc["traits"] = list({t.lower(): t for t in reversed([core_clean(t.strip()) for t in body.traits])}.values())[::-1]
     doc["motto"] = core_clean(body.motto.strip())
     doc["bio"] = body.bio.strip() or doc["motto"] or "new around here. come say hi."
     doc["frame"] = body.frame or random.randint(1, 9)
@@ -296,7 +275,6 @@ async def create_pet(body: PetIn):
         up = await db.uploads.find_one({"id": body.upload_id}, {"_id": 0})
         if not up:
             doc["upload_id"] = None
-    doc["cutout"] = False
     await db.pets.insert_one(doc)
     await track("profile_created")
     return await get_pet_public(doc["id"], body.device_id)
@@ -431,6 +409,11 @@ async def swipe(body: SwipeIn2):
     inc = {"sniffs": 1} if body.action == "sniff" else {"super_treats": 1} if body.action == "treat" else {}
     demo_pet = target.get("is_seed") or not target.get("owner_device")
     result = {"already": False, "match": False}
+    if right:
+        t = await db.treats.find_one({"owner": body.device_id}, {"_id": 0, "badges": 1})
+        if "first-sniff" not in ((t or {}).get("badges") or []):
+            await db.treats.update_one({"owner": body.device_id}, {"$addToSet": {"badges": "first-sniff"}, "$setOnInsert": {"treats": 0, "streak": 0, "best": 0, "last": None}}, upsert=True)
+            result["new_badges"] = ["first-sniff"]
     if demo_pet:
         if body.demo and right:
             is_match = await db.swipes.count_documents({"device_id": body.device_id, "action": {"$ne": "pass"}}) >= 2 and \

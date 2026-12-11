@@ -12,7 +12,7 @@ import { PawSpinner } from "./PetBits";
 const OSM = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 const TINTS = ["#FFD3C2", "#FFE9A8", "#C9EFD8", "#CFE8FF"];
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const img = (p) => `<img src="${esc(imgSrc(p.photo_url))}" alt="" class="${p.cutout ? "cut" : ""}"/>`;
+const img = (p) => `<img src="${esc(imgSrc(p.photo_url))}" alt=""/>`;
 
 const petIcon = (p, i) => L.divIcon({
   className: "pet-bubble-icon",

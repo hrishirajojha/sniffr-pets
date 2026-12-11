@@ -38,40 +38,41 @@ export const PlaydateSheet = ({ open, onClose, mid, onPosted }) => {
   };
   return (
     <Sheet open={open} onClose={onClose} title="plan a playdate" testId="playdate-sheet">
-      <p data-testid="playdate-tip" className="f-marker text-[18px] text-[var(--coral-ink)] -rotate-1">{PLAYDATE_TIP}</p>
+      <p data-testid="playdate-tip" className="caption">{PLAYDATE_TIP}</p>
       {!area ? (
         <div className="mt-4 text-center">
-          <p className="text-[14px] font-bold">share your rough area so we can find spots between you two.</p>
+          <p className="t-body !text-[15px] mx-auto">Share your rough area so we can find spots between you two.</p>
           <button data-testid="playdate-use-location" onClick={() => askArea().then(setArea).catch(() => toast("set your area from the near you screen"))} className="btn btn-red mt-3"><MapPin size={17} />use my location</button>
         </div>
       ) : spots === null ? <div className="py-8 flex justify-center"><PawSpinner label="finding spots between you" /></div>
         : !spots.length ? (
           <div className="mt-4 text-center">
-            <p data-testid="playdate-no-spots" className="text-[14px] font-bold text-[var(--text-muted)]">{pending === "failed" ? "parks are napping. try again in a bit" : pending ? "still sniffing out parks between you two. give it a few seconds." : "no public parks found between you yet. try again in a bit."}</p>
+            <p data-testid="playdate-no-spots" className="t-body !text-[15px] mx-auto">{pending === "failed" ? "parks are napping. try again in a bit" : pending ? "still sniffing out parks between you two. give it a few seconds." : "no public parks found between you yet. try again in a bit."}</p>
             <button data-testid="playdate-retry" onClick={() => setTries((t) => t + 1)} className="btn btn-paper mt-3">try again</button>
           </div>
         ) : (
         <>
-          <div className="f-mono text-[11px] text-[var(--text-muted)] mt-3">roughly between you and {them.toLowerCase()}'s human</div>
-          <ul className="flex flex-col gap-2 mt-2">
+          <p className="kicker mt-4">Park · roughly between you and {them}'s human</p>
+          <ul className="mt-2 border-b border-[var(--rule)]">
             {spots.map((s, i) => (
               <li key={s.name}>
                 <div role="radio" aria-checked={pick === s.name} tabIndex={0} data-testid={`playdate-spot-${i}`} onClick={() => setPick(s.name)} onKeyDown={(e) => e.key === "Enter" && setPick(s.name)}
-                  className={`flex items-center gap-3 rounded-[22px] px-3 py-2.5 cursor-pointer transition-colors ${pick === s.name ? "bg-[var(--mint)]" : "bg-[var(--surface-2)]"}`}>
-                  <span className="w-10 h-10 shrink-0 rounded-full bg-[var(--surface)] flex items-center justify-center"><SpotIcon kind={s.kind} /></span>
+                  className={`flex items-center gap-3 px-3 py-2 cursor-pointer border-t border-[var(--rule)] ${pick === s.name ? "bg-[var(--paper)]" : ""}`}>
+                  <img src="/art/prop-paw-stamp.png" alt="" className="w-7 h-7 shrink-0 object-contain" style={{ opacity: pick === s.name ? 1 : 0.15 }} />
                   <div className="min-w-0 flex-1">
-                    <div className="text-[14px] font-black truncate">{s.name}</div>
-                    <div className="text-[11.5px] font-bold opacity-80">you: {s.me} · them: {s.them}</div>
+                    <div className="f-display text-[21px] leading-tight truncate">{s.name}</div>
+                    <div className="caption !text-[14px]">you: {s.me} · them: {s.them}</div>
                   </div>
-                  <a href={mapsLink(s)} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} data-testid={`playdate-spot-maps-${i}`} className="min-h-[44px] inline-flex items-center text-[11px] font-black underline">open in maps</a>
+                  <a href={mapsLink(s)} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} data-testid={`playdate-spot-maps-${i}`} className="btn-text inline-flex items-center !text-[13px] shrink-0">open in maps</a>
                 </div>
               </li>
             ))}
           </ul>
-          <div className="f-mono text-[11px] text-[var(--text-muted)] mt-4">when</div>
+          <p className="kicker mt-5">Day</p>
           <div className="flex flex-wrap gap-1.5 mt-1.5">{DAYS.map((d) => <button key={d} data-testid={`playdate-day-${d}`} onClick={() => setDay(d)} className={`pill min-h-[40px] text-[12.5px] ${day === d ? "pill-on" : ""}`}>{d}</button>)}</div>
+          <p className="kicker mt-4">Time</p>
           <div className="flex flex-wrap gap-1.5 mt-1.5">{TIMES.map((t) => <button key={t} data-testid={`playdate-time-${t}`} onClick={() => setTime(t)} className={`pill min-h-[40px] text-[12.5px] ${time === t ? "pill-on" : ""}`}>{t}</button>)}</div>
-          <button data-testid="btn-post-playdate" disabled={!pick || busy} onClick={post} className="btn btn-red w-full mt-5">post playdate card</button>
+          <button data-testid="btn-post-playdate" disabled={!pick || busy} onClick={post} className="btn btn-red mt-6">send the invite</button>
         </>
       )}
     </Sheet>

@@ -28,17 +28,10 @@ const OwnerView = ({ pet, onPet }) => {
   const [adjust, setAdjust] = useState(false);
   const nav = useNavigate();
   const link = shareLink("pet", pet.id);
-  const [retrying, setRetrying] = useState(false);
   const [showDist, setShowDist] = useState(pet.show_distance !== false);
   const toggleDist = async () => {
     const v = !showDist; setShowDist(v);
     try { await http.post(`/pets/${pet.id}/settings`, { device_id: deviceId(), show_distance: v }); } catch { setShowDist(!v); toast.error("couldn't save that"); }
-  };
-  const retry = async () => {
-    setRetrying(true);
-    try { await http.post(`/pets/${pet.id}/retry-cutout`, { device_id: deviceId() }); toast("cutting again. it swaps in by itself."); }
-    catch { toast.error("couldn't retry right now"); }
-    setRetrying(false);
   };
   const [flip, setFlip] = useState(false);
   const active = getActivePet()?.id === pet.id;
@@ -64,9 +57,9 @@ const OwnerView = ({ pet, onPet }) => {
       </div>
       <div className="relative h-[520px] mt-6" onClick={() => setFlip((x) => !x)}><PetCard pet={pet} flipped={flip} /></div>
       <div className="mt-4 flex justify-center"><button type="button" data-testid="adjust-photo-btn" className="btn" onClick={() => setAdjust(true)}>adjust photo</button></div>
-      {adjust && <AdjustOverlay pet={pet} onClose={() => setAdjust(false)} onSaved={(p) => { onPet(p); if (getActivePet()?.id === p.id) setActivePet({ id: p.id, name: p.name, photo_url: p.photo_url, cutout: p.cutout, species: p.species, crop: p.crop, frame: p.frame }); }} />}
+      {adjust && <AdjustOverlay pet={pet} onClose={() => setAdjust(false)} onSaved={(p) => { onPet(p); if (getActivePet()?.id === p.id) setActivePet({ id: p.id, name: p.name, photo_url: p.photo_url, species: p.species, crop: p.crop, frame: p.frame }); }} />}
       <div className="mt-8 flex flex-col gap-3">
-        <button data-testid="btn-swipe-as-pet" onClick={() => { setActivePet({ id: pet.id, name: pet.name, photo_url: pet.photo_url, cutout: pet.cutout, species: pet.species, crop: pet.crop, frame: pet.frame }); nav("/swipe"); }} className="btn btn-red w-full text-lg">
+        <button data-testid="btn-swipe-as-pet" onClick={() => { setActivePet({ id: pet.id, name: pet.name, photo_url: pet.photo_url, species: pet.species, crop: pet.crop, frame: pet.frame }); nav("/swipe"); }} className="btn btn-red w-full text-lg">
           {active ? `keep swiping as ${pet.name}` : `swipe as ${pet.name}`}
         </button>
         <Link to="/create" data-testid="btn-add-another-pet" className="btn btn-paper w-full">add another pet</Link>
@@ -120,19 +113,11 @@ export default function PetPage() {
   const [pet, setPet] = useState(null);
   const [missing, setMissing] = useState(false);
   useEffect(() => {
-    if (pet || !pet) return undefined;
-    const t = setInterval(() => http.get(`/pets/${id}`, { params: { device_id: deviceId() } }).then((r) => {
-      if (r.data.cutout) { setPet(r.data); if (getActivePet()?.id === r.data.id) setActivePet({ id: r.data.id, name: r.data.name, photo_url: r.data.photo_url, cutout: true, species: r.data.species }); }
-    }).catch(() => {}), 4000);
-    return () => clearInterval(t);
-  }, [pet, id]);
-
-  useEffect(() => {
     setPet(null);
     http.get(`/pets/${id}`, { params: { device_id: deviceId() } }).then((r) => {
       setPet(r.data);
       const p = r.data;
-      if (p.is_owner && getActivePet()?.id === p.id) setActivePet({ id: p.id, name: p.name, photo_url: p.photo_url, cutout: p.cutout, species: p.species, crop: p.crop, frame: p.frame });
+      if (p.is_owner && getActivePet()?.id === p.id) setActivePet({ id: p.id, name: p.name, photo_url: p.photo_url, species: p.species, crop: p.crop, frame: p.frame });
     }).catch(() => setMissing(true));
   }, [id]);
   return (

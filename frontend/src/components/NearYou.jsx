@@ -1,13 +1,36 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Trees, MapPin } from "lucide-react";
 import { http } from "../lib/api";
 import { useArea, askArea } from "../lib/theme";
-import { Sticker } from "./Sticker";
-import { Paw } from "./Doodles";
-import { PawDivider, PawSpinner, SleepingPet } from "./PetBits";
+import { PetFrame } from "./PetFrame";
+import { Loading } from "./Kit";
 
-const Parks = () => {
+export const MostSniffed = () => {
+  const [top, setTop] = useState(null);
+  useEffect(() => { http.get("/leaderboard").then((r) => setTop(r.data.slice(0, 6))).catch(() => setTop([])); }, []);
+  return (
+    <section data-testid="most-sniffed-col">
+      <p className="kicker">This week</p>
+      <h2 className="t-h3 mt-2">Most <em>sniffed</em> this week</h2>
+      {top === null ? <Loading className="mt-5" /> : (
+        <ol data-testid="near-you-top-pets" className="mt-4">
+          {top.map((p, i) => (
+            <li key={p.id} className="border-t border-[var(--rule)]">
+              <Link to={`/pet/${p.id}`} data-testid={`near-you-pet-${p.id}`} className="flex items-center gap-3 py-2.5 min-h-[44px]">
+                <span className="f-display text-[28px] w-6 text-[var(--paw)]">{i + 1}</span>
+                <PetFrame pet={p} size="sm" style={{ "--pf-w": "52px" }} />
+                <span className="min-w-0"><span className="f-display text-[22px] block truncate">{p.name}</span><span className="caption !text-[14px]">{p.weekly_sniffs} sniffs</span></span>
+              </Link>
+            </li>
+          ))}
+        </ol>
+      )}
+      <Link to="/top" data-testid="most-sniffed-all" className="btn-text inline-flex items-center mt-2">see the top 10</Link>
+    </section>
+  );
+};
+
+export const ParksCol = () => {
   const area = useArea();
   const [parks, setParks] = useState(null);
   const [asking, setAsking] = useState(false);
@@ -27,70 +50,41 @@ const Parks = () => {
     return () => { alive = false; clearTimeout(timer); };
   }, [area, tries]);
   const ask = () => { setAsking(true); askArea().catch(() => {}).finally(() => setAsking(false)); };
-  if (!area) return (
-    <div data-testid="parks-need-location" className="rounded-[22px] bg-[var(--surface-2)] p-4 text-center">
-      <Trees size={22} className="mx-auto text-[var(--text-muted)]" />
-      <p className="text-[13.5px] font-bold mt-1.5">share your area to see parks near you</p>
-      <button data-testid="parks-use-location" onClick={ask} disabled={asking} className="min-h-[44px] text-[13px] font-black text-[var(--coral-ink)] underline underline-offset-4 inline-flex items-center gap-1">
-        <MapPin size={14} />{asking ? "finding you…" : "use my location"}
-      </button>
-    </div>
-  );
-  if (parks === null) return <div className="py-6 flex justify-center"><PawSpinner size={16} label="finding parks" /></div>;
-  if (failed) return (
-    <div data-testid="parks-failed" className="rounded-[22px] bg-[var(--surface-2)] p-4 text-center">
-      <p className="text-[13.5px] font-bold">parks are napping. try again in a bit</p>
-      <button data-testid="parks-retry" onClick={() => setTries((t) => t + 1)} className="pill min-h-[44px] mt-2 text-[13px]">retry</button>
-    </div>
-  );
-  if (!parks.length) return <p data-testid="parks-empty" className="text-[13px] font-bold text-[var(--text-muted)] px-1">no parks found nearby right now. the squirrels are hiding them.</p>;
   return (
-    <div data-testid="parks-list">
-      <ul className="flex flex-col gap-2">
-        {parks.map((p) => (
-          <li key={p.name} data-testid="park-item" className="flex items-center gap-3 rounded-[22px] bg-[var(--surface)] shadow-soft px-3 py-2.5">
-            <span className="relative w-10 h-10 shrink-0 rounded-full bg-[var(--mint)] flex items-center justify-center">
-              <Trees size={19} />
-              {p.dog_park && <span data-testid="dog-park-badge" title="dog park" className="absolute -top-1 -left-1 w-5 h-5 rounded-full bg-[var(--accent)] flex items-center justify-center"><Paw size={11} /></span>}
-            </span>
-            <div className="min-w-0 flex-1">
-              <div className="text-[14px] font-black truncate">{p.name}</div>
-              <div className="text-[11.5px] font-bold text-[var(--text-muted)] truncate">{p.distance} · <span className="f-marker text-[14px]">{p.vibe}</span></div>
+    <section data-testid="parks-col">
+      <p className="kicker">Bring a leash</p>
+      <h2 className="t-h3 mt-2">Parks for a <em>sniff-about</em></h2>
+      <div className="mt-4">
+        {!area ? (
+          <div data-testid="parks-need-location">
+            <p className="t-body !text-[15px]">Share your rough area to see parks near you.</p>
+            <button type="button" data-testid="parks-use-location" onClick={ask} disabled={asking} className="btn mt-3">{asking ? "fetching…" : "use my location"}</button>
+          </div>
+        ) : parks === null ? <Loading />
+          : failed ? (
+            <div data-testid="parks-failed"><p className="t-body !text-[15px]">Parks are napping. Try again in a bit.</p>
+              <button type="button" data-testid="parks-retry" onClick={() => setTries((t) => t + 1)} className="btn mt-3">retry</button></div>
+          ) : !parks.length ? <p data-testid="parks-empty" className="t-body !text-[15px]">No parks found nearby right now.</p> : (
+            <div data-testid="parks-list">
+              <ul>
+                {parks.map((p) => (
+                  <li key={p.name} data-testid="park-item" className="py-2.5 border-t border-[var(--rule)]">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="f-display text-[21px] leading-tight min-w-0">{p.name}</span>
+                      {p.dog_park && <span data-testid="dog-park-badge" className="kicker shrink-0">dog park</span>}
+                    </div>
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="caption !text-[14px] truncate">{p.distance} · {p.vibe}</span>
+                      <a data-testid="park-open-maps" href={`https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lon}#map=17/${p.lat}/${p.lon}`} target="_blank" rel="noopener noreferrer"
+                        aria-label={`open ${p.name} in maps`} className="btn-text shrink-0 inline-flex items-center !text-[13px]">open in maps</a>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <p data-testid="osm-credit" className="text-[11px] text-[var(--ink-2)] mt-2">park data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="underline">OpenStreetMap contributors</a></p>
             </div>
-            <a data-testid="park-open-maps" href={`https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lon}#map=17/${p.lat}/${p.lon}`} target="_blank" rel="noopener noreferrer"
-              aria-label={`open ${p.name} in maps`} className="min-tap shrink-0 rounded-full flex items-center justify-center text-[11px] font-black text-[var(--coral-ink)] hover:bg-[var(--surface-2)] px-1">open in maps</a>
-          </li>
-        ))}
-      </ul>
-      <p data-testid="osm-credit" className="text-[10px] font-bold text-[var(--text-muted)] mt-2 px-1">park data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="underline">OpenStreetMap contributors</a></p>
-    </div>
-  );
-};
-
-export const NearYou = () => {
-  const [top, setTop] = useState(null);
-  useEffect(() => { http.get("/leaderboard").then((r) => setTop(r.data.slice(0, 6))).catch(() => setTop([])); }, []);
-  return (
-    <div data-testid="near-you-panel" className="h-full overflow-y-auto hide-scroll px-5 py-5 flex flex-col">
-      <h2 className="f-display text-[26px]">near you</h2>
-      <p className="text-[12.5px] font-bold text-[var(--text-muted)]">tonight's most-sniffed pets</p>
-      <div data-testid="near-you-top-pets" className="grid grid-cols-3 gap-2 mt-3">
-        {top === null ? <div className="col-span-3 py-4 flex justify-center"><PawSpinner size={16} /></div> : top.map((p, i) => (
-          <Link key={p.id} to={`/pet/${p.id}`} data-testid={`near-you-pet-${p.id}`} className="flex flex-col items-center gap-1 rounded-[20px] py-2 hover:bg-[var(--surface-2)] transition-colors">
-            <Sticker pet={p} size={64} rotate={i % 2 ? 5 : -5} />
-            <span className="text-[12px] font-black truncate max-w-full">{p.name}</span>
-          </Link>
-        ))}
+          )}
       </div>
-      <PawDivider className="my-4" />
-      <h3 className="f-display text-[20px] mb-2">parks for a sniff-about</h3>
-      <Parks />
-      <PawDivider className="my-4" />
-      <div data-testid="chat-empty-state" className="flex flex-col items-center text-center pb-2">
-        <SleepingPet size={110} />
-        <p className="f-display text-[20px] mt-2">no chat open.</p>
-        <p className="f-marker text-[20px] text-[var(--text-muted)]">go sniff someone.</p>
-      </div>
-    </div>
+    </section>
   );
 };
