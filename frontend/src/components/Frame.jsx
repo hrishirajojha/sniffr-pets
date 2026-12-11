@@ -106,7 +106,7 @@ const useSolidAfterHero = (on) => {
   return solid;
 };
 
-export const DesktopNav = ({ overlay = false }) => {
+export const DesktopNav = ({ overlay = false, extra = null }) => {
   const me = getActivePet();
   const solid = useSolidAfterHero(overlay);
   return (
@@ -119,19 +119,18 @@ export const DesktopNav = ({ overlay = false }) => {
           <TopLink to="/world" label="world" testId="topnav-world" />
           <TopLink to="/inbox" label="matches" testId="topnav-chats" />
           <TopLink to={petTab(me)} label="my pet" testId="topnav-pet" />
-          {overlay && <button type="button" data-testid="topnav-how" onClick={() => document.getElementById("how-it-works")?.scrollIntoView({ behavior: "smooth" })} className="min-h-[40px] px-4 rounded-full inline-flex items-center font-extrabold text-[15px] hover:bg-[var(--surface)]">how it works</button>}
         </nav>
-        <div className="ml-auto flex items-center gap-3"><ThemeToggle /><Account /></div>
+        <div className="ml-auto flex items-center gap-3">{extra}<ThemeToggle /><Account /></div>
       </div>
     </header>
   );
 };
 
-export default function Frame({ children, wide = false, toggle = true, immersive = false }) {
+export default function Frame({ children, wide = false, toggle = true, immersive = false, navExtra = null }) {
   return (
     <div data-testid="page-shell" className="relative h-[100dvh] w-full overflow-hidden flex flex-col">
       <Scene />
-      <DesktopNav overlay={immersive} />
+      <DesktopNav overlay={immersive} extra={navExtra} />
       <div id="frame-scroll" className="relative z-[10] flex-1 min-h-0 overflow-y-auto overflow-x-hidden hide-scroll flex flex-col">
         <div className={wide ? "w-full flex-1 min-h-0" : "w-full max-w-[720px] mx-auto flex-1"}>{children}</div>
       </div>
