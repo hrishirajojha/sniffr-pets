@@ -7,10 +7,10 @@ import Frame, { Wordmark, useWidth } from "../components/Frame";
 import { TopCard, UnderCard, SwipeButtons } from "../components/SwipeDeck";
 import { MatchScreen } from "../components/MatchScreen";
 import { Sticker } from "../components/Sticker";
+import { ping } from "../lib/hooks";
 import { maybeEmergentToast } from "../components/EmergentToast";
 import { Paw } from "../components/Doodles";
 import { SlidersHorizontal, MessageCircle, MapPin, Map as MapIcon, List, X } from "lucide-react";
-import { ThemeToggle } from "../components/ThemeToggle";
 import { LocationCard } from "../components/Location";
 import { useDialogFocus } from "../components/Modal";
 import { useArea, getFilters, setFilters as saveFilters, RADII, deckGeoParams } from "../lib/theme";
@@ -32,6 +32,7 @@ export const useSwipe = () => {
   const send = async (pet, action) => {
     try {
       const { data } = await http.post("/swipe", { device_id: deviceId(), swiper_pet_id: me?.id || null, target_pet_id: pet.id, action, demo: isDemo() });
+      if (action !== "pass") ping("sniff");
       if (data.match) { setMatch({ id: data.match_id, pet }); maybeEmergentToast(data.match_count); }
       if (data.needs_profile) toast(`${pet.name} is a real pet. make your pet's profile so they can sniff you back.`);
       return data;
@@ -42,7 +43,7 @@ export const useSwipe = () => {
 
 const S = ({ children }) => <Suspense fallback={<div className="h-full" />}>{children}</Suspense>;
 const IconBtn = ({ label, testId, onClick, children }) => (
-  <button data-testid={testId} aria-label={label} onClick={onClick} className="relative min-tap rounded-full border-2 border-[var(--edge)] bg-[var(--surface)] flex items-center justify-center shadow-soft hover:-rotate-6 transition-transform">{children}</button>
+  <button data-testid={testId} aria-label={label} onClick={onClick} className="relative btn btn-round flex items-center justify-center shadow-soft hover:-rotate-6 transition-transform">{children}</button>
 );
 
 const Opt = ({ on, onClick, testId, children }) => <button data-testid={testId} onClick={onClick} className={`pill min-h-[44px] ${on ? "pill-on" : ""}`}>{children}</button>;
@@ -90,7 +91,7 @@ const DogTail = ({ wag }) => (
   </svg>
 );
 
-const HOW = [["make a profile", "upload a photo. we cut your pet into a sticker."], ["swipe as your pet", "sniff, pass or send a super treat."], ["match & say hi", "chat with the other human and plan a playdate."]];
+const HOW = [["make a profile", "upload a photo and pick a notepad frame."], ["swipe as your pet", "sniff, pass or send a super treat."], ["match & say hi", "chat with the other human and plan a playdate."]];
 const HowSteps = () => (
   <div data-testid="sidebar-how-it-works" className="px-5">
     <h3 className="f-display text-[20px]">how sniffr works</h3>
@@ -306,9 +307,9 @@ export default function Swipe() {
     </>
   );
   const chatPane = chat && allowed ? <Thread key={chat} embedId={chat} onClose={closeChat} /> : <NearYou />;
-  if (mode === "phone") return <Frame>{deckUI}{overlays}</Frame>;
+  if (mode === "phone") return <Frame app edge>{deckUI}{overlays}</Frame>;
   if (mode === "tab") return (
-    <Frame wide>
+    <Frame app wide edge>
       <div className="h-full flex flex-col"><div className="flex-1 min-h-0">{deckUI}</div></div>
       {createPortal(<AnimatePresence>
         {drawer && (
@@ -318,7 +319,7 @@ export default function Swipe() {
               initial={{ x: 460 }} animate={{ x: 0 }} exit={{ x: 460 }} transition={{ type: "spring", stiffness: 320, damping: 30 }}>
               <div data-testid="chat-drawer-header" className="flex items-center justify-between gap-2 px-4 pt-3 pb-1 shrink-0">
                 <span className="f-display text-[22px]">chats</span>
-                <div className="flex items-center gap-2"><ThemeToggle /><button data-testid="chat-drawer-close" aria-label="close chats" onClick={() => setDrawer(false)} className="min-tap rounded-full flex items-center justify-center hover:bg-[var(--surface-2)]"><X size={20} /></button></div>
+                <div className="flex items-center gap-2"><button data-testid="chat-drawer-close" aria-label="close chats" onClick={() => setDrawer(false)} className="min-tap rounded-full flex items-center justify-center hover:bg-[var(--surface-2)]"><X size={20} /></button></div>
               </div>
               <S>{chat ? <div className="flex-1 min-h-0">{chatPane}</div> : <div className="flex-1 overflow-y-auto hide-scroll pt-2"><Inbox embedded onOpen={openChat} /></div>}</S>
               {chat && <button data-testid="drawer-back-to-list" onClick={() => setChat(null)} className="pill m-3">all chats</button>}
@@ -330,7 +331,7 @@ export default function Swipe() {
     </Frame>
   );
   return (
-    <Frame wide>
+    <Frame app wide edge>
       <div data-testid="desktop-three-pane" className="h-full grid grid-cols-[250px_minmax(0,1fr)_320px] xl:grid-cols-[300px_minmax(0,1fr)_400px] gap-3 xl:gap-4 p-3 xl:p-4">
         <aside data-testid="desktop-sidebar" className="card-paper flex flex-col overflow-hidden">
           <nav data-testid="sidebar-nav" className="px-3 pt-3 pb-3 flex flex-wrap gap-0.5">

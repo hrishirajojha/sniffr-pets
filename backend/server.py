@@ -24,13 +24,14 @@ from pydantic import BaseModel, Field  # noqa: E402
 
 import services  # noqa: E402
 from seed_data import seed_pets, Q  # noqa: E402
-from core import client, db, logger, track, PUBLIC, NOT_TEST  # noqa: E402
+from core import client, db, logger, track, PUBLIC, NOT_TEST, clean_text as core_clean  # noqa: E402
 from clerk_auth import clerk_router  # noqa: E402
 import chat  # noqa: E402
 import admin  # noqa: E402
 import parks  # noqa: E402
 import geo  # noqa: E402
 import world  # noqa: E402
+import hooks  # noqa: E402
 from packs import PACKS, date_hint  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
@@ -72,8 +73,8 @@ class ProfileIn(BaseModel):
     species: Literal["dog", "cat", "rabbit", "bird", "fish", "reptile", "other"]
     age: float = Field(ge=0, le=200)
     breed: Optional[str] = Field(default="", max_length=60)
-    traits: List[str] = Field(min_length=3, max_length=3)
-    looking_for: Literal["playdate", "nap buddy", "partner in crime", "treat-sharing", "situationship"]
+    traits: List[str] = Field(default_factory=list, max_length=3)
+    looking_for: Literal["playdate", "nap buddy", "partner in crime", "treat-sharing", "situationship"] = "playdate"
 
 
 class AiIn(ProfileIn):
@@ -89,10 +90,12 @@ class PetIn(ProfileIn):
     device_id: str = Field(min_length=8, max_length=64)
     photo_url: str = Field(max_length=500)
     cutout: bool = False
-    owner_name: str = Field(min_length=1, max_length=30)
+    owner_name: str = Field(default="their human", min_length=1, max_length=30)
     upload_id: Optional[str] = Field(default=None, max_length=40)
-    bio: str = Field(min_length=1, max_length=300)
-    prompts: List[PromptAns] = Field(min_length=3, max_length=3)
+    bio: str = Field(default="", max_length=300)
+    prompts: List[PromptAns] = Field(default_factory=list, max_length=3)
+    frame: Optional[int] = Field(default=None, ge=1, le=9)
+    motto: str = Field(default="", max_length=80)
     lat: Optional[float] = Field(default=None, ge=-90, le=90)
     lon: Optional[float] = Field(default=None, ge=-180, le=180)
     area: Optional[str] = Field(default=None, max_length=80)
@@ -175,11 +178,8 @@ async def upload(file: UploadFile = File(...)):
     uid, jpg, orig = await asyncio.to_thread(services.save_original, jpg)
     await add_file(orig, "image/webp")
     url = f"/api/files/{orig}"
-    await db.uploads.insert_one({"id": uid, "status": "processing", "photo_url": url, "orig_path": orig, "cutout": False, "created_at": now().isoformat()})
-    task = asyncio.create_task(run_cutout(uid, jpg))
-    BG_TASKS.add(task)
-    task.add_done_callback(BG_TASKS.discard)
-    return {"upload_id": uid, "photo_url": url, "cutout": False, "status": "processing"}
+    await db.uploads.insert_one({"id": uid, "status": "done", "photo_url": url, "orig_path": orig, "cutout": False, "created_at": now().isoformat()})
+    return {"upload_id": uid, "photo_url": url, "cutout": False, "status": "done"}
 
 
 class OwnerIn(BaseModel):
@@ -260,8 +260,8 @@ async def files(path: str):
 # ---------- pets ----------
 @api.post("/pets")
 async def create_pet(body: PetIn):
-    if any(t not in TRAITS for t in body.traits):
-        raise HTTPException(400, "unknown trait")
+    if any(not t.strip() or len(t) > 40 for t in body.traits):
+        raise HTTPException(400, "quirks must be 1 to 40 characters")
     if not (body.photo_url.startswith("/api/files/sniffr/")):
         raise HTTPException(400, "photo must be uploaded first")
     if await db.pets.count_documents({"owner_device": body.device_id, "demo": {"$ne": True}}) >= 3:
@@ -271,6 +271,10 @@ async def create_pet(body: PetIn):
     if lat is not None and lon is not None:
         doc["loc"] = {"lat": geo.r2(lat), "lon": geo.r2(lon)}
     doc["show_distance"] = True
+    doc["traits"] = [core_clean(t.strip()) for t in body.traits]
+    doc["motto"] = core_clean(body.motto.strip())
+    doc["bio"] = body.bio.strip() or doc["motto"] or "new around here. come say hi."
+    doc["frame"] = body.frame or random.randint(1, 9)
     doc["owner_name"] = body.owner_name.strip().split(" ")[0]
     doc.update({"id": secrets.token_urlsafe(6).replace("-", "x").replace("_", "z"), "owner_device": doc.pop("device_id"),
                 "name": body.name.strip(), "age": int(body.age) if float(body.age).is_integer() else body.age,
@@ -280,13 +284,8 @@ async def create_pet(body: PetIn):
         up = await db.uploads.find_one({"id": body.upload_id}, {"_id": 0})
         if not up:
             doc["upload_id"] = None
-        elif up["status"] == "done":
-            doc.update({"photo_url": up["photo_url"], "cutout": True})
+    doc["cutout"] = False
     await db.pets.insert_one(doc)
-    if doc.get("upload_id") and not doc["cutout"]:  # cutout may have finished during insert
-        up = await db.uploads.find_one({"id": doc["upload_id"]}, {"_id": 0})
-        if up and up["status"] == "done":
-            await db.pets.update_one({"id": doc["id"]}, {"$set": {"photo_url": up["photo_url"], "cutout": True}})
     await track("profile_created")
     return await get_pet_public(doc["id"], body.device_id)
 
@@ -566,6 +565,7 @@ async def compat(a: str = Query(..., min_length=1, max_length=64), b: str = Quer
 app.include_router(api)
 app.include_router(clerk_router)
 app.include_router(chat.router)
+app.include_router(hooks.router)
 app.include_router(admin.router)
 app.include_router(parks.router)
 app.include_router(geo.router)
@@ -592,8 +592,24 @@ async def migrate():
     await db.uploads.update_many({"status": "processing"}, {"$set": {"status": "failed"}})
 
 
+async def uncut():
+    # the sticker cut-out feature is gone: every pet shows its real photo again
+    async for p in db.pets.find({"cutout": True}, {"_id": 0, "id": 1, "seed_src": 1, "upload_id": 1}):
+        url = p.get("seed_src")
+        if not url and p.get("upload_id"):
+            up = await db.uploads.find_one({"id": p["upload_id"]}, {"_id": 0, "orig_path": 1})
+            url = f"/api/files/{up['orig_path']}" if up and up.get("orig_path") else None
+        await db.pets.update_one({"id": p["id"]}, {"$set": {"cutout": False, **({"photo_url": url} if url else {})}})
+    await db.uploads.update_many({"cutout": True}, {"$set": {"cutout": False}})
+    async for p in db.pets.find({"photo_url": {"$regex": "/cutouts/seed-"}}, {"_id": 0, "id": 1, "photo_url": 1}):
+        src = await db.pets.find_one({"id": p["photo_url"].split("/cutouts/seed-")[1].split(".")[0]}, {"_id": 0, "photo_url": 1})
+        if src and "/cutouts/" not in (src.get("photo_url") or ""):
+            await db.pets.update_one({"id": p["id"]}, {"$set": {"photo_url": src["photo_url"], "cutout": False}})
+
+
 async def seed():
     await migrate()
+    await uncut()
     for p in seed_pets():
         stat = {k: p.pop(k) for k in ["sniffs", "super_treats", "matches"]}
         old = await db.pets.find_one({"id": p["id"]}, {"_id": 0, "seed_src": 1, "cutout": 1})
@@ -623,7 +639,6 @@ async def seed_cutouts():
 @app.on_event("startup")
 async def startup():
     await seed()
-    app.state.cutout_task = asyncio.create_task(seed_cutouts())
     app.state.prewarm_task = asyncio.create_task(parks.prewarm())
     app.state.world_task = asyncio.create_task(world.seed_world())
     app.state.index_task = asyncio.create_task(ensure_indexes())

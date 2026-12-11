@@ -6,6 +6,7 @@ import App from "@/App";
 import { initTheme } from "@/lib/theme";
 
 initTheme();
+document.documentElement.style.setProperty("--pawlines", "url(/art/pattern-paw-lines.svg)");
 
 const queryClient = new QueryClient({
   defaultOptions: {

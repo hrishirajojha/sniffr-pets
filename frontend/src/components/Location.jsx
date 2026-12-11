@@ -7,22 +7,7 @@ import { errMsg } from "../lib/api";
 import { PawSpinner } from "./PetBits";
 
 const DogPin = () => (
-  <svg viewBox="0 0 160 120" className="w-[170px] mx-auto" aria-hidden="true">
-    <ellipse cx="80" cy="108" rx="62" ry="8" fill="var(--mint)" />
-    <g className="bob">
-      <path d="M112 24c-12 0-21 9-21 21 0 16 21 38 21 38s21-22 21-38c0-12-9-21-21-21z" fill="#FF8A73" stroke="#fff" strokeWidth="4" />
-      <circle cx="112" cy="45" r="8" fill="#fff" />
-    </g>
-    <g>
-      <path d="M22 98c0-18 14-30 32-30s30 10 30 24c0 8-6 12-16 12H34c-8 0-12-2-12-6z" fill="#E9B27E" stroke="#fff" strokeWidth="4" />
-      <path d="M58 72c4-14 18-20 30-14 6 3 8 9 6 14l-6 4c-8 2-20 6-30-4z" fill="#E9B27E" stroke="#fff" strokeWidth="4" />
-      <path d="M64 64c-6-8-14-8-16-2 2 8 8 10 14 10z" fill="#B97D4B" />
-      <circle cx="80" cy="64" r="2.6" fill="#3B2A25" />
-      <ellipse cx="95" cy="70" rx="4" ry="3" fill="#3B2A25" />
-      <path d="M100 64q4-2 6 1M101 70q5 0 6 3" stroke="#3B2A25" strokeWidth="2" fill="none" strokeLinecap="round" className="zzz" />
-      <path d="M24 92c-10-2-14-10-10-16" stroke="#E9B27E" strokeWidth="7" fill="none" strokeLinecap="round" className="dog-tail wag" />
-    </g>
-  </svg>
+  <img src="/art/critter-indie-dog-lying.png" alt="" aria-hidden="true" className="w-[160px] mx-auto object-contain" />
 );
 
 export const LocationCard = ({ open, onDone, onClose }) => {

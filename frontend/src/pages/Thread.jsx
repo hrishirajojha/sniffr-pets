@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ping } from "../lib/hooks";
 import { PawSpinner } from "../components/PetBits";
 import { useParams, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -101,7 +102,7 @@ export default function Thread({ embedId, onClose }) {
   const [reportOpen, setReportOpen] = useState(false);
   const [blockOpen, setBlockOpen] = useState(false);
   const end = useRef(null);
-  const Wrap = useMemo(() => (embedId ? ({ children }) => <div className="relative h-full flex flex-col">{children}</div> : ({ children }) => <Frame>{children}</Frame>), [embedId]);
+  const Wrap = useMemo(() => (embedId ? ({ children }) => <div className="relative h-full flex flex-col">{children}</div> : ({ children }) => <Frame app paws>{children}</Frame>), [embedId]);
   const goBack = useBack("/");
   const back = useCallback(() => (onClose ? onClose() : goBack()), [onClose, goBack]); // eslint-disable-line react-hooks/exhaustive-deps
   const lastTyping = useRef(0);
@@ -144,6 +145,7 @@ export default function Thread({ embedId, onClose }) {
     const prewritten = pre !== null && text === pre;
     try {
       const { data: m } = await api.post(`/conversations/${id}/messages`, { text, as_pet: asPet && !prewritten, prewritten });
+      ping("chat");
       merge([m]); setText(""); setPre(null);
     } catch (e) { toast.error(errMsg(e)); }
     setBusy(false);

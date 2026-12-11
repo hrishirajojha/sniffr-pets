@@ -55,7 +55,7 @@ export const Bubble = ({ msg, mine, isLastMine, onReact }) => {
   const stop = () => clearTimeout(t.current);
   if (msg.kind === "system") return <p data-testid={`chat-system-${msg.id}`} className="text-center f-marker text-lg text-[var(--text-muted)]">{msg.text}</p>;
   const reacts = Object.values(msg.reactions || {});
-  const tone = msg.as_pet ? "bg-[var(--butter)] text-[var(--text)]" : mine ? "bg-[var(--accent)] text-[var(--text)]" : "bg-[var(--surface)] shadow-soft";
+  const tone = msg.as_pet ? "bg-[var(--butter)] text-[var(--text)]" : mine ? "bg-[var(--paw)] !text-[var(--paper)]" : "bg-[var(--paper-2)] border border-[var(--rule)]";
   return (
     <motion.div data-testid={`chat-message-${msg.id}`} className={`relative flex flex-col ${mine ? "items-end" : "items-start"}`}
       initial={{ opacity: 0, scale: 0.8, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ type: "spring", stiffness: 320, damping: 18 }} style={{ transformOrigin: mine ? "100% 100%" : "0% 100%" }}>

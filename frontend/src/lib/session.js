@@ -3,6 +3,7 @@ import { useAuth } from "@clerk/react";
 import { toast } from "sonner";
 import { http, deviceId, setAuth, api, getActivePet, setActivePet, isDemo } from "./api";
 import { startRt, stopRt, onRt } from "./rt";
+import { mergeHooks, ping } from "./hooks";
 
 const short = (p) => ({ id: p.id, name: p.name, photo_url: p.photo_url, cutout: p.cutout, species: p.species });
 
@@ -19,7 +20,9 @@ export function SessionSync() {
     const ready = (async () => {
       const token = await getToken();
       const { data } = await http.post("/me/link", { device_id: deviceId() }, { headers: { Authorization: `Bearer ${token}` } });
+      const old = localStorage.getItem("sniffr_device");
       localStorage.setItem("sniffr_device", data.owner_id);
+      mergeHooks(old, data.owner_id).then(() => ping());
       if (!getActivePet() && data.pets?.length) setActivePet(short(data.pets[0]));
       return data;
     })();

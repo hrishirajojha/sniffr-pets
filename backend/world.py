@@ -31,7 +31,7 @@ def now():
 
 async def seed_world():
     await db.ratings.create_index([("device_id", ASCENDING), ("pet_id", ASCENDING)], unique=True)
-    src = await db.pets.find({"is_seed": True, "cutout": True, "country_pet": {"$ne": True}}, {"_id": 0}).sort("id", 1).to_list(100)
+    src = await db.pets.find({"is_seed": True, "country_pet": {"$ne": True}}, {"_id": 0}).sort("id", 1).to_list(100)
     if not src:
         return
     for ci, (cc, (_, city, lat, lon, names)) in enumerate(COUNTRIES.items()):
@@ -42,10 +42,11 @@ async def seed_world():
             avg = rnd.uniform(3.4, 4.95)
             doc = {"id": f"w{cc.lower()}{i:02d}", "name": name, "species": s["species"], "breed": s.get("breed", ""), "age": rnd.randint(1, 12),
                    "traits": s.get("traits", []), "looking_for": s.get("looking_for", "playdate"), "bio": s.get("bio", ""), "photo_url": s["photo_url"],
-                   "cutout": True, "is_seed": True, "country_pet": True, "country": cc, "loc": {"lat": lat, "lon": lon}, "owner_name": "a demo human",
+                   "cutout": False, "is_seed": True, "country_pet": True, "country": cc, "loc": {"lat": lat, "lon": lon}, "owner_name": "a demo human",
                    "sniffs": 0, "super_treats": 0, "matches": 0, "seed_weekly": 0, "rating_sum": round(avg * n, 2), "rating_w": n, "rating_n": n,
                    "created_at": now().isoformat()}
             look = {k: doc.pop(k) for k in ("species", "breed", "traits", "bio", "photo_url")}
+            look["cutout"] = False
             look["seed_base"] = {"sum": doc["rating_sum"], "w": n, "n": n}
             await db.pets.update_one({"id": doc["id"]}, {"$set": look, "$setOnInsert": doc}, upsert=True)
     await recompute_ratings(await db.pets.distinct("id", country_q()))

@@ -2,6 +2,7 @@ import "@/App.css";
 import { lazy, Suspense, useEffect } from "react";
 import { BrowserRouter, Routes, Route, useSearchParams } from "react-router-dom";
 import { Toaster } from "sonner";
+import { MotionConfig } from "framer-motion";
 import { SignIn, SignUp } from "@clerk/react";
 import ClerkAuthProvider from "./components/auth/ClerkAuthProvider";
 import { SessionSync } from "./lib/session";
@@ -19,6 +20,7 @@ const World = lazy(() => import("./pages/World"));
 const Chat = lazy(() => import("./pages/Thread"));
 const Admin = lazy(() => import("./pages/Admin"));
 const FontTest = lazy(() => import("./pages/FontTest"));
+const Kit = lazy(() => import("./pages/Kit"));
 
 const AuthPage = ({ mode }) => {
   const [q] = useSearchParams();
@@ -26,7 +28,7 @@ const AuthPage = ({ mode }) => {
   return (
     <Frame>
       <div data-testid="auth-page" className="min-h-full flex flex-col items-center justify-center px-2 py-6">
-        <p className="f-marker text-2xl text-center mb-4 -rotate-2 px-6">save your pet, matches & chats on every device</p>
+        <p className="t-h3 text-center mb-6 px-6">Save your pet, matches and chats on <em>every</em> device</p>
         {mode === "in" ? <SignIn routing="path" path="/sign-in" signUpUrl="/sign-up" withSignUp fallbackRedirectUrl={next} />
           : <SignUp routing="path" path="/sign-up" signInUrl="/sign-in" fallbackRedirectUrl={next} />}
       </div>
@@ -47,6 +49,7 @@ const Wait = () => <Frame><div className="h-full" /></Frame>;
 function App() {
   return (
     <BrowserRouter>
+      <MotionConfig reducedMotion="always" transition={{ duration: 0.2 }}>
       <ClerkAuthProvider>
         <SessionSync />
         <DemoBoot />
@@ -64,13 +67,15 @@ function App() {
             <Route path="/world" element={<World />} />
             <Route path="/admin" element={<Admin />} />
             <Route path="/font-test" element={<FontTest />} />
+            <Route path="/kit" element={<Kit />} />
             <Route path="/sign-in/*" element={<AuthPage mode="in" />} />
             <Route path="/sign-up/*" element={<AuthPage mode="up" />} />
             <Route path="*" element={<Landing />} />
           </Routes>
         </Suspense>
       </ClerkAuthProvider>
-      <Toaster position="top-center" offset={{ top: 34 }} mobileOffset={{ top: 34 }} toastOptions={{ style: { fontFamily: "Geist, sans-serif", fontWeight: 500, color: "var(--text)", border: "1.5px solid var(--border)", borderRadius: 24, boxShadow: "var(--soft)", background: "var(--surface)" } }} style={{ zIndex: 200 }} />
+      </MotionConfig>
+      <Toaster position="bottom-center" duration={3000} toastOptions={{ className: "toast-kraft", style: { fontFamily: "Geist, sans-serif", fontWeight: 500, color: "var(--ink)", border: "1px solid var(--rule)", borderRadius: 6, boxShadow: "none", background: "var(--kraft)" } }} style={{ zIndex: 200 }} />
     </BrowserRouter>
   );
 }

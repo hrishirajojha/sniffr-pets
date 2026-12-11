@@ -1,0 +1,62 @@
+/* ---------- pet photo frames (pastel notepad pages) ---------- */
+.pf { position: relative; width: var(--pf-w); max-width: 100%; flex-shrink: 0; padding: 0 6px 6px 0; container-type: inline-size; }
+.pf-page { position: relative; aspect-ratio: 4 / 5; background-color: var(--pf-c); background-image: var(--grain); border-radius: 6px;
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--pf-c) 86%, #1F1B16), 6px 6px 0 color-mix(in srgb, var(--pf-c) 74%, #1F1B16); }
+.pf-sm .pf-page { box-shadow: 2px 2px 0 color-mix(in srgb, var(--pf-c) 80%, #1F1B16); border-radius: 4px; }
+.pf-sm { padding: 0 2px 2px 0; }
+.pf-doodle { position: absolute; width: 7.5%; opacity: .25; pointer-events: none; user-select: none; }
+.pf-inner { position: absolute; left: 9%; right: 9%; top: 14%; bottom: 15%; }
+.pf-sm .pf-inner { left: 10%; right: 10%; top: 20%; bottom: 10%; }
+.pf-photo { position: absolute; inset: 0; background: #fff; overflow: hidden; border-radius: 4px; }
+.pf-photo img, .pf-empty { position: absolute; inset: 2.2%; width: 95.6%; height: 95.6%; object-fit: cover; border-radius: 3px; display: block; user-select: none; }
+.pf-empty { background-color: var(--paper-2); }
+.pf-art { position: absolute; height: auto; pointer-events: none; user-select: none; z-index: 2; }
+/* 1 blush: double white border */
+.pf-in-double .pf-photo::after { content: ""; position: absolute; inset: 5%; border: 2px solid #fff; border-radius: 2px; pointer-events: none; }
+/* 6 butter: inner outline */
+.pf-in-outline .pf-photo { border-radius: 9%/7%; } .pf-in-outline .pf-photo img { border-radius: 8%/6%; }
+.pf-in-outline .pf-photo::after { content: ""; position: absolute; inset: 5%; border: 2px solid rgba(255,255,255,.9); border-radius: 7%/5.5%; pointer-events: none; }
+/* 9 periwinkle: soft rounded rectangle */
+.pf-in-soft .pf-photo { border-radius: 14%/11%; } .pf-in-soft .pf-photo img { border-radius: 13%/10%; }
+/* clip shapes (2, 4, 8) */
+.pf-in-wavy .pf-photo, .pf-in-scallop .pf-photo, .pf-in-cloud .pf-photo { border-radius: 0; inset: -3%; }
+.pf-in-wavy .pf-photo img, .pf-in-scallop .pf-photo img, .pf-in-cloud .pf-photo img { inset: 1.6%; width: 96.8%; height: 96.8%; border-radius: 0; }
+/* lined paper themes (3, 5, 7): the photo sits on the paper like a taped print */
+.pf-in-spiral, .pf-in-holes, .pf-in-garden { background-color: #fff; border-radius: 3px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='22'%3E%3Cpath d='M0 21.5h40' stroke='%231F1B16' stroke-opacity='.16' stroke-dasharray='5 4'/%3E%3C/svg%3E"); background-size: 40px 9cqw; background-position: 0 4cqw; }
+.pf-in-spiral { background-color: #F8E3E6; }
+.pf-in-spiral::before { content: ""; position: absolute; left: 3%; right: 3%; top: -3.5cqw; height: 7cqw; z-index: 1;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='28'%3E%3Crect x='7' y='2' width='6' height='24' rx='3' fill='%23F6F0E4' stroke='%231F1B16' stroke-opacity='.45'/%3E%3C/svg%3E"); background-size: 5cqw 7cqw; background-repeat: repeat-x; background-position: center; }
+.pf-in-spiral .pf-photo { inset: 7% 6% 13% 6%; }
+.pf-in-holes .pf-photo { inset: 5% 5% 13% 15%; }
+.pf-in-holes::before { content: ""; position: absolute; left: 3.5%; top: 4%; bottom: 4%; width: 6%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='40'%3E%3Ccircle cx='10' cy='20' r='7' fill='%23D8D2EC' stroke='%231F1B16' stroke-opacity='.25'/%3E%3C/svg%3E"); background-size: 100% 10cqw; background-repeat: repeat-y; }
+.pf-in-garden .pf-photo { inset: 10% 6% 13% 6%; }
+.pf-sm .pf-in-spiral .pf-photo, .pf-sm .pf-in-holes .pf-photo, .pf-sm .pf-in-garden .pf-photo { inset: 6%; }
+.pf-sm .pf-in-holes::before, .pf-sm .pf-in-spiral::before { display: none; }
+.pf-bubble { position: absolute; left: 57%; top: 1%; width: 13%; aspect-ratio: 1.25; background: #fff; border-radius: 50%; z-index: 2; display: flex; align-items: center; justify-content: center; }
+.pf-bubble::after { content: ""; position: absolute; left: -8%; bottom: -6%; width: 22%; aspect-ratio: 1; background: #fff; border-radius: 50%; }
+.pf-bubble img { width: 70%; }
+
+/* ---------- patterns ---------- */
+.pat-pawlines { background-color: var(--paper); background-image: var(--pawlines); background-size: 440px 440px; }
+.pat-pawlines-soft { position: absolute; inset: 0; pointer-events: none; background-image: var(--pawlines); background-size: 440px 440px; opacity: .08; }
+.pat-stripes { background-color: #fff; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='8'%3E%3Crect width='22' height='8' fill='%23F6D3DE'/%3E%3C/svg%3E"); background-size: 44px 8px; }
+.kraft-card { position: relative; background-color: var(--kraft); border-radius: 6px; padding: 56px 48px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14'%3E%3Cpath d='M-2 16L16 -2M-9 9L9 -9M5 23L23 5' stroke='%231F1B16' stroke-opacity='.06' stroke-width='1.2'/%3E%3C/svg%3E"), var(--grain); }
+@media (max-width: 767px) { .kraft-card { padding: 44px 26px; } }
+.kraft-bigs { position: absolute; inset: 0; overflow: hidden; border-radius: 6px; pointer-events: none; }
+.kraft-big { position: absolute; opacity: .08; }
+.kraft-paws { position: absolute; inset: -9px; pointer-events: none; z-index: 1; }
+.kraft-paws svg { position: absolute; fill: #6B3A1F; }
+.kraft-card > .kraft-body { position: relative; z-index: 2; }
+.edge-pets { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+.edge-pets img { position: absolute; user-select: none; }
+.paws-reach { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.paws-reach .pr-row { position: absolute; left: 0; right: 0; display: flex; justify-content: space-around; align-items: flex-end; }
+.paws-reach .pr-row img { height: clamp(120px, 19vh, 210px); width: auto; margin: 0 -10px; }
+.paws-reach .pr-bottom { bottom: -20px; } .paws-reach .pr-top { top: -20px; transform: rotate(180deg); }
+.paws-reach .pr-col { position: absolute; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: space-around; align-items: flex-start; }
+.paws-reach .pr-col img { width: clamp(110px, 15vw, 210px); height: auto; margin: -8px 0; }
+.paws-reach .pr-left { left: -20px; } .paws-reach .pr-right { right: -20px; align-items: flex-end; }
+@media (max-width: 767px) { .paws-reach .pr-row img:nth-child(n+6), .paws-reach .pr-col img:nth-child(n+6) { display: none; } .paws-reach .pr-col img { width: 84px; } .paws-reach .pr-row img { height: 110px; } }

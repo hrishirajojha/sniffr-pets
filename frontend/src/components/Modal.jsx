@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useDragControls } from "framer-motion";
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
-const SPRING = { type: "spring", stiffness: 360, damping: 30 };
+const SPRING = { duration: 0.2 };
 
 const STACK = [];
 export const useDialogFocus = (open, ref, onClose) => {
@@ -47,8 +47,8 @@ export const Modal = ({ open, onClose, title, testId, variant = "sheet", classNa
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
           <button type="button" tabIndex={-1} aria-label="close" data-testid={testId ? `${testId}-backdrop` : undefined} className="modal-backdrop absolute inset-0" onClick={onClose} />
           <motion.div ref={ref} data-testid={testId} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}
-            className={`relative card-paper outline-none overflow-y-auto overscroll-contain ${sheet ? "w-full rounded-b-none md:rounded-[30px] md:w-[480px] max-h-[88dvh] md:max-h-[85vh]" : "w-full max-w-[440px] max-h-[90dvh]"} ${className}`}
-            initial={sheet ? { y: 380 } : { scale: 0.86, y: 30 }} animate={sheet ? { y: 0 } : { scale: 1, y: 0 }} exit={sheet ? { y: 420 } : { scale: 0.9, y: 24, opacity: 0 }} transition={SPRING}
+            className={`relative card-paper outline-none overflow-y-auto overscroll-contain ${sheet ? "w-full rounded-b-none md:w-[480px] max-h-[88dvh] md:max-h-[85vh]" : "w-full max-w-[440px] max-h-[90dvh]"} ${className}`}
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={SPRING}
             drag={sheet ? "y" : false} dragControls={drag} dragListener={false} dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.6 }}
             onDragEnd={(_, info) => { if (sheet && (info.offset.y > 110 || info.velocity.y > 600)) onClose?.(); }}>
             {sheet && <div data-testid="sheet-drag-handle" onPointerDown={(e) => drag.start(e)} className="md:hidden flex justify-center pt-2.5 pb-2 cursor-grab touch-none" aria-hidden="true"><span className="w-11 h-1.5 rounded-full bg-[var(--border)]" /></div>}

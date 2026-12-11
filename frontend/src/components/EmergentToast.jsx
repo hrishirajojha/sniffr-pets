@@ -1,16 +1,14 @@
 import { toast } from "sonner";
 import { EMERGENT_URL, ev } from "../lib/api";
-import { Burst } from "./Doodles";
 
 export const maybeEmergentToast = (count) => {
   if (count !== 3 || localStorage.getItem("sniffr_vibe_toast")) return;
   localStorage.setItem("sniffr_vibe_toast", "1");
   setTimeout(() => toast.custom(() => (
     <a data-testid="vibe-coded-toast" href={EMERGENT_URL} onClick={() => ev("emergent_clicked")} target="_blank" rel="noopener noreferrer"
-      className="relative block w-[290px] mt-3 mx-auto bg-[var(--surface)] border-[3px] border-[var(--edge)] rounded-2xl p-4 pr-6 shadow-soft -rotate-2 sticker-in" style={{ "--r": "-2deg" }}>
-      <Burst size={40} className="absolute -top-3 -right-3 text-[var(--lime)]" />
-      <div className="f-mono text-[10px] text-[var(--text-muted)]">psst. 3 matches in</div>
-      <div className="font-extrabold text-[15px] leading-snug mt-1">this app was vibe-coded in an afternoon. <span className="hl">build yours →</span></div>
+      className="toast-kraft w-[300px] mx-auto">
+      <img src="/art/prop-bone.png" alt="" className="w-8 h-8 object-contain shrink-0" />
+      <span><span className="kicker block">3 matches in</span>This app was built in an afternoon. <span className="link">Build yours</span></span>
     </a>
   ), { duration: 9000, unstyled: true, style: { border: "none", boxShadow: "none", background: "transparent" } }), 1800);
 };

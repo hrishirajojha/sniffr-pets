@@ -1,43 +1,41 @@
 import { useCallback, useEffect, useState } from "react";
-import { NavLink, Link, useNavigate } from "react-router-dom";
+import { NavLink, Link, useNavigate, useLocation } from "react-router-dom";
 import { UserButton } from "@clerk/react";
-import { Globe2, MessageCircleHeart, Dog, ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { EMERGENT_URL, getActivePet, ev } from "../lib/api";
 import { useSignedIn } from "../lib/session";
 import { Paw } from "./Doodles";
-import { Sticker } from "./Sticker";
-import { Scene } from "./Scene";
-import { ThemeToggle } from "./ThemeToggle";
+import { TreatJar } from "./TreatJar";
+import { EdgePets } from "./Patterns";
 
 export const Footer = () => (
   <div className="relative z-[50] shrink-0 text-center py-1.5">
     <a data-testid="footer-made-with-emergent" href={EMERGENT_URL} target="_blank" rel="noopener noreferrer" onClick={() => ev("emergent_clicked")}
-      className="f-mono text-[10px] text-[var(--text-muted)] hover:text-[var(--coral-ink)] transition-colors">made with emergent ↗</a>
+      className="text-[12px] text-[var(--ink-2)] hover:underline">made with emergent</a>
   </div>
 );
 
-const petTab = (me) => (me ? `/pet/${me.id}` : "/create");
-
-const Tab = ({ to, label, icon, testId }) => (
-  <NavLink to={to} data-testid={testId}
-    className={({ isActive }) => `flex-1 min-h-[48px] flex flex-col items-center justify-center gap-0.5 py-1 rounded-full transition-[background-color,transform] ${isActive ? "bg-[var(--accent)] text-[var(--text-on-accent)] scale-105" : "text-[var(--text-muted)] hover:bg-[var(--surface-2)]"}`}>
-    {icon}<span className="f-mono text-[10px] font-medium">{label}</span>
-  </NavLink>
-);
-
-export const BottomNav = () => {
-  const me = getActivePet();
-  return (
-    <div className="lg:hidden relative z-[50] shrink-0 px-3 pt-1" style={{ paddingBottom: "max(4px, env(safe-area-inset-bottom))" }}>
-      <nav data-testid="sniffr-header-nav" aria-label="main" className="p-1.5 flex gap-1 bg-[var(--surface)] rounded-full shadow-soft">
-        <Tab to="/swipe" label="near you" testId="nav-deck-button" icon={<Paw size={20} />} />
-        <Tab to="/world" label="world" testId="nav-world-button" icon={<Globe2 size={20} />} />
-        <Tab to="/inbox" label="matches" testId="nav-matches-button" icon={<MessageCircleHeart size={20} />} />
-        <Tab to={petTab(me)} label="my pet" testId="nav-create-button" icon={me ? <Sticker pet={me} size={22} bounce={false} blob={false} /> : <Dog size={20} />} />
+const HEADS = ["face-dog-01", "face-cat-02", "face-dog-03", "face-dog-05", "face-cat-01", "face-dog-07", "face-dog-02", "face-cat-03", "face-dog-06", "face-dog-04", "face-cat-04", "face-dog-08"];
+export const SiteFooter = () => (
+  <footer data-testid="site-footer" className="site-footer">
+    <div className="footer-heads" aria-hidden="true">{HEADS.map((h) => <img key={h} src={`/art/${h}.png`} alt="" loading="lazy" />)}</div>
+    <div className="wrap py-12 md:py-16 flex flex-col md:flex-row md:items-end gap-8 md:gap-16">
+      <div>
+        <Link to="/" aria-label="sniffr home" className="inline-flex !opacity-100"><WordmarkText className="text-[44px] !text-[var(--paper)]" /></Link>
+        <p className="f-display italic text-[22px] mt-4 text-[var(--paper)]">Made for the ones who wait at the door.</p>
+      </div>
+      <nav aria-label="footer" className="flex flex-wrap gap-x-7 gap-y-2 md:ml-auto">
+        <Link to="/swipe" data-testid="footer-link-near">Near you</Link>
+        <Link to="/world" data-testid="footer-link-world">World</Link>
+        <Link to="/inbox" data-testid="footer-link-matches">Matches</Link>
+        <Link to="/create" data-testid="footer-link-create">Make a profile</Link>
+        <a data-testid="footer-emergent-link" href={EMERGENT_URL} target="_blank" rel="noopener noreferrer" onClick={() => ev("emergent_clicked")}>Made with emergent</a>
       </nav>
     </div>
-  );
-};
+  </footer>
+);
+
+const petTab = (me) => (me ? `/pet/${me.id}` : "/create");
 
 export const WordmarkText = ({ className = "" }) => (
   <span className={`f-wm lowercase inline-flex items-baseline text-[var(--text)] ${className}`} style={{ letterSpacing: "-0.03em" }}>
@@ -49,17 +47,7 @@ export const WordmarkText = ({ className = "" }) => (
 export const Wordmark = ({ className = "", toggle = false }) => (
   <span className="inline-flex items-center gap-2 page-wm">
     <Link to="/" data-testid="sniffr-wordmark-logo" aria-label="sniffr home" className="inline-flex"><WordmarkText className={className} /></Link>
-    {toggle && <ThemeToggle />}
   </span>
-);
-
-export const Blobs = () => (
-  <div className="blob-bg" aria-hidden="true">
-    <span style={{ width: 320, height: 320, background: "var(--peach)", left: -110, top: -70 }} />
-    <span style={{ width: 280, height: 280, background: "var(--butter)", right: -120, top: "38%", animationDelay: "-8s" }} />
-    <span style={{ width: 300, height: 300, background: "var(--mint)", left: -60, bottom: -140, animationDelay: "-15s" }} />
-    <span style={{ width: 220, height: 220, background: "var(--sky)", right: -40, bottom: 60, animationDelay: "-4s", opacity: 0.45 }} />
-  </div>
 );
 
 export const useWidth = () => {
@@ -83,15 +71,13 @@ export const BackButton = ({ onClick, testId = "btn-back", className = "" }) => 
   );
 };
 
-const TopLink = ({ to, label, testId }) => (
-  <NavLink to={to} data-testid={testId} className={({ isActive }) => `min-h-[40px] px-4 rounded-full inline-flex items-center font-extrabold text-[15px] transition-colors ${isActive ? "bg-[var(--accent)] text-[var(--text-on-accent)]" : "hover:bg-[var(--surface)]"}`}>{label}</NavLink>
-);
+const LINKS = (me) => [["/swipe", "near you", "swipe", "deck"], ["/world", "world", "world", "world"], ["/inbox", "matches", "chats", "matches"], [petTab(me), "my pet", "pet", "create"]];
 
 const Account = () => {
   const { loaded, signedIn } = useSignedIn();
   if (!loaded) return <span className="w-9" />;
   return signedIn ? <span data-testid="topnav-profile" className="inline-flex"><UserButton /></span>
-    : <Link to="/sign-in" data-testid="topnav-sign-in" className="pill min-h-[40px] text-[14px]">sign in</Link>;
+    : <Link to="/sign-in" data-testid="topnav-sign-in" className="btn btn-red !min-h-[40px] !py-1 !px-4 !text-[15px] whitespace-nowrap">sign in</Link>;
 };
 
 const useSolidAfterHero = (on) => {
@@ -110,35 +96,45 @@ export const DesktopNav = ({ overlay = false, extra = null, solid: solidProp }) 
   const me = getActivePet();
   const own = useSolidAfterHero(overlay && solidProp === undefined);
   const solid = solidProp ?? own;
+  const [open, setOpen] = useState(false);
+  const loc = useLocation();
+  useEffect(() => setOpen(false), [loc.pathname]);
+  const cls = ({ isActive }) => `nav-link ${isActive ? "active" : ""}`;
   return (
     <header data-testid="desktop-top-nav" data-overlay={overlay ? "true" : "false"} data-solid={solid ? "true" : "false"} data-hero={overlay && !solid ? "true" : "false"}
-      className={`hidden lg:block z-[60] shrink-0 ${overlay ? "absolute top-0 inset-x-0 nav-overlay" : "relative"}`}>
-      <div className="w-full px-6 xl:px-8 py-2.5 flex items-center gap-6">
-        <Link to="/" data-testid="topnav-wordmark" aria-label="sniffr home" className="inline-flex nav-logo"><WordmarkText className="text-[32px]" /></Link>
-        <nav aria-label="main" className="flex items-center gap-1">
-          <TopLink to="/swipe" label="near you" testId="topnav-swipe" />
-          <TopLink to="/world" label="world" testId="topnav-world" />
-          <TopLink to="/inbox" label="matches" testId="topnav-chats" />
-          <TopLink to={petTab(me)} label="my pet" testId="topnav-pet" />
+      className={`site-nav ${overlay ? "nav-overlay" : ""}`}>
+      <div className="wrap h-[60px] md:h-[68px] flex items-center gap-4">
+        <Link to="/" data-testid="topnav-wordmark" aria-label="sniffr home" className="inline-flex nav-logo md:w-[200px]"><WordmarkText className="text-[30px] md:text-[34px]" /></Link>
+        <nav aria-label="main" className="hidden md:flex items-center justify-center gap-8 flex-1">
+          {LINKS(me).map(([to, label, id]) => <NavLink key={id} to={to} data-testid={`topnav-${id}`} className={cls}>{label}</NavLink>)}
         </nav>
-        <div className="ml-auto flex items-center gap-3">{extra}<span className="nav-toggle inline-flex"><ThemeToggle /></span><Account /></div>
+        <div className="ml-auto md:ml-0 md:w-[200px] flex items-center justify-end gap-2 md:gap-3">
+          {extra}<TreatJar />
+          <span className="hidden md:inline-flex"><Account /></span>
+          <button type="button" data-testid="mobile-menu-button" aria-label="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}
+            className="md:hidden w-11 h-11 p-0 bg-transparent border-0 cursor-pointer"><img src="/stickers/icon-paw.png" alt="" className="w-full h-full object-contain" /></button>
+        </div>
       </div>
+      {open && (
+        <nav data-testid="sniffr-header-nav" aria-label="main mobile" className="nav-sheet md:hidden fade-in">
+          {LINKS(me).map(([to, label, , id]) => <NavLink key={id} to={to} data-testid={`nav-${id}-button`} className={cls}>{label}</NavLink>)}
+          <div className="pt-3 border-t border-[var(--rule)]"><Account /></div>
+        </nav>
+      )}
     </header>
   );
 };
 
-export default function Frame({ children, wide = false, toggle = true, immersive = false, navExtra = null }) {
+export default function Frame({ children, wide = false, immersive = false, navExtra = null, app = false, edge = false, paws = false }) {
   const solid = useSolidAfterHero(immersive);
   return (
     <div data-testid="page-shell" className="relative h-[100dvh] w-full overflow-hidden flex flex-col">
-      <Scene />
+      <div data-testid="pet-scene" className="scene" aria-hidden="true">{edge && <EdgePets size={130} className="top-[60px] md:top-[68px] opacity-90" />}{paws && <div data-testid="pattern-paw-lines-soft" className="pat-pawlines-soft" />}</div>
       <DesktopNav overlay={immersive} extra={navExtra} solid={immersive ? solid : undefined} />
       <div id="frame-scroll" className="relative z-[10] flex-1 min-h-0 overflow-y-auto overflow-x-hidden hide-scroll flex flex-col">
-        <div className={wide ? "w-full flex-1 min-h-0" : "w-full max-w-[720px] mx-auto flex-1"}>{children}</div>
+        <div className={`w-full ${wide ? "" : "max-w-[720px] mx-auto"} ${app ? "flex-1 min-h-0" : ""}`} style={app ? undefined : { flex: "1 0 auto" }}>{children}</div>
+        {!app && <SiteFooter />}
       </div>
-      {toggle && (!immersive || solid) && <div data-testid="mobile-theme-toggle" className="lg:hidden fixed right-3 z-[110]" style={{ top: "max(10px, env(safe-area-inset-top))" }}><ThemeToggle /></div>}
-      {!immersive && <BottomNav />}
-      {!immersive && <Footer />}
     </div>
   );
 }

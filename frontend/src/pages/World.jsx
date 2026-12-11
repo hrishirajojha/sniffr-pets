@@ -289,7 +289,7 @@ export default function World() {
   const panel = country && <CountryPanel key={country.cc} country={country} focusId={country.focusId} onClose={close} onDone={onDone} />;
   const board$ = <Leaderboard data={board} names={names} onShare={openShare} onPet={(c, id) => open({ country: c, pet: id })} />;
   return (
-    <Frame wide={desk}>
+    <Frame app wide={desk}>
       <div data-testid="world-page" className={desk ? "h-full overflow-hidden grid grid-cols-[minmax(0,1fr)_440px] gap-4 px-4 pb-2" : "flex flex-col"}>
         <div className={`flex flex-col ${desk ? "min-h-0 h-full" : ""}`}>
           <div data-testid="world-title" className="px-4 pt-3 pr-[92px] lg:pr-4"><h1 className="f-display f-hero text-[34px] md:text-[44px] leading-none">explore the world</h1><p data-testid="world-subtitle" className="text-[12.5px] font-bold text-[var(--text-muted)] mt-1">drag to spin · tap a country · arrow keys + enter</p></div>

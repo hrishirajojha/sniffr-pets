@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { StickerBook } from "../components/StickerBook";
 import { PawSpinner } from "../components/PetBits";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { AnimatePresence } from "framer-motion";
@@ -68,10 +69,6 @@ const OwnerView = ({ pet }) => {
         <div data-testid="pet-profile-settings" className="mt-3 border-t-2 border-dashed border-[var(--border)] pt-4">
           <div className="f-mono text-[11px] text-[var(--text-muted)]">profile settings</div>
           <div className="flex items-center justify-between mt-2">
-            <span className="text-sm font-bold">{pet.cutout ? "sticker: ai cutout" : "sticker: rounded crop"}</span>
-            {!pet.cutout && <button data-testid="btn-retry-cutout" onClick={retry} disabled={retrying} className="pill min-h-[44px] text-xs">retry cutout</button>}
-          </div>
-          <div className="flex items-center justify-between mt-2">
             <span className="text-sm font-bold">show my distance</span>
             <button data-testid="toggle-show-distance" role="switch" aria-checked={showDist} aria-label="show my distance to other pets" onClick={toggleDist}
               className={`relative w-[60px] h-[44px] rounded-full transition-colors ${showDist ? "bg-[var(--mint)]" : "bg-[var(--surface-2)]"}`}>
@@ -119,7 +116,7 @@ export default function PetPage() {
   const [pet, setPet] = useState(null);
   const [missing, setMissing] = useState(false);
   useEffect(() => {
-    if (!pet?.is_owner || pet.cutout || !pet.upload_id) return undefined;
+    if (pet || !pet) return undefined;
     const t = setInterval(() => http.get(`/pets/${id}`, { params: { device_id: deviceId() } }).then((r) => {
       if (r.data.cutout) { setPet(r.data); if (getActivePet()?.id === r.data.id) setActivePet({ id: r.data.id, name: r.data.name, photo_url: r.data.photo_url, cutout: true, species: r.data.species }); }
     }).catch(() => {}), 4000);
@@ -141,6 +138,7 @@ export default function PetPage() {
         {missing && <div className="card-paper p-6 mt-6 text-center"><p className="f-marker text-xl">this pet ran off. no profile here.</p><Link to="/swipe" className="btn btn-red mt-4">swipe on others</Link></div>}
         {!pet && !missing && <div className="py-24 flex justify-center"><PawSpinner size={26} /></div>}
         {pet && (pet.is_owner ? <OwnerView pet={pet} /> : <VisitorView pet={pet} />)}
+        {pet && <StickerBook pet={pet} own={pet.is_owner} />}
         <div className="mt-12"><Leaderboard /></div>
       </div>
     </Frame>

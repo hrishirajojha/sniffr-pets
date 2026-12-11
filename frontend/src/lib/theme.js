@@ -1,27 +1,11 @@
 import { useEffect, useState } from "react";
 import { http, getActivePet, deviceId, geoParamsRef } from "./api";
 
-const KEY = "sniffr_theme";
-const sys = () => (window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-export const currentTheme = () => localStorage.getItem(KEY) || sys();
-const apply = (t) => { document.documentElement.dataset.theme = t; document.documentElement.style.colorScheme = t; window.dispatchEvent(new CustomEvent("sniffr-theme", { detail: t })); };
-export const initTheme = () => {
-  apply(currentTheme());
-  window.matchMedia?.("(prefers-color-scheme: dark)").addEventListener?.("change", () => { if (!localStorage.getItem(KEY)) apply(sys()); });
-};
-
-export const setTheme = (t) => {
-  localStorage.setItem(KEY, t);
-  const run = () => apply(t);
-  if (document.startViewTransition && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(run);
-  else run();
-};
-
-export const useTheme = () => {
-  const [t, setT] = useState(currentTheme());
-  useEffect(() => { const on = (e) => setT(e.detail); window.addEventListener("sniffr-theme", on); return () => window.removeEventListener("sniffr-theme", on); }, []);
-  return t;
-};
+// light only: dark mode was removed with the print-magazine redesign
+export const currentTheme = () => "light";
+export const initTheme = () => { document.documentElement.dataset.theme = "light"; };
+export const setTheme = () => {};
+export const useTheme = () => "light";
 
 const AREA = "sniffr_area";
 export const getArea = () => { try { return JSON.parse(localStorage.getItem(AREA)); } catch { return null; } };
@@ -63,5 +47,3 @@ export const deckGeoParams = () => {
 };
 
 geoParamsRef.fn = deckGeoParams;
-
-if (typeof window !== "undefined") window.__sniffrSetTheme = setTheme;
