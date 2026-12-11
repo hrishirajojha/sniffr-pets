@@ -1,0 +1,371 @@
+{
+"https://images.pexels.com/photos/1463295/pexels-photo-1463295.jpeg?auto=compress&cs=tinysrgb&w=800": {
+"crop": {
+"focalX": 0.5401,
+"focalY": 0.4498,
+"zoom": 1,
+"rotation": 0
+},
+"luma": 0.242
+},
+"https://images.unsplash.com/photo-1657110605851-ebd3a5fcf650?w=800&q=80&auto=format&fit=crop": {
+"crop": {
+"focalX": 0.5659,
+"focalY": 0.4713,
+"zoom": 1,
+"rotation": 0
+},
+"luma": 0.586
+},
+"https://images.pexels.com/photos/34413064/pexels-photo-34413064.jpeg?auto=compress&cs=tinysrgb&w=800": {
+"crop": {
+"focalX": 0.3446,
+"focalY": 0.4337,
+"zoom": 1,
+"rotation": 0
+},
+"luma": 0.498
+},
+"https://images.pexels.com/photos/29775220/pexels-photo-29775220.jpeg?auto=compress&cs=tinysrgb&w=800": {
+"crop": {
+"focalX": 0.4648,
+"focalY": 0.3779,
+"zoom": 1,
+"rotation": 0
+},
+"luma": 0.422
+},
+"https://images.pexels.com/photos/40097502/pexels-photo-40097502.jpeg?auto=compress&cs=tinysrgb&w=800": {
+"crop": {
+"focalX": 0.5862,
+"focalY": 0.3908,
+"zoom": 1,
+"rotation": 0
+},
+"luma": 0.428
+},
+"https://images.unsplash.com/photo-1609151354448-c4a53450c6e9?w=800&q=80&auto=format&fit=crop": {
+"crop": {
+"focalX": 0.5093,
+"focalY": 0.3664,
+"zoom": 1.1658,
+"rotation": 0
+},
+"luma": 0.382
+},
+"https://images.pexels.com/photos/40748405/pexels-photo-40748405.jpeg?auto=compress&cs=tinysrgb&w=800": {
+"crop": {
+"focalX": 0.5454,
+"focalY": 0.4695,
+"zoom": 1,
+"rotation": 0
+},
+"luma": 0.365
+},
+"https://images.pexels.com/photos/33265460/pexels-photo-33265460.jpeg?auto=compress&cs=tinysrgb&w=800": {
+"crop": {
+"focalX": 0.474,
+"focalY": 0.3154,
+"zoom": 1,
+"rotation": 0
+},
+"luma": 0.38
+},
+"https://images.unsplash.com/photo-1638947693941-669835e07b4c?w=800&q=80&auto=format&fit=crop": {
+"crop": {
+"focalX": 0.5159,
+"focalY": 0.2963,
+"zoom": 1,
+"rotation": 0
+},
+"luma": 0.638
+},
+"https://images.pexels.com/photos/17437047/pexels-photo-17437047.jpeg?auto=compress&cs=tinysrgb&w=800": {
+"crop": {
+"focalX": 0.4847,
+"focalY": 0.3439,
+"zoom": 1,
+"rotation": 0
+},
+"luma": 0.52
+},
+"https://images.pexels.com/photos/34518802/pexels-photo-34518802.jpeg?auto=compress&cs=tinysrgb&w=800": {
+"crop": {
+"focalX": 0.4626,
+"focalY": 0.4582,
+"zoom": 1,
+"rotation": 0
+},
+"luma": 0.3
+},
+"https://images.unsplash.com/photo-1651777000971-42922a2e12ad?w=800&q=80&auto=format&fit=crop": {
+"crop": {
+"focalX": 0.5,
+"focalY": 0.35,
+"zoom": 1,
+"rotation": 0
+},
+"luma": 0.343
+},
+"https://images.pexels.com/photos/31026350/pexels-photo-31026350.jpeg?auto=compress&cs=tinysrgb&w=800": {
+"crop": {
+"focalX": 0.3958,
+"focalY": 0.4246,
+"zoom": 1,
+"rotation": 0
+},
+"luma": 0.417
+},
+"https://images.unsplash.com/photo-1759649210449-ae17c011e6b4?w=800&q=80&auto=format&fit=crop": {
+"crop": {
+"focalX": 0.4306,
+"focalY": 0.3091,
+"zoom": 1,
+"rotation": 0
+},
+"luma": 0.424
+},
+"https://images.unsplash.com/photo-1585110396000-c9ffd4e4b308?w=800&q=80&auto=format&fit=crop": {
+"crop": {
+"focalX": 0.5592,
+"focalY": 0.4377,
+"zoom": 1.0215,
+"rotation": 0
+},
+"luma": 0.315
+},
+"https://images.unsplash.com/photo-1759013078954-b1e6bb04f35d?w=800&q=80&auto=format&fit=crop": {
+"crop": {
+"focalX": 0.3657,
+"focalY": 0.5703,
+"zoom": 1.7446,
+"rotation": 0
+},
+"luma": 0.324
+},
+"https://images.unsplash.com/photo-1578507065211-1c4e99a5fd24?w=800&q=80&auto=format&fit=crop": {
+"crop": {
+"focalX": 0.5,
+"focalY": 0.35,
+"zoom": 1,
+"rotation": 0
+},
+"luma": 0.126
+},
+"https://images.unsplash.com/photo-1594556035633-94c28a92de37?w=800&q=80&auto=format&fit=crop": {
+"crop": {
+"focalX": 0.5382,
+"focalY": 0.3568,
+"zoom": 1,
+"rotation": 0
+},
+"luma": 0.331
+},
+"https://images.unsplash.com/photo-1592487919110-542826ef2404?w=800&q=80&auto=format&fit=crop": {
+"crop": {
+"focalX": 0.5474,
+"focalY": 0.3546,
+"zoom": 1.0151,
+"rotation": 0
+},
+"luma": 0.343
+},
+"https://images.unsplash.com/photo-1759828040387-046690a60b05?w=800&q=80&auto=format&fit=crop": {
+"crop": {
+"focalX": 0.5992,
+"focalY": 0.4381,
+"zoom": 1,
+"rotation": 0
+},
+"luma": 0.534
+},
+"https://images.unsplash.com/photo-1533152162573-93ad94eb20f6?w=800&q=80&auto=format&fit=crop": {
+"crop": {
+"focalX": 0.3802,
+"focalY": 0.3706,
+"zoom": 1,
+"rotation": 0
+},
+"luma": 0.385
+},
+"https://images.pexels.com/photos/31501540/pexels-photo-31501540.jpeg?auto=compress&cs=tinysrgb&w=800": {
+"crop": {
+"focalX": 0.5508,
+"focalY": 0.3513,
+"zoom": 1,
+"rotation": 0
+},
+"luma": 0.615
+},
+"https://images.pexels.com/photos/2364787/pexels-photo-2364787.jpeg?auto=compress&cs=tinysrgb&w=800": {
+"crop": {
+"focalX": 0.5,
+"focalY": 0.35,
+"zoom": 1,
+"rotation": 0
+},
+"luma": 0.604
+},
+"https://images.pexels.com/photos/11931024/pexels-photo-11931024.jpeg?auto=compress&cs=tinysrgb&w=800": {
+"crop": {
+"focalX": 0.5624,
+"focalY": 0.4278,
+"zoom": 1.8492,
+"rotation": 0
+},
+"luma": 0.378
+},
+"https://images.unsplash.com/photo-1661481072791-1df445889e4b?w=800&q=80&auto=format&fit=crop": {
+"crop": {
+"focalX": 0.3991,
+"focalY": 0.4121,
+"zoom": 1.0203,
+"rotation": 0
+},
+"luma": 0.209
+},
+"https://images.unsplash.com/photo-1512728881812-4690c2953d4f?w=800&q=80&auto=format&fit=crop": {
+"crop": {
+"focalX": 0.5986,
+"focalY": 0.4469,
+"zoom": 1,
+"rotation": 0
+},
+"luma": 0.378
+},
+"https://images.unsplash.com/photo-1522069169874-c58ec4b76be5?w=800&q=80&auto=format&fit=crop": {
+"crop": {
+"focalX": 0.5,
+"focalY": 0.35,
+"zoom": 1,
+"rotation": 0
+},
+"luma": 0.038
+},
+"https://images.unsplash.com/photo-1676937871661-c70365af833d?w=800&q=80&auto=format&fit=crop": {
+"crop": {
+"focalX": 0.4634,
+"focalY": 0.3517,
+"zoom": 1,
+"rotation": 0
+},
+"luma": 0.399
+},
+"https://images.unsplash.com/photo-1771413105794-f15d1e9ed6c7?w=800&q=80&auto=format&fit=crop": {
+"crop": {
+"focalX": 0.5268,
+"focalY": 0.4,
+"zoom": 1.1876,
+"rotation": 0
+},
+"luma": 0.409
+},
+"https://images.pexels.com/photos/20665053/pexels-photo-20665053.jpeg?auto=compress&cs=tinysrgb&w=800": {
+"crop": {
+"focalX": 0.5333,
+"focalY": 0.4885,
+"zoom": 1.0318,
+"rotation": 0
+},
+"luma": 0.41
+},
+"https://images.unsplash.com/photo-1765036884266-0828919aef5a?w=800&q=80&auto=format&fit=crop": {
+"crop": {
+"focalX": 0.6014,
+"focalY": 0.4979,
+"zoom": 1.0264,
+"rotation": 0
+},
+"luma": 0.491
+},
+"https://images.pexels.com/photos/9533212/pexels-photo-9533212.jpeg?auto=compress&cs=tinysrgb&w=800": {
+"crop": {
+"focalX": 0.4481,
+"focalY": 0.3907,
+"zoom": 1,
+"rotation": 0
+},
+"luma": 0.532
+},
+"https://images.pexels.com/photos/16385535/pexels-photo-16385535.jpeg?auto=compress&cs=tinysrgb&w=800": {
+"crop": {
+"focalX": 0.4994,
+"focalY": 0.3014,
+"zoom": 1,
+"rotation": 0
+},
+"luma": 0.32
+},
+"https://images.pexels.com/photos/29661751/pexels-photo-29661751.jpeg?auto=compress&cs=tinysrgb&w=800": {
+"crop": {
+"focalX": 0.4906,
+"focalY": 0.3041,
+"zoom": 1,
+"rotation": 0
+},
+"luma": 0.548
+},
+"https://images.unsplash.com/photo-1663377707829-228baf571581?w=800&q=80&auto=format&fit=crop": {
+"crop": {
+"focalX": 0.663,
+"focalY": 0.3893,
+"zoom": 1.0815,
+"rotation": 0
+},
+"luma": 0.476
+},
+"https://images.pexels.com/photos/5425517/pexels-photo-5425517.jpeg?auto=compress&cs=tinysrgb&w=800": {
+"crop": {
+"focalX": 0.5772,
+"focalY": 0.3208,
+"zoom": 1,
+"rotation": 0
+},
+"luma": 0.376
+},
+"https://images.pexels.com/photos/17979261/pexels-photo-17979261.jpeg?auto=compress&cs=tinysrgb&w=800": {
+"crop": {
+"focalX": 0.6296,
+"focalY": 0.4916,
+"zoom": 1,
+"rotation": 0
+},
+"luma": 0.433
+},
+"https://images.unsplash.com/photo-1591160690555-5debfba289f0?w=800&q=80&auto=format&fit=crop": {
+"crop": {
+"focalX": 0.4681,
+"focalY": 0.3688,
+"zoom": 1,
+"rotation": 0
+},
+"luma": 0.551
+},
+"https://images.pexels.com/photos/20053923/pexels-photo-20053923.jpeg?auto=compress&cs=tinysrgb&w=800": {
+"crop": {
+"focalX": 0.4638,
+"focalY": 0.4117,
+"zoom": 1,
+"rotation": 0
+},
+"luma": 0.357
+},
+"https://images.unsplash.com/photo-1611250282006-4484dd3fba6b?w=800&q=80&auto=format&fit=crop": {
+"crop": {
+"focalX": 0.4763,
+"focalY": 0.3353,
+"zoom": 1,
+"rotation": 0
+},
+"luma": 0.333
+},
+"https://images.unsplash.com/photo-1559624989-7b9303bd9792?w=800&q=80&auto=format&fit=crop": {
+"crop": {
+"focalX": 0.6873,
+"focalY": 0.5103,
+"zoom": 1,
+"rotation": 0
+},
+"luma": 0.427
+}
+}

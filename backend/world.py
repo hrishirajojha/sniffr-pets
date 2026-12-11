@@ -1,5 +1,7 @@
 import asyncio
+import json
 import random
+from pathlib import Path
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
@@ -42,15 +44,28 @@ async def seed_world():
             avg = rnd.uniform(3.4, 4.95)
             doc = {"id": f"w{cc.lower()}{i:02d}", "name": name, "species": s["species"], "breed": s.get("breed", ""), "age": rnd.randint(1, 12),
                    "traits": s.get("traits", []), "looking_for": s.get("looking_for", "playdate"), "bio": s.get("bio", ""), "photo_url": s["photo_url"],
-                   "cutout": False, "is_seed": True, "country_pet": True, "country": cc, "loc": {"lat": lat, "lon": lon}, "owner_name": "a demo human",
+                   "is_seed": True, "country_pet": True, "country": cc, "loc": {"lat": lat, "lon": lon}, "owner_name": "a demo human",
                    "sniffs": 0, "super_treats": 0, "matches": 0, "seed_weekly": 0, "rating_sum": round(avg * n, 2), "rating_w": n, "rating_n": n,
                    "created_at": now().isoformat()}
             look = {k: doc.pop(k) for k in ("species", "breed", "traits", "bio", "photo_url")}
             look["cutout"] = False
             look["seed_base"] = {"sum": doc["rating_sum"], "w": n, "n": n}
             await db.pets.update_one({"id": doc["id"]}, {"$set": look, "$setOnInsert": doc}, upsert=True)
+    await apply_photo_meta()
     await recompute_ratings(await db.pets.distinct("id", country_q()))
     logger.info("world demo pets seeded")
+
+
+async def apply_photo_meta():
+    # face-centred crop + brightness for each seeded photo, re-applied whenever a seeded pet's photo changes
+    f = Path(__file__).parent / "seed_photo_meta.json"
+    if not f.exists():
+        return
+    meta = json.loads(f.read_text())
+    async for p in db.pets.find({"is_seed": True}, {"_id": 0, "id": 1, "photo_url": 1, "crop_src": 1}):
+        m = meta.get(p.get("photo_url"))
+        if m and p.get("crop_src") != p["photo_url"]:
+            await db.pets.update_one({"id": p["id"]}, {"$set": {"crop": m["crop"], "photo_luma": m["luma"], "crop_src": p["photo_url"]}})
 
 
 async def recompute_ratings(pet_ids, passes=4):

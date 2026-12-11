@@ -104,6 +104,12 @@ def remove_background(data_url: str, timeout_s: int = 55) -> str:
     raise RuntimeError("bg removal timed out")
 
 
+def luma(jpg: bytes) -> float:
+    # average brightness 0..1, used to skip photos that read as a dark square at thumbnail size
+    px = Image.open(io.BytesIO(jpg)).convert("L").resize((64, 64)).getdata()
+    return round(sum(px) / (64 * 64 * 255), 3)
+
+
 def normalize(raw: bytes) -> bytes:
     img = ImageOps.exif_transpose(Image.open(io.BytesIO(raw))).convert("RGB")
     img.thumbnail((1024, 1024))

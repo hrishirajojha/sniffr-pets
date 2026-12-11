@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { createPortal } from "react-dom";
 import { AnimatePresence } from "framer-motion";
@@ -12,9 +12,10 @@ import { AdjustOverlay } from "../components/PhotoAdjust";
 import { ShareDialog, cardFor } from "../components/share/StoryCard";
 import { Sheet } from "../components/Sheet";
 import { EmptyState, Loading, Tag } from "../components/Kit";
-import { http, deviceId, shareLink, getActivePet, setActivePet, errMsg, ev } from "../lib/api";
+import { http, deviceId, shareLink, getActivePet, setActivePet, errMsg, ev, imgSrc } from "../lib/api";
 import { deckGeoParams, useArea } from "../lib/theme";
 import { ping } from "../lib/hooks";
+import { autoCrop } from "../lib/crop";
 import { useSwipe, ME_FALLBACK } from "./Swipe";
 
 const active = (p) => ({ id: p.id, name: p.name, photo_url: p.photo_url, species: p.species, crop: p.crop, frame: p.frame });
@@ -78,6 +79,25 @@ const OwnerActions = ({ pet, onPet, onShare }) => {
     const v = !showDist; setShowDist(v);
     try { await http.post(`/pets/${pet.id}/settings`, { device_id: deviceId(), show_distance: v }); } catch { setShowDist(!v); toast("Couldn't save that."); }
   };
+  const fileRef = useRef(null);
+  const [busy2, setBusy2] = useState(false);
+  const photo2 = (pet.photos || []).find((x) => x && x !== pet.photo_url);
+  const setSecond = async (body, done) => {
+    setBusy2(true);
+    try { const { data } = await http.post(`/pets/${pet.id}/settings`, { device_id: deviceId(), ...body }); saved(data); toast(done); }
+    catch (e) { toast(errMsg(e, "Couldn't save that photo. Try another one.")); }
+    setBusy2(false);
+  };
+  const pickSecond = async (e) => {
+    const file = e.target.files?.[0]; e.target.value = "";
+    if (!file) return;
+    setBusy2(true);
+    try {
+      const fd = new FormData(); fd.append("file", file);
+      const { data } = await http.post("/upload", fd, { timeout: 60000 });
+      await setSecond({ photo2: data.photo_url, photo2_crop: await autoCrop(imgSrc(data.photo_url)) }, "Second photo added.");
+    } catch (err) { toast(errMsg(err, "That photo didn't upload. Try another one.")); setBusy2(false); }
+  };
   const copy = async () => { ev("share_clicked", "copy"); try { await navigator.clipboard.writeText(link); toast("Link copied."); } catch { toast(link); } };
   return (
     <div data-testid="owner-pet-view">
@@ -87,7 +107,21 @@ const OwnerActions = ({ pet, onPet, onShare }) => {
         <button type="button" data-testid="pet-share-card-btn" className="btn" onClick={onShare}>share card</button>
       </div>
       <button type="button" data-testid="btn-swipe-as-pet" onClick={() => { setActivePet(active(pet)); nav("/swipe"); }} className="btn btn-red mt-4">{getActivePet()?.id === pet.id ? `keep swiping as ${pet.name}` : `swipe as ${pet.name}`}</button>
-      <div className="mt-8 pt-5 border-t border-[var(--rule)]">
+      <div data-testid="second-photo" className="mt-8 pt-5 border-t border-[var(--rule)]">
+        <p className="kicker">Second photo</p>
+        <div className="mt-3 flex items-center gap-4">
+          {photo2 && <img data-testid="second-photo-thumb" src={imgSrc(photo2)} alt="" className="w-[72px] h-[72px] object-cover shrink-0 border border-[var(--rule)]" />}
+          <div>
+            <p className="caption !text-[14px]">{photo2 ? "Shown on your meet-my-pet card." : "Add one more shot for your meet-my-pet card."}</p>
+            <div className="flex flex-wrap items-center gap-x-6">
+              <button type="button" data-testid="second-photo-btn" disabled={busy2} onClick={() => fileRef.current?.click()} className="btn-text">{busy2 ? "fetching…" : photo2 ? "change photo" : "add a second photo"}</button>
+              {photo2 && <button type="button" data-testid="second-photo-remove" disabled={busy2} onClick={() => setSecond({ photo2: "" }, "Second photo removed.")} className="btn-text">remove</button>}
+            </div>
+          </div>
+        </div>
+        <input ref={fileRef} data-testid="second-photo-input" type="file" accept="image/*" className="hidden" onChange={pickSecond} />
+      </div>
+      <div className="mt-6 pt-5 border-t border-[var(--rule)]">
         <p className="kicker">Fan club link</p>
         <p data-testid="pet-share-link" className="text-[14px] text-[var(--ink-2)] mt-2 truncate">{link}</p>
         <div className="flex flex-wrap items-center gap-x-6">

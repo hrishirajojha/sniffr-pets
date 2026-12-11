@@ -183,10 +183,11 @@ async def upload(file: UploadFile = File(...)):
         logger.error("upload failed: %s", e)
         raise HTTPException(400, "couldn't read that image")
     await chat.ensure_pet_photo(jpg)
+    luma = await asyncio.to_thread(services.luma, jpg)
     uid, jpg, orig = await asyncio.to_thread(services.save_original, jpg)
     await add_file(orig, "image/webp")
     url = f"/api/files/{orig}"
-    await db.uploads.insert_one({"id": uid, "status": "done", "photo_url": url, "orig_path": orig, "cutout": False, "created_at": now().isoformat()})
+    await db.uploads.insert_one({"id": uid, "status": "done", "photo_url": url, "orig_path": orig, "cutout": False, "photo_luma": luma, "created_at": now().isoformat()})
     return {"upload_id": uid, "photo_url": url, "cutout": False, "status": "done"}
 
 
@@ -202,6 +203,8 @@ class SettingsIn(OwnerIn):
     motto: Optional[str] = Field(default=None, max_length=80)
     fav_park: Optional[str] = Field(default=None, max_length=60)
     traits: Optional[List[str]] = Field(default=None, max_length=3)
+    photo2: Optional[str] = Field(default=None, max_length=200)
+    photo2_crop: Optional[Crop] = None
     show_distance: Optional[bool] = None
     lat: Optional[float] = Field(default=None, ge=-90, le=90)
     lon: Optional[float] = Field(default=None, ge=-180, le=180)
@@ -211,10 +214,16 @@ class SettingsIn(OwnerIn):
 
 @api.post("/pets/{pid}/settings")
 async def pet_settings(pid: str, body: SettingsIn):
-    p = await db.pets.find_one({"id": pid, "owner_device": body.device_id}, {"_id": 0, "id": 1})
+    p = await db.pets.find_one({"id": pid, "owner_device": body.device_id}, {"_id": 0, "id": 1, "photo_url": 1})
     if not p:
         raise HTTPException(404, "pet not found")
     upd = {}
+    if body.photo2 == "":
+        upd.update({"photos": [p["photo_url"]], "photo2_crop": None})
+    elif body.photo2 is not None:
+        if body.photo2 == p["photo_url"] or not await db.uploads.find_one({"photo_url": body.photo2}, {"_id": 1}):
+            raise HTTPException(400, "upload a different photo first")
+        upd.update({"photos": [p["photo_url"], body.photo2], "photo2_crop": body.photo2_crop.model_dump() if body.photo2_crop else None})
     if body.show_distance is not None:
         upd["show_distance"] = body.show_distance
     if body.crop is not None:
@@ -291,6 +300,9 @@ async def create_pet(body: PetIn):
         up = await db.uploads.find_one({"id": body.upload_id}, {"_id": 0})
         if not up:
             doc["upload_id"] = None
+        elif up.get("photo_luma") is not None:
+            doc["photo_luma"] = up["photo_luma"]
+    doc["photos"] = [doc["photo_url"]]
     await db.pets.insert_one(doc)
     await track("profile_created")
     return await get_pet_public(doc["id"], body.device_id)
@@ -636,14 +648,7 @@ async def seed():
         if old and old.get("cutout") and old.get("seed_src") == p["photo_url"]:
             p.pop("photo_url"); p.pop("cutout", None)
         await db.pets.update_one({"id": p["id"]}, {"$set": p, "$setOnInsert": {**stat, "created_at": now().isoformat()}}, upsert=True)
-    luma = ROOT_DIR / "seed_luma.json"
-    if luma.exists():
-        for pid, v in json.loads(luma.read_text()).items():
-            await db.pets.update_one({"id": pid}, {"$set": {"photo_luma": v}})
-    crops = ROOT_DIR / "seed_crops.json"
-    if crops.exists():
-        for pid, c in json.loads(crops.read_text()).items():
-            await db.pets.update_one({"id": pid, "crop": {"$exists": False}}, {"$set": {"crop": c}})
+    await world.apply_photo_meta()
 
 
 async def seed_cutouts():

@@ -89,11 +89,11 @@ const BOX = { fontSize: 28, lineHeight: 1.25, background: "#F6F0E4", borderRadiu
 const ph = (p) => (p?.photo_url ? { src: imgSrc(p.photo_url), crop: p.crop } : null);
 const today = () => new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 const big = (p, alt) => (p?.species === "cat" ? "critter-tabby-cat-sitting" : alt || "critter-golden-sitting");
-const second = (p) => { const u = (p.photos || []).find((x) => x && x !== p.photo_url); return u ? { src: imgSrc(u) } : null; };
+const second = (p) => { const u = (p.photos || []).find((x) => x && x !== p.photo_url); return u ? { src: imgSrc(u), crop: p.photo2_crop } : null; };
 const quirk = (p) => (p.traits || [])[0] || p.motto || "good at being adorable";
 // every photo appears once per card: top-right = pet A, bottom-left = pet B (or a second photo / a big critter)
 export const cardFor = {
-  pet: (p) => ({ theme: themeOf(p), photos: [ph(p), second(p)], big: big(p), quote: quoteLines(p.motto || (p.bio || "").split("\n")[0] || `meet ${p.name}`), quirks: (p.traits || []).slice(0, 3), tag: `meet ${p.name}` }),
+  pet: (p) => ({ theme: themeOf(p), photos: [ph(p), second(p)], big: big(p), quote: quoteLines(p.motto || (p.traits || [])[0] || `meet ${p.name}`), quirks: (p.traits || []).slice(0, 3), tag: `meet ${p.name}` }),
   match: (a, b) => ({ theme: themeOf(a), photos: [ph(a), ph(b)], quote: [a.name, "×", b.name, "sniffed"], critter: "badge-first-match", info: { kicker: "it's a match", rows: [[a.name, quirk(a)], [b.name, quirk(b)]] } }),
   playdate: (a, b, d, confirmed) => ({ theme: themeOf(a), photos: [ph(a), ph(b)], quote: [a.name, "+", b.name, "playdate"].map((s) => String(s || "").slice(0, 16)), stamp: confirmed ? "confirmed" : null, critter: "badge-first-playdate",
     info: { kicker: "playdate", small: true, prop: "prop-leash", rows: [["Park", d.park], ["Day", d.day], ["Time", d.time]] } }),

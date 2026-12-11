@@ -16,7 +16,7 @@ export default function Kit() {
   useEffect(() => { http.get("/deck", { params: { device_id: deviceId() } }).then((r) => setPets(r.data.slice(0, 9))); }, []);
   useEffect(() => { window.__autoCrop = (u) => autoCrop(imgSrc(u)); return () => { delete window.__autoCrop; }; }, []);
   const [a, b] = pets;
-  const cards = a && b ? { pet: cardFor.pet({ ...a, motto: "zoomies at 9pm sharp" }), match: cardFor.match(a, b), playdate: cardFor.playdate(a, b, { park: "Cubbon Park", day: "saturday", time: "5 pm" }, true), potd: cardFor.potd(a), badge: cardFor.badge(a, B) } : {};
+  const cards = a && b ? { pet: cardFor.pet(a), match: cardFor.match(a, b), playdate: cardFor.playdate(a, b, { park: "Cubbon Park", day: "saturday", time: "5 pm" }, true), potd: cardFor.potd(a), badge: cardFor.badge(a, B) } : {};
   return (
     <Frame wide>
       <div data-testid="kit-page" className="wrap py-16 space-y-16">

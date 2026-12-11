@@ -225,3 +225,13 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 - Playdate: parks.cached_places (instant, 5 nearest), 4s fallback "type a park name" (custom place), `replaces` for "another day" (reopens picker, old card -> swapped); sender can't answer own invite.
 - BEFORE PUBLISH (user asked): delete frontend/public/review, art-contact-sheet.jpg, art-redo-sheet.jpg once user has seen the screenshots.
 - Test leftovers: hidden TEST_ pets (incl. mhZxIXA9); extra invites in alice/bob test chat.
+
+## Pre-publish round (Dec 2026) — self-tested (screenshots + curl), no testing-agent run
+- "demo mode" pill removed from near-you header (demo mode itself still works via /?demo=1).
+- Meet-my-pet card quote = pet.motto, else first quirk (seeds have no motto). /kit no longer injects a fake motto.
+- 19 seeded photos (studio / green screen / tiny pet) replaced with Pexels outdoor/home photos (seed_data.py: ids without a dash are Pexels). Crops + brightness now keyed by photo URL in backend/seed_photo_meta.json, applied by world.apply_photo_meta() whenever a seeded pet's photo changes (crop_src). seed_crops.json / seed_luma.json removed.
+- BUG FIXED: world.seed_world() had been failing since the cut-out removal ('cutout' in both $set and $setOnInsert) so country pets never refreshed and would not seed on a fresh DB.
+- Upload stores photo_luma (services.luma); create_pet copies it. Owners can add/change/remove a second photo (SettingsIn.photo2 + photo2_crop, pets.photos) used on the meet-my-pet card.
+- Test data removed (narrow filters): 4 +clerk_test users (DB + Clerk dev instance), 61 test/hidden pets, 28 matches, 97 messages, 198 swipes, 23 treat rows, 9 test photo files soft-deleted. Kept: 116 seeded pets, the owner's 2 accounts and pets bajru + flappy. Anonymous guest rows that can't be tied to a tester were left.
+- /review, /art-contact-sheet.jpg, /art-redo-sheet.jpg deleted from public.
+- Backlog: playdate reminders; map pin crops; crop nudge for old profiles; pet page motto line still falls back to bio first line.
