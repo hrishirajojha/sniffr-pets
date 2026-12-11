@@ -1,13 +1,13 @@
 import "@/App.css";
 import { lazy, Suspense, useEffect, useState } from "react";
-import { BrowserRouter, Routes, Route, Link, useSearchParams, useLocation, useNavigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Link, useSearchParams, useLocation, useNavigate, useParams } from "react-router-dom";
 import { Toaster } from "sonner";
 import { MotionConfig } from "framer-motion";
 import { SignIn, SignUp } from "@clerk/react";
 import ClerkAuthProvider from "./components/auth/ClerkAuthProvider";
 import { SessionSync, useSignedIn, whenLinked } from "./lib/session";
 import { http, deviceId, isDemo, setActivePet, getActivePet } from "./lib/api";
-import Frame from "./components/Frame";
+import Frame, { useWidth } from "./components/Frame";
 import Landing from "./pages/Landing";
 import Swipe from "./pages/Swipe";
 
@@ -29,13 +29,13 @@ const AuthPage = ({ mode }) => {
   return (
     <div data-testid="auth-page" className="fixed inset-0 z-[90] overflow-y-auto fade-in" style={{ backgroundColor: "#F6EFDF" }}>
       <div className="fixed inset-0 pointer-events-none"><SceneBack kind="garden" /></div>
-      <div className="relative min-h-full flex flex-col items-center justify-center px-3 py-10 text-center"><div data-testid="auth-panel" className="paper-panel w-full max-w-[560px] px-4 py-8 md:px-10 md:py-10 flex flex-col items-center">
+      <div className="relative min-h-full flex flex-col items-center justify-center px-3 py-10 lg:py-[2vh] text-center"><div data-testid="auth-panel" className="auth-panel paper-panel w-full max-w-[560px] px-4 py-8 md:px-10 md:py-10 lg:py-[2.4vh] flex flex-col items-center">
         <h2 data-testid="auth-title" className="t-h2 max-w-[640px]">{pet ? <>Sign in to <em>save</em> your pet</> : <>Sign in to <em>keep</em> your pack</>}</h2>
-        <p data-testid="auth-subline" className="t-body mt-4 mb-8">{pet ? "So your pet's profile, matches and treats stay safe on every device." : "So your pet, matches and chats follow you to every device."}</p>
+        <p data-testid="auth-subline" className="t-body mt-4 mb-8 lg:mt-[1vh] lg:mb-[1.6vh]">{pet ? "So your pet's profile, matches and treats stay safe on every device." : "So your pet, matches and chats follow you to every device."}</p>
         <img data-testid="btn-peek" src="/art/peek-golden.png" alt="" aria-hidden="true" className="w-[64px] -mb-[7px] relative z-[1] pointer-events-none" />
         {mode === "in" ? <SignIn routing="path" path="/sign-in" signUpUrl={`/sign-up?next=${encodeURIComponent(next)}`} withSignUp fallbackRedirectUrl={next} />
           : <SignUp routing="path" path="/sign-up" signInUrl={`/sign-in?next=${encodeURIComponent(next)}`} fallbackRedirectUrl={next} />}
-        <Link to="/" data-testid="auth-not-now" className="btn-text inline-flex items-center mt-6">not now</Link>
+        <Link to="/" data-testid="auth-not-now" className="btn-text inline-flex items-center mt-6 lg:mt-[1.6vh]">not now</Link>
       </div></div>
     </div>
   );
@@ -98,6 +98,14 @@ const Toasts = () => {
 
 const Wait = () => <Frame><div className="h-full" /></Frame>;
 
+// laptops: match list + open chat side by side; phones: list, then chat
+const Messenger = () => {
+  const { id } = useParams();
+  const desk = useWidth() >= 1024;
+  if (!desk) return id ? <Chat /> : <Inbox />;
+  return <Inbox Pane={Chat} chatId={id} />;
+};
+
 function App() {
   return (
     <BrowserRouter>
@@ -111,10 +119,10 @@ function App() {
             <Route path="/swipe" element={<Swipe />} />
             <Route path="/create" element={<Create />} />
             <Route path="/my-pet" element={<MyPet />} />
-            <Route path="/inbox" element={<Inbox />} />
-            <Route path="/matches" element={<Inbox />} />
+            <Route path="/inbox" element={<Messenger />} />
+            <Route path="/matches" element={<Messenger />} />
             <Route path="/match/:id" element={<Report />} />
-            <Route path="/chat/:id" element={<Chat />} />
+            <Route path="/chat/:id" element={<Messenger />} />
             <Route path="/pet/:id" element={<PetPage />} />
             <Route path="/top" element={<Top />} />
             <Route path="/world" element={<World />} />

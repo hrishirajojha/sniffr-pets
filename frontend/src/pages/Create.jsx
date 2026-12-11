@@ -2,7 +2,7 @@ import { ArrowLeft, Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "@/lib/toast";
-import Frame from "../components/Frame";
+import Frame, { useWidth } from "../components/Frame";
 import { KraftCard } from "../components/Patterns";
 import { Ledge } from "../components/Backs";
 import { PetFrame, THEMES } from "../components/PetFrame";
@@ -82,80 +82,97 @@ export default function Create() {
     } catch (e) { toast(errMsg(e)); return null; } finally { setSaving(false); }
   };
 
+  const desk = useWidth() >= 1024;
+  const line = [f.name, f.breed || f.species, f.area].filter(Boolean).join(" · ");
+  const live = <PetFrame pet={pet} photo={photo?.preview} theme={frame} size="xl" testId={step === 5 ? "create-preview-frame" : "create-live-frame"} style={desk ? { "--pf-w": "min(92cqw, calc(100cqh * 0.76))" } : undefined} />;
+  const visual = (
+    <>
+      {step === 0 && (
+        <>
+          <button type="button" data-testid="photo-drop-zone" onClick={() => file.current.click()} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); pick(e.dataTransfer.files[0]); }}
+            className="w-full min-h-[200px] lg:h-full rounded-[6px] border-2 border-dashed border-[var(--ink-2)] bg-transparent cursor-pointer flex flex-col items-center justify-center gap-2 p-6 text-center">
+            {photo ? <img src={photo.preview} alt="your pet" className="max-h-[200px] lg:max-h-[70%] rounded-[4px] object-contain" style={{ opacity: photo.uploading ? 0.5 : 1 }} />
+              : <><span className="t-h3">Drop your floof here</span><span className="text-[16px] text-[var(--ink-2)]">or tap to pick a photo</span></>}
+            {photo && (photo.uploading || !crop) && <span data-testid="finding-angle-inline" className="flex items-center gap-2 text-[16px] text-[var(--ink-2)]"><img src="/art/prop-ball.png" alt="" className="w-6 h-6 object-contain" />finding the cutest angle…</span>}
+          </button>
+          <img src="/art/critter-golden-sitting.png" alt="" className="hidden lg:block absolute right-1 bottom-1 w-[20%] max-h-[32%] object-contain pointer-events-none" />
+          <input ref={file} data-testid="photo-file-input" type="file" accept="image/*" className="hidden" onChange={(e) => pick(e.target.files[0])} />
+        </>
+      )}
+      {step === 1 && (crop ? <PhotoAdjust src={photo.preview} crop={crop} auto={auto} onChange={setCrop} w={desk ? "min(92cqw, calc((100cqh - 132px) * 0.76))" : undefined} /> : <Finding />)}
+      {step === 2 && (
+        <div data-testid="frame-grid" className="grid grid-cols-3 gap-3 lg:gap-[1.2cqh] justify-items-center w-full lg:w-auto">
+          {THEMES.map((t, i) => (
+            <button key={t.key} type="button" data-testid={`frame-option-${t.key}`} aria-pressed={frame === i + 1} aria-label={t.name} onClick={() => setFrame(i + 1)}
+              className="relative p-1.5 lg:p-1 bg-transparent cursor-pointer rounded-[8px] border-0 w-full max-w-[190px] lg:w-auto lg:max-w-none" style={{ outline: frame === i + 1 ? "3px solid var(--paw)" : "none" }}>
+              <PetFrame photo={photo?.preview} crop={crop} theme={i + 1} size="md" style={{ "--pf-w": desk ? "min(29cqw, calc((100cqh - 5cqh - 30px) / 3 * 0.78))" : "100%" }} />
+              {frame === i + 1 && <img src="/art/prop-paw-stamp.png" alt="" className="absolute -right-2 -top-2 w-8 h-8 z-[3]" />}
+            </button>
+          ))}
+        </div>
+      )}
+      {step >= 3 && live}
+    </>
+  );
+  const HINTS = ["A clear, bright photo of their face works best. You can move and zoom it on the next step.", "Drag the photo to move it. Scroll or pinch to zoom. The face goes in the middle.", `Nine notepad pages. Picked: ${THEMES[frame - 1].name}. You can change it any time.`];
+
   return (
     <Frame wide>
-      <div data-testid="profile-creator-container" className="mx-auto w-full max-w-[720px] px-4 py-10 md:py-16">
-        <div className="relative"><Ledge art="ledge-dog-lying" e={0.68} className="kraft-ledge" />
-        <KraftCard testId="create-card">
-          <StepProgress step={step + 1} />
-          <p className="kicker text-center mt-6">Step {step + 1} of 6</p>
-          <h1 data-testid="create-step-title" className="t-h2 text-center mt-3">{TITLES[step][0]}<em>{TITLES[step][1]}</em>{TITLES[step][2]}</h1>
-          <div className="mt-8">
-            {step === 0 && (
-              <div className="flex flex-col md:flex-row items-center gap-6">
-                <button type="button" data-testid="photo-drop-zone" onClick={() => file.current.click()} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); pick(e.dataTransfer.files[0]); }}
-                  className="flex-1 w-full min-h-[260px] rounded-[6px] border-2 border-dashed border-[var(--ink-2)] bg-transparent cursor-pointer flex flex-col items-center justify-center gap-2 p-6 text-center">
-                  {photo ? <img src={photo.preview} alt="your pet" className="max-h-[240px] rounded-[4px] object-contain" style={{ opacity: photo.uploading ? 0.5 : 1 }} />
-                    : <><span className="t-h3">Drop your floof here</span><span className="text-[16px] text-[var(--ink-2)]">or tap to pick a photo</span></>}
-                  {photo && (photo.uploading || !crop) && <span data-testid="finding-angle-inline" className="flex items-center gap-2 text-[16px] text-[var(--ink-2)]"><img src="/art/prop-ball.png" alt="" className="w-6 h-6 object-contain" />finding the cutest angle…</span>}
-                </button>
-                <img src="/art/critter-golden-sitting.png" alt="" className="w-[150px] object-contain" />
-                <input ref={file} data-testid="photo-file-input" type="file" accept="image/*" className="hidden" onChange={(e) => pick(e.target.files[0])} />
+      <div data-testid="profile-creator-container" className="mx-auto w-full max-w-[1200px] px-4 lg:px-8 pt-14 pb-6 lg:pt-[6.5vh] lg:pb-3 lg:h-full">
+        <div className="relative lg:h-full"><Ledge art="ledge-dog-lying" e={0.68} className="kraft-ledge" />
+        <KraftCard testId="create-card" className="create-card lg:h-full">
+          <div className="lg:h-full lg:grid lg:grid-cols-[45%_minmax(0,1fr)] lg:gap-10">
+            {desk && <div data-testid="create-visual" className="relative min-h-0 h-full flex items-center justify-center" style={{ containerType: "size" }}>{visual}</div>}
+            <div className="flex flex-col min-h-0 lg:h-full">
+              <div className="flex items-center justify-center lg:justify-between gap-4 flex-wrap"><StepProgress step={step + 1} /><p className="kicker">Step {step + 1} of 6</p></div>
+              <h1 data-testid="create-step-title" className="t-h2 text-center lg:text-left mt-3 lg:mt-2">{TITLES[step][0]}<em>{TITLES[step][1]}</em>{TITLES[step][2]}</h1>
+              <div className="mt-6 lg:mt-[2.6vh] lg:flex-1 lg:min-h-0 lg:overflow-y-auto hide-scroll">
+                {!desk && (step < 3 || step === 5) && <div className="relative flex flex-col items-center mb-5">{visual}</div>}
+                {step < 3 && desk && <p data-testid="create-step-hint" className="t-body">{HINTS[step]}</p>}
+                {step === 3 && (
+                  <div className="grid md:grid-cols-2 gap-x-5 gap-y-4">
+                    <Label text="Name"><input data-testid="input-name" className="field" value={f.name} onChange={set("name")} maxLength={40} placeholder="Biscuit" /></Label>
+                    <div><span className="kicker !text-[var(--ink-2)] block mb-1.5">Species</span>
+                      <div className="flex gap-2">{["dog", "cat", "other"].map((sp) => <Tag key={sp} on={f.species === sp} data-testid={`species-${sp}`} onClick={() => setF((x) => ({ ...x, species: sp }))}>{sp}</Tag>)}</div></div>
+                    <Label text="Breed"><input data-testid="input-breed" className="field" value={f.breed} onChange={set("breed")} maxLength={60} placeholder="Indie, golden retriever…" /></Label>
+                    <Label text="Age (years)"><input data-testid="input-age" className="field" type="number" min="0" max="40" step="0.5" value={f.age} onChange={set("age")} placeholder="3" /></Label>
+                    <div className="md:col-span-2"><Label text="Area (rough, about 1 km)"><input data-testid="input-area" className="field" value={f.area} onChange={set("area")} maxLength={80} placeholder="Indiranagar" /></Label></div>
+                  </div>
+                )}
+                {step === 4 && (
+                  <div>
+                    <p className="caption">Pick up to 3. {quirks.length}/3 picked.</p>
+                    <div data-testid="quirk-tags" className="mt-3 lg:mt-2 flex flex-wrap gap-2.5 lg:gap-2">
+                      {(QUIRKS[f.species] || QUIRKS.other).map((q) => <Tag key={q} on={has(q)} data-testid={`quirk-${q.replace(/[^a-z0-9]+/gi, "-")}`} onClick={() => toggle(q)}>{q}</Tag>)}
+                      {quirks.filter((q) => !(QUIRKS[f.species] || QUIRKS.other).some((x) => x.toLowerCase() === q.toLowerCase())).map((q, i) => <Tag key={q} on data-testid={`picked-quirk-${i}`} aria-label={`remove ${q}`} onClick={() => setQuirks(quirks.filter((x) => x !== q))}>{q}</Tag>)}
+                    </div>
+                    <div className="lg:grid lg:grid-cols-2 lg:gap-5 lg:items-end"><div className="mt-4 lg:mt-[1.2vh] flex gap-3"><input data-testid="input-custom-quirk" className="field" value={custom} onChange={(e) => setCustom(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addCustom()} maxLength={40} placeholder="Add your own quirk" />
+                      <button type="button" data-testid="add-quirk-btn" className="btn-text shrink-0 self-center" onClick={addCustom}><Plus size={14} />add</button></div>
+                    <div className="mt-4 lg:mt-[1.2vh]"><Label text="One-line motto"><input data-testid="input-motto" className="field" value={motto} onChange={(e) => setMotto(e.target.value)} maxLength={80} placeholder="zoomies at 9pm sharp" /></Label></div></div>
+                  </div>
+                )}
+                {step === 5 && (
+                  <div className="text-center lg:text-left">
+                    <p data-testid="create-final-name" className="f-display text-[40px] lg:text-[clamp(36px,6vh,64px)] leading-none">{f.name}</p>
+                    <p className="caption mt-2">{line}</p>
+                    {motto && <p className="f-display italic text-[22px] leading-[1.25] mt-3">{motto}</p>}
+                    <div className="mt-4 flex flex-wrap justify-center lg:justify-start gap-2">{quirks.map((q) => <span key={q} className="tag">{q}</span>)}</div>
+                  </div>
+                )}
               </div>
-            )}
-            {step === 1 && (crop ? <PhotoAdjust src={photo.preview} crop={crop} auto={auto} onChange={setCrop} /> : <Finding />)}
-            {step === 2 && (
-              <div data-testid="frame-grid" className="grid grid-cols-3 gap-3 md:gap-5 justify-items-center">
-                {THEMES.map((t, i) => (
-                  <button key={t.key} type="button" data-testid={`frame-option-${t.key}`} aria-pressed={frame === i + 1} aria-label={t.name} onClick={() => setFrame(i + 1)}
-                    className="relative p-1.5 bg-transparent cursor-pointer rounded-[8px] border-0 w-full max-w-[190px]" style={{ outline: frame === i + 1 ? "3px solid var(--paw)" : "none" }}>
-                    <PetFrame photo={photo?.preview} crop={crop} theme={i + 1} size="md" style={{ "--pf-w": "100%" }} />
-                    {frame === i + 1 && <img src="/art/prop-paw-stamp.png" alt="" className="absolute -right-2 -top-2 w-8 h-8 z-[3]" />}
-                  </button>
-                ))}
+              <div data-testid="create-actions" className="shrink-0 mt-8 lg:mt-0 pt-5 flex flex-wrap items-end justify-between gap-3">
+                {step > 0 ? <button type="button" data-testid="create-back-btn" className="btn-text" onClick={() => setStep(step - 1)}><ArrowLeft size={14} />back</button> : <span />}
+                {step < 5 && (ok ? <button type="button" data-testid="create-next-btn" className="btn btn-red btn-lg peek-tight" onClick={() => setStep(step + 1)}><Peek pet="golden" />next</button> : <p data-testid="create-next-hint" className="caption">{NEED[step] || "One more thing before the next step."}</p>)}
+                {step === 5 && (
+                  <div className="flex flex-wrap items-end justify-end gap-3">
+                    <button type="button" data-testid="make-card-btn" disabled={saving} className="btn" onClick={async () => { if (await save()) setCard(true); }}>make my card</button>
+                    <button type="button" data-testid="save-profile-btn" disabled={saving} className="btn btn-red btn-lg peek-tight" onClick={async () => { const d = await save(); if (d) nav(`/pet/${d.id}`); }}><Peek pet="golden" />{saving ? "fetching…" : "save profile"}</button>
+                  </div>
+                )}
               </div>
-            )}
-            {step === 3 && (
-              <div className="grid md:grid-cols-2 gap-5">
-                <Label text="Name"><input data-testid="input-name" className="field" value={f.name} onChange={set("name")} maxLength={40} placeholder="Biscuit" /></Label>
-                <div><span className="kicker !text-[var(--ink-2)] block mb-1.5">Species</span>
-                  <div className="flex gap-2">{["dog", "cat", "other"].map((s) => <Tag key={s} on={f.species === s} data-testid={`species-${s}`} onClick={() => setF((x) => ({ ...x, species: s }))}>{s}</Tag>)}</div></div>
-                <Label text="Breed"><input data-testid="input-breed" className="field" value={f.breed} onChange={set("breed")} maxLength={60} placeholder="Indie, golden retriever…" /></Label>
-                <Label text="Age (years)"><input data-testid="input-age" className="field" type="number" min="0" max="40" step="0.5" value={f.age} onChange={set("age")} placeholder="3" /></Label>
-                <div className="md:col-span-2"><Label text="Area (rough, about 1 km)"><input data-testid="input-area" className="field" value={f.area} onChange={set("area")} maxLength={80} placeholder="Indiranagar" /></Label></div>
-              </div>
-            )}
-            {step === 4 && (
-              <div>
-                <p className="t-body">Pick up to 3. {quirks.length}/3 picked.</p>
-                <div data-testid="quirk-tags" className="mt-4 flex flex-wrap gap-3">
-                  {(QUIRKS[f.species] || QUIRKS.other).map((q) => <Tag key={q} on={has(q)} data-testid={`quirk-${q.replace(/[^a-z0-9]+/gi, "-")}`} onClick={() => toggle(q)}>{q}</Tag>)}
-                  {quirks.filter((q) => !(QUIRKS[f.species] || QUIRKS.other).some((x) => x.toLowerCase() === q.toLowerCase())).map((q, i) => <Tag key={q} on data-testid={`picked-quirk-${i}`} aria-label={`remove ${q}`} onClick={() => setQuirks(quirks.filter((x) => x !== q))}>{q}</Tag>)}
-                </div>
-                <div className="mt-5 flex gap-3"><input data-testid="input-custom-quirk" className="field" value={custom} onChange={(e) => setCustom(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addCustom()} maxLength={40} placeholder="Add your own quirk" />
-                  <button type="button" data-testid="add-quirk-btn" className="btn-text shrink-0 self-center" onClick={addCustom}><Plus size={14} />add</button></div>
-                <div className="mt-6"><Label text="One-line motto"><input data-testid="input-motto" className="field" value={motto} onChange={(e) => setMotto(e.target.value)} maxLength={80} placeholder="zoomies at 9pm sharp" /></Label></div>
-              </div>
-            )}
-            {step === 5 && (
-              <div className="flex flex-col items-center">
-                <PetFrame pet={pet} photo={photo?.preview} theme={frame} size="xl" testId="create-preview-frame" />
-                <p className="caption mt-5">{[f.name, f.breed || f.species, f.area].filter(Boolean).join(" · ")}</p>
-                <div className="mt-7 flex flex-wrap justify-center gap-3">
-                  <button type="button" data-testid="save-profile-btn" disabled={saving} className="btn btn-red btn-lg" onClick={async () => { const d = await save(); if (d) nav(`/pet/${d.id}`); }}><Peek pet="golden" />{saving ? "fetching…" : "save profile"}</button>
-                  <button type="button" data-testid="make-card-btn" disabled={saving} className="btn" onClick={async () => { if (await save()) setCard(true); }}>make my card</button>
-                </div>
-              </div>
-            )}
-          </div>
-          <div className="mt-10 flex items-center justify-between">
-            {step > 0 ? <button type="button" data-testid="create-back-btn" className="btn-text" onClick={() => setStep(step - 1)}><ArrowLeft size={14} />back</button> : <span />}
-            {step < 5 && (ok ? <button type="button" data-testid="create-next-btn" className="btn btn-red btn-lg" onClick={() => setStep(step + 1)}><Peek pet="golden" />next</button> : <p data-testid="create-next-hint" className="caption">{NEED[step] || "One more thing before the next step."}</p>)}
+            </div>
           </div>
         </KraftCard></div>
-      </div>
-      <div data-testid="create-critters" aria-hidden="true" className="relative z-[1] mt-10 h-[104px] md:h-[118px] overflow-hidden flex items-start justify-around px-2 pointer-events-none">
-        {["critter-dachshund-peek", "critter-tabby-cat-sitting", "critter-corgi-lying", "critter-bunny-sitting", "critter-poodle-sitting"].map((c) => <img key={c} src={`/art/${c}.png`} alt="" className="h-[120px] md:h-[150px] w-auto max-w-[19%] object-contain object-top" />)}
       </div>
       <ShareDialog card={card ? cardFor.pet({ ...pet, name: f.name }) : null} open={card} onClose={() => setCard(false)} name="sniffr-meet-my-pet" />
     </Frame>

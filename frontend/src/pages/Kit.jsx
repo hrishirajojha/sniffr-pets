@@ -19,7 +19,7 @@ export default function Kit() {
   const [a, b] = pets;
   const cards = a && b ? { pet: cardFor.pet(a), match: cardFor.match(a, b), playdate: cardFor.playdate(a, b, { park: "Cubbon Park", day: "saturday", time: "5 pm" }, true), potd: cardFor.potd(a), badge: cardFor.badge(a, B) } : {};
   return (
-    <Frame wide>
+    <Frame wide scroll>
       <div data-testid="kit-page" className="wrap py-16 space-y-16">
         <section><Kicker>Frames · xl / lg / md / sm</Kicker>
           <div data-testid="kit-frames" className="mt-6 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-10 justify-items-center">

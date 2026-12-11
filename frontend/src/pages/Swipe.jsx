@@ -162,12 +162,12 @@ export default function Swipe() {
   return (
     <Frame app wide edge clear>
       <div data-testid="near-you-page" className="h-full flex flex-col wrap !px-4 md:!px-8">
-        <header data-testid="near-you-header" className="shrink-0 pt-3 lg:pt-8 pb-2 -mx-4 px-4 md:-mx-8 md:px-8 bg-[color-mix(in_srgb,var(--paper)_90%,transparent)] lg:bg-transparent">
-          <p className="kicker flex items-center gap-3 min-w-0"><span data-testid="near-you-area" className="truncate">Near you · {areaName}</span>
+        <header data-testid="near-you-header" className="shrink-0 pt-3 lg:pt-[2vh] pb-2 -mx-4 px-4 md:-mx-8 md:px-8 bg-[color-mix(in_srgb,var(--paper)_90%,transparent)] lg:bg-transparent lg:flex lg:items-end lg:justify-between lg:gap-6">
+          <div className="min-w-0"><p className="kicker flex items-center gap-3 min-w-0"><span data-testid="near-you-area" className="truncate">Near you · {areaName}</span>
             <button type="button" data-testid="btn-change-location" onClick={() => setAskLoc(true)} className="btn-text shrink-0">{area ? "change" : "set location"}</button>
           </p>
-          <h1 data-testid="near-you-title" className="t-h2 !text-[30px] lg:!text-[56px] mt-1 lg:mt-3">Who's <em>sniffing</em> around</h1>
-          <div data-testid="deck-filter-row" className="mt-2 lg:mt-5 flex items-center gap-2 overflow-x-auto hide-scroll">
+          <h1 data-testid="near-you-title" className="t-h2 !text-[30px] mt-1">Who's <em>sniffing</em> around</h1></div>
+          <div data-testid="deck-filter-row" className="mt-2 lg:mt-0 lg:pb-1 flex items-center gap-2 overflow-x-auto hide-scroll">
             <Tag on className={tagCls} data-testid="filter-pill-radius" onClick={() => setFilters(true)}>{(RADII.find(([v]) => v === filt.radius) || RADII[4])[1]}</Tag>
             <Tag on={!!filt.species} className={tagCls} data-testid="filter-pill-species" onClick={() => setFilters(true)}>{filt.species ? `${filt.species}s` : "all pets"}</Tag>
             <Tag on={!!filt.looking} className={tagCls} data-testid="filter-pill-looking" onClick={() => setFilters(true)}>looking for: {filt.looking || "any"}</Tag>
@@ -177,12 +177,12 @@ export default function Swipe() {
             {phone && <Tag className={tagCls} data-testid="open-parks" onClick={() => setSheet("parks")}>parks</Tag>}
           </div>
         </header>
-        <div className="flex-1 min-h-0 grid lg:grid-cols-[280px_minmax(0,1fr)_300px] gap-8 mt-2 lg:mt-6 pb-2 lg:pb-6">
-          {!phone && <aside data-testid="near-you-left" className="panel !bg-[var(--paper)] p-5 min-h-0 overflow-y-auto hide-scroll"><MostSniffed /></aside>}
-          <main data-testid="swipe-deck-container" className="min-h-0 flex flex-col w-full max-w-[460px] mx-auto">
+        <div className="flex-1 min-h-0 grid lg:grid-cols-[280px_minmax(0,1fr)_300px] gap-8 lg:gap-6 mt-2 lg:mt-[1.2vh] pb-2">
+          {!phone && <aside data-testid="near-you-left" className="panel !bg-[var(--paper)] min-h-0 overflow-hidden"><div className="scroll-panel h-full p-5"><MostSniffed /></div></aside>}
+          <main data-testid="swipe-deck-container" className="min-h-0 flex flex-col w-full max-w-[460px] lg:max-w-[min(100%,max(460px,52vh))] mx-auto">
             {view === "map" ? <div data-testid="map-view-area" className="relative z-0 flex-1 min-h-[300px]"><Suspense fallback={<Loading />}><MapView area={area} /></Suspense></div> : (
               <>
-                <div className="relative flex-1 min-h-[240px] mt-10 lg:mt-12">
+                <div className="relative flex-1 min-h-[200px] mt-10 lg:mt-[6.4vh]">
                   {deck && deck[0] && <Ledge art="ledge-cat-rolling" e={0.97} className="deck-ledge" />}
                   {deck === null && <div className="absolute inset-0 flex items-center justify-center"><Loading /></div>}
                   {deck && deck.length === 0 && (
@@ -194,12 +194,12 @@ export default function Swipe() {
                   {deck && deck[1] && <UnderCard key={`u-${deck[1].id}`} pet={deck[1]} />}
                   {deck && deck[0] && <TopCard key={deck[0].id} ref={top} pet={deck[0]} onDone={onDone} onMore={setMore} />}
                 </div>
-                {deck?.length > 0 && <div data-testid="swipe-actions" className="shrink-0 pt-3 pb-1 -mx-4 px-4 lg:mx-0 lg:px-0 bg-[color-mix(in_srgb,var(--paper)_90%,transparent)] lg:bg-transparent"><SwipeButtons onAction={(a) => top.current?.fly(a)} /></div>}
+                {deck?.length > 0 && <div data-testid="swipe-actions" className="shrink-0 pt-3 pb-1 -mx-4 px-4 lg:mx-0 lg:px-0 bg-[color-mix(in_srgb,var(--paper)_90%,transparent)] lg:bg-transparent"><SwipeButtons small={!phone && window.innerHeight < 880} onAction={(a) => top.current?.fly(a)} /></div>}
               </>
             )}
-            {!phone && view !== "map" && deck?.length > 0 && <p data-testid="keyboard-hint" className="caption text-center mt-3">← pass · → sniff · ↑ super treat · space flip</p>}
+            {!phone && window.innerHeight >= 880 && view !== "map" && deck?.length > 0 && <p data-testid="keyboard-hint" className="caption text-center mt-3">← pass · → sniff · ↑ super treat · space flip</p>}
           </main>
-          {!phone && <aside data-testid="near-you-right" className="panel !bg-[var(--paper)] p-5 min-h-0 overflow-y-auto hide-scroll"><ParksCol /></aside>}
+          {!phone && <aside data-testid="near-you-right" className="panel !bg-[var(--paper)] min-h-0 overflow-hidden"><div className="scroll-panel h-full p-5"><ParksCol /></div></aside>}
         </div>
       </div>
       <Sheet open={sheet === "top"} onClose={() => setSheet(null)} title="Most sniffed" testId="most-sniffed-sheet"><MostSniffed /></Sheet>

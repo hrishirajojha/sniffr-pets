@@ -39,7 +39,7 @@ const Row = ({ m, onOpen, active }) => (
     <PetFrame pet={m.pet} size="sm" style={{ "--pf-w": "60px" }} />
     <div className="flex-1 min-w-0">
       <div className="flex items-baseline gap-2">
-        <span data-testid="inbox-pet-name" className="f-display text-[26px] leading-none truncate">{m.pet.name}</span>
+        <span data-testid="inbox-pet-name" className="f-display text-[24px] leading-none truncate">{m.pet.name}</span>
         {m.overall != null && <span className="caption !text-[16px] shrink-0">{m.overall}% match</span>}
         {m.demo && <span className="text-[16px] text-[var(--ink-2)] shrink-0">demo pet</span>}
       </div>
@@ -52,7 +52,7 @@ const Row = ({ m, onOpen, active }) => (
   </Go>
 );
 
-export default function Inbox({ embedded, onOpen, activeId }) {
+export default function Inbox({ embedded, onOpen, activeId, Pane, chatId }) {
   const nav = useNavigate();
   const { loaded, signedIn } = useSignedIn();
   const [items, setItems] = useState(null);
@@ -81,35 +81,48 @@ export default function Inbox({ embedded, onOpen, activeId }) {
       </div>
     </Wrap>
   );
+  const pane = !!Pane;
+  const emb = embedded || pane;
+  const open = pane ? (m) => nav(`/chat/${m}`) : onOpen;
   const fresh = (items || []).filter((m) => m.new);
   const convos = (items || []).filter((m) => !m.new);
-  return (
-    <Wrap>
-      <div data-testid={embedded ? "sidebar-inbox" : "inbox-page"} className={embedded ? "pb-10" : "paper-panel pb-10 mt-6 md:mt-10 mx-3"}>
-        <div className="px-5 pt-6 md:pt-10 pb-2">
-          <p className="kicker">{items ? `${items.length} ${items.length === 1 ? "match" : "matches"}` : "Matches"}</p>
-          <h1 className="t-h2 !text-[36px] md:!text-[56px] mt-2">Your <em>matches</em></h1>
-        </div>
-        {!items && !err && <div className="h-60 flex items-center justify-center"><Loading /></div>}
-        {err && <p className="t-body px-5 mt-10">{err}</p>}
-        {items && items.length === 0 && <EmptyState testId="inbox-empty" line="No matches yet. Go sniff some profiles." action="start swiping" onAction={() => nav("/swipe")} />}
-        {fresh.length > 0 && <NewRow items={fresh} onOpen={onOpen} />}
-        {convos.length > 0 && (
-          <div data-testid="inbox-conversations" className="mt-4 border-b border-[var(--rule)]">
-            <p className="kicker px-5 pb-3">Conversations</p>
-            {convos.map((m) => <Row key={m.id} m={m} onOpen={onOpen} active={m.id === activeId} />)}
-          </div>
-        )}
-        {items && items.length > 0 && items.length < 4 && (
-          <div data-testid="inbox-small-pack" className="panel mx-5 mt-10 px-6 py-8 flex flex-col sm:flex-row items-center gap-6 text-center sm:text-left">
-            <img src="/art/critter-golden-sitting.png" alt="" className="w-[130px] h-[130px] object-contain shrink-0" />
-            <div>
-              <p className="f-display text-[26px] leading-[1.15]">Your pack is small (for now). More sniffs, more friends.</p>
-              <button type="button" data-testid="inbox-keep-sniffing" onClick={() => nav("/swipe")} className="btn btn-red mt-5">keep sniffing</button>
-            </div>
-          </div>
-        )}
+  const list = (
+    <div data-testid={emb ? "sidebar-inbox" : "inbox-page"} className={emb ? "pb-10" : "paper-panel pb-10 mt-6 md:mt-10 mx-3"}>
+      <div className="px-5 pt-6 pb-2">
+        <p className="kicker">{items ? `${items.length} ${items.length === 1 ? "match" : "matches"}` : "Matches"}</p>
+        <h1 className="t-h2 !text-[36px] md:!text-[56px] mt-2">Your <em>matches</em></h1>
       </div>
-    </Wrap>
+      {!items && !err && <div className="h-60 flex items-center justify-center"><Loading /></div>}
+      {err && <p className="t-body px-5 mt-10">{err}</p>}
+      {items && items.length === 0 && <EmptyState testId="inbox-empty" line="No matches yet. Go sniff some profiles." action="start swiping" onAction={() => nav("/swipe")} />}
+      {fresh.length > 0 && <NewRow items={fresh} onOpen={open} />}
+      {convos.length > 0 && (
+        <div data-testid="inbox-conversations" className="mt-4 border-b border-[var(--rule)]">
+          <p className="kicker px-5 pb-3">Conversations</p>
+          {convos.map((m) => <Row key={m.id} m={m} onOpen={open} active={m.id === (pane ? chatId : activeId)} />)}
+        </div>
+      )}
+      {items && items.length > 0 && items.length < 4 && (
+        <div data-testid="inbox-small-pack" className={`panel mx-5 mt-10 px-6 py-8 flex flex-col ${pane ? "" : "sm:flex-row sm:text-left"} items-center gap-6 text-center`}>
+          <img src="/art/critter-golden-sitting.png" alt="" className="w-[110px] h-[110px] object-contain shrink-0" />
+          <div>
+            <p className="f-display text-[24px] leading-[1.15]">Your pack is small (for now). More sniffs, more friends.</p>
+            <button type="button" data-testid="inbox-keep-sniffing" onClick={() => nav("/swipe")} className="btn btn-red mt-5">keep sniffing</button>
+          </div>
+        </div>
+      )}
+    </div>
   );
+  if (pane) return (
+    <Frame app wide>
+      <div data-testid="messenger" className="h-full px-8 py-4 grid grid-cols-[320px_minmax(0,1fr)] gap-4">
+        <aside data-testid="messenger-list" className="paper-panel min-h-0 overflow-hidden"><div className="scroll-panel h-full">{list}</div></aside>
+        <section data-testid="messenger-chat" className="paper-panel min-h-0 overflow-hidden flex flex-col">
+          {chatId ? <div className="flex-1 min-h-0"><Pane key={chatId} embedId={chatId} onClose={() => nav("/inbox")} /></div>
+            : <div className="m-auto"><EmptyState testId="messenger-empty" line="Pick a match to say hi." /></div>}
+        </section>
+      </div>
+    </Frame>
+  );
+  return <Wrap>{list}</Wrap>;
 }

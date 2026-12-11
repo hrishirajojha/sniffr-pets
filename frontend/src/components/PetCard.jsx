@@ -7,7 +7,7 @@ import { PetFrame } from "./PetFrame";
 const Front = ({ pet, onMore }) => (
   <div className="absolute inset-0 panel !bg-[var(--paper)] p-4 flex flex-col items-center overflow-hidden" style={{ backfaceVisibility: "hidden" }}>
     <div data-testid="card-photo-area" className="min-h-0 flex-1 w-full flex items-center justify-center" style={{ containerType: "size" }}>
-      <PetFrame pet={pet} size="lg" style={{ "--pf-w": "min(340px, 76cqh, 94cqw)" }} />
+      <PetFrame pet={pet} size="lg" style={{ "--pf-w": "min(420px, 76cqh, 94cqw)" }} />
     </div>
     <div className="w-full pt-3">
       <div className="flex items-start justify-between gap-2">
@@ -18,7 +18,7 @@ const Front = ({ pet, onMore }) => (
         )}
       </div>
       <p data-testid="card-distance" className="kicker mt-2">{[pet.near || pet.distance, pet.breed || pet.species, `${pet.age} yrs`].filter(Boolean).join(" · ")}</p>
-      <div className="mt-3 flex flex-wrap gap-1.5">{(pet.traits || []).slice(0, 3).map((t) => <span key={t} className="tag">{t}</span>)}</div>
+      <div className={`mt-3 flex gap-1.5 ${window.innerWidth >= 1024 && window.innerHeight < 880 ? "flex-nowrap overflow-hidden" : "flex-wrap"}`}>{(pet.traits || []).slice(0, 3).map((t) => <span key={t} className="tag">{t}</span>)}</div>
     </div>
   </div>
 );

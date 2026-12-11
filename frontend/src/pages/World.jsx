@@ -308,10 +308,10 @@ export default function World() {
           </div>
         </div>
         {desk ? (
-          <aside data-testid="world-side-panel" className="paper-panel overflow-y-auto hide-scroll min-h-0 mt-4">
+          <aside data-testid="world-side-panel" className="paper-panel overflow-hidden min-h-0 mt-4 mb-2"><div className="scroll-panel h-full">
             <AnimatePresence mode="wait">{country ? <motion.div key={country.cc} initial={{ x: 40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: 40, opacity: 0 }}>{panel}</motion.div>
               : <motion.div key="board" ref={boardRef} initial={{ opacity: 0 }} animate={{ opacity: 1 }}>{board$}</motion.div>}</AnimatePresence>
-          </aside>
+          </div></aside>
         ) : (
           <>
             <div ref={boardRef} className="paper-panel mx-3 mt-4 mb-6">{board$}</div>

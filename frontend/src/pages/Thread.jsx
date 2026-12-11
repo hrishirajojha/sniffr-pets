@@ -104,7 +104,7 @@ export default function Thread({ embedId, onClose }) {
   const [reportOpen, setReportOpen] = useState(false);
   const [blockOpen, setBlockOpen] = useState(false);
   const end = useRef(null);
-  const Wrap = useMemo(() => (embedId ? ({ children }) => <div className="relative h-full flex flex-col">{children}</div> : ({ children }) => <Frame app paws>{children}</Frame>), [embedId]);
+  const Wrap = useMemo(() => (embedId ? ({ children }) => <div className="relative h-full flex flex-col"><div aria-hidden="true" className="pat-beans absolute inset-0 opacity-[.35] pointer-events-none" />{children}</div> : ({ children }) => <Frame app paws>{children}</Frame>), [embedId]);
   const goBack = useBack("/");
   const back = useCallback(() => (onClose ? onClose() : goBack()), [onClose, goBack]); // eslint-disable-line react-hooks/exhaustive-deps
   const lastTyping = useRef(0);
@@ -185,9 +185,9 @@ export default function Thread({ embedId, onClose }) {
   const rep = data.match.report;
   return (
     <Wrap>
-      <div data-testid="chat-thread-page" className="h-full flex flex-col">
+      <div data-testid="chat-thread-page" className="relative h-full flex flex-col">
         <Header data={data} onMenu={() => setMenu(true)} onBack={back} />
-        <div className="flex-1 overflow-y-auto hide-scroll px-3.5 py-4 flex flex-col gap-3">
+        <div data-testid="chat-messages" className="flex-1 min-h-0 scroll-panel px-3.5 py-4 flex flex-col gap-3">
           <div data-testid="chat-match-banner" className="self-center text-center">
             <span className="caption">you matched on {new Date(data.match.created_at).toLocaleDateString([], { day: "numeric", month: "short" })}{rep ? ` · ${rep.overall}% compatible` : ""}</span>
           </div>

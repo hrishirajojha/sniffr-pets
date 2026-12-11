@@ -280,3 +280,9 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 - Text sits on `.paper-panel` (paper at 95%): top 10, pet page, report, inbox, world title/board, home potd text + sticker book, match screen, sign-in.
 - Known: creator demo mode (?demo=1) can no longer match because its Waffles pet is hidden and has no crop (complete-pet rule). Match-screen sticker toasts can still cover the lower buttons for ~3s at 1440.
 - BEFORE PUBLISH: delete frontend/public/review.
+
+## One-screen app shell (Dec 2026) — self-checked with /app/design/fit_check.py at 1280×720, 1366×768, 1440×900, 1536×864, 1920×1080, 2560×1440 (0 failures); no testing agent run
+- Frame: every non-homepage page is 100dvh = nav + content + FaceStrip (faces + "made with emergent" sticker). Green SiteFooter only on the homepage (immersive). On >=1024px the content area never scrolls (`fit`); `scroll` prop keeps Admin/Kit scrollable inside the content area. Phones still scroll inside the content area.
+- Height-driven type in `.app-shell` (t-h1/t-h2/t-h3 clamp with vh). `.scroll-panel` = inner list scrolling with thin scrollbar + bottom fade.
+- Create: one wide kraft card, 45% visual / 55% fields, buttons pinned (data-testid create-actions). Near you: header in one row, small swipe buttons under 880px height. Messenger: App.js `Messenger` -> Inbox with Pane={Chat} on >=1024px (320px list + chat), phones keep list -> chat. Pet page: frame + two sub-columns + compact sticker row (+ compact "more pets" when height >= 860). Top 10: 2×5 grid. Report: three columns.
+- fit_check.py also saves screenshots to public/review (delete before publish) and needs /tmp/pet.jpg (any pet photo).

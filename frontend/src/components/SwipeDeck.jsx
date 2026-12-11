@@ -77,8 +77,8 @@ const ActBtn = ({ onClick, testId, label, size, fill, children, disabled, onHove
   </button>
 );
 
-export const SwipeButtons = ({ onAction, disabled, onSniffHover }) => (
-  <div className="flex items-end justify-center gap-6">
+export const SwipeButtons = ({ onAction, disabled, onSniffHover, small = false }) => (
+  <div className="flex items-end justify-center gap-6" style={small ? { zoom: 0.78 } : undefined}>
     <ActBtn testId="btn-swipe-nope" label="pass" size={72} fill="#FFFFFF" disabled={disabled} onClick={() => onAction("pass")}>
       <svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="var(--ink)" strokeWidth="5.5" strokeLinecap="round" aria-hidden="true"><path d="M7 8c6 5 13 12 20 19" /><path d="M27 7C21 13 13 20 8 27" /></svg>
     </ActBtn>

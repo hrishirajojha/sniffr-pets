@@ -3,7 +3,7 @@ import { useParams, useNavigate, Link } from "react-router-dom";
 import { createPortal } from "react-dom";
 import { AnimatePresence } from "framer-motion";
 import { toast } from "@/lib/toast";
-import Frame from "../components/Frame";
+import Frame, { useWidth } from "../components/Frame";
 import { PetFrame, THEMES, themeOf, themeColor } from "../components/PetFrame";
 import { SwipeButtons } from "../components/SwipeDeck";
 import { MatchScreen } from "../components/MatchScreen";
@@ -20,10 +20,10 @@ import { useSwipe, ME_FALLBACK } from "./Swipe";
 
 const active = (p) => ({ id: p.id, name: p.name, photo_url: p.photo_url, species: p.species, crop: p.crop, frame: p.frame });
 
-const Facts = ({ rows }) => (
-  <dl data-testid="pet-facts" className="mt-6 border-t border-[var(--rule)]">
+const Facts = ({ rows, tight }) => (
+  <dl data-testid="pet-facts" className={`border-t border-[var(--rule)] ${tight ? "mt-3" : "mt-6"} ${tight && rows.length > 6 ? "grid grid-cols-2 gap-x-5" : ""}`}>
     {rows.map(([k, v, id]) => (
-      <div key={k} className="flex items-baseline justify-between gap-6 py-2.5 border-b border-[var(--rule)]">
+      <div key={k} className={`flex items-baseline justify-between gap-4 border-b border-[var(--rule)] ${tight ? "py-[0.7vh]" : "py-2.5"}`}>
         <dt className="text-[16px] text-[var(--ink-2)]">{k}</dt><dd data-testid={id} className="text-[16px] font-medium text-right">{v}</dd>
       </div>
     ))}
@@ -101,18 +101,18 @@ const OwnerActions = ({ pet, onPet, onShare }) => {
   const copy = async () => { ev("share_clicked", "copy"); try { await navigator.clipboard.writeText(link); toast("Link copied."); } catch { toast(link); } };
   return (
     <div data-testid="owner-pet-view">
-      <div className="mt-7 flex flex-wrap gap-3">
+      <div className="mt-7 lg:mt-0 flex flex-wrap gap-3">
         <button type="button" data-testid="adjust-photo-btn" className="btn" onClick={() => setAdjust(true)}>adjust photo</button>
         <button type="button" data-testid="edit-profile-btn" className="btn" onClick={() => setEdit(true)}>edit profile</button>
         </div>
       <div><button type="button" data-testid="pet-share-card-btn" className="btn btn-red" onClick={onShare}><Peek pet="indie" />share card</button></div>
       <button type="button" data-testid="btn-swipe-as-pet" onClick={() => { setActivePet(active(pet)); nav("/swipe"); }} className="btn mt-4">{getActivePet()?.id === pet.id ? `keep swiping as ${pet.name}` : `swipe as ${pet.name}`}</button>
-      <div data-testid="second-photo" className="mt-8 pt-5 border-t border-[var(--rule)]">
+      <div data-testid="second-photo" className="mt-8 pt-5 lg:mt-3 lg:pt-3 border-t border-[var(--rule)]">
         <p className="kicker">Second photo</p>
         <div className="mt-3 flex items-center gap-4">
           {photo2 && <img data-testid="second-photo-thumb" src={imgSrc(photo2)} alt="" className="w-[72px] h-[72px] object-cover shrink-0 border border-[var(--rule)]" />}
           <div>
-            <p className="caption !text-[16px]">{photo2 ? "Shown on your meet-my-pet card." : "Add one more shot for your meet-my-pet card."}</p>
+            <p className="caption !text-[16px] lg:hidden">{photo2 ? "Shown on your meet-my-pet card." : "Add one more shot for your meet-my-pet card."}</p>
             <div className="flex flex-wrap items-center gap-x-6">
               <button type="button" data-testid="second-photo-btn" disabled={busy2} onClick={() => fileRef.current?.click()} className="btn-text">{busy2 ? "fetching…" : photo2 ? "change photo" : "add a second photo"}</button>
               {photo2 && <button type="button" data-testid="second-photo-remove" disabled={busy2} onClick={() => setSecond({ photo2: "" }, "Second photo removed.")} className="btn-text btn-danger">remove</button>}
@@ -121,16 +121,16 @@ const OwnerActions = ({ pet, onPet, onShare }) => {
         </div>
         <input ref={fileRef} data-testid="second-photo-input" type="file" accept="image/*" className="hidden" onChange={pickSecond} />
       </div>
-      <div className="mt-6 pt-5 border-t border-[var(--rule)]">
+      <div className="mt-6 pt-5 lg:mt-3 lg:pt-3 border-t border-[var(--rule)]">
         <p className="kicker">Fan club link</p>
         <p data-testid="pet-share-link" className="text-[16px] text-[var(--ink-2)] mt-2 truncate">{link}</p>
         <div className="flex flex-wrap items-center gap-x-6">
           <button type="button" data-testid="btn-copy-pet-link" onClick={copy} className="btn-text">copy link</button>
           <Link to="/create" data-testid="btn-add-another-pet" className="btn-text">add another pet</Link>
         </div>
-        <div data-testid="pet-profile-settings" className="mt-3 flex items-center gap-3">
+        <div data-testid="pet-profile-settings" className="mt-3 lg:mt-1 flex items-center gap-3">
           <Tag on={showDist} data-testid="toggle-show-distance" role="switch" aria-checked={showDist} onClick={toggleDist}>show my distance: {showDist ? "on" : "off"}</Tag>
-          <span className="caption !text-[16px]">Others only see a rough bucket like "~2 km".</span>
+          <span className="caption !text-[16px] lg:hidden">Others only see a rough bucket like "~2 km".</span>
         </div>
       </div>
       {adjust && <AdjustOverlay pet={pet} onClose={() => setAdjust(false)} onSaved={saved} />}
@@ -145,7 +145,7 @@ const VisitorActions = ({ pet, onShare }) => {
   const { me, match, setMatch, send } = useSwipe();
   const act = async (action) => { setResult({ action }); const d = await send(pet, action); if (d?.already) setResult({ action, already: true }); };
   return (
-    <div data-testid="public-pet-container" className="mt-7">
+    <div data-testid="public-pet-container" className="mt-7 lg:mt-2">
       {!result ? <div className="flex justify-start"><SwipeButtons onAction={act} /></div> : (
         <div data-testid="public-swipe-result" className="panel p-5">
           <p className="f-display text-[28px] leading-tight">{result.already ? "You already voted." : result.action === "pass" ? "Noted. Ouch." : result.action === "treat" ? "Super treat sent." : "Sniff sent."}</p>
@@ -164,7 +164,7 @@ const VisitorActions = ({ pet, onShare }) => {
   );
 };
 
-const MorePets = ({ pet }) => {
+const MorePets = ({ pet, compact = false }) => {
   const area = useArea();
   const [pets, setPets] = useState(null);
   useEffect(() => {
@@ -174,6 +174,12 @@ const MorePets = ({ pet }) => {
   }, [pet.id]);
   const where = area && !["your area", "near you", "unknown"].includes(area.area) ? area.area : pet.area || "you";
   if (!pets?.length) return null;
+  if (compact) return (
+    <section data-testid="more-pets" className="shrink-0 mt-3 pt-3 border-t border-[var(--rule)] flex items-center gap-5">
+      <p className="kicker shrink-0">More pets near {where}</p>
+      {pets.map((p) => <Link key={p.id} to={`/pet/${p.id}`} data-testid={`more-pet-${p.id}`} className="flex items-center gap-2 min-w-0"><PetFrame pet={p} size="sm" style={{ "--pf-w": "48px" }} /><span className="f-display text-[20px] leading-none truncate">{p.name}</span></Link>)}
+    </section>
+  );
   return (
     <section data-testid="more-pets" className="mt-16 pt-10 border-t border-[var(--rule)]">
       <p className="kicker">Keep sniffing</p>
@@ -210,26 +216,38 @@ export default function PetPage() {
     ...(pet.is_owner ? [["Sniffs, all time", pet.sniffs, "pet-sniff-counter-stat"], ["Super treats", pet.super_treats, "pet-treat-counter-stat"], ["Matches", pet.matches, "pet-match-counter-stat"], ["Chats", pet.chats || 0, "pet-chat-counter-stat"]] : []),
   ];
   const motto = pet && (pet.motto || (pet.bio || "").split("\n")[0]);
+  const desk = useWidth() >= 1024;
+  const more = pet && (
+    <>
+      <Facts rows={facts} tight={desk} />
+      {(pet.traits || []).length > 0 && <div data-testid="pet-quirks" className="mt-5 lg:mt-3 flex flex-wrap gap-2">{pet.traits.slice(0, 3).map((t) => <span key={t} className="tag">{t}</span>)}</div>}
+    </>
+  );
   return (
     <Frame wide>
-      <div data-testid="pet-page" className="wrap pt-8 md:pt-14 pb-10"><div className="paper-panel p-5 md:p-10">
+      <div data-testid="pet-page" className="wrap pt-8 pb-10 lg:py-3 lg:h-full"><div className="paper-panel p-5 lg:p-5 lg:h-full">
         {missing && <EmptyState testId="pet-missing" line="This pet ran off. No profile here." action="see who's near you" onAction={() => nav("/swipe")} />}
         {!pet && !missing && <div className="py-24 flex justify-center"><Loading /></div>}
         {pet && (
           <>
-            <div className="grid md:grid-cols-12 gap-10 md:gap-8 items-start">
-              <div className="md:col-span-7 flex justify-center"><PetFrame testId="pet-page-frame" pet={pet} size="xl" style={{ "--pf-w": "min(460px, 100%)" }} /></div>
-              <div className="md:col-span-5">
-                <p data-testid="pet-kicker" className="kicker">{[pet.near || pet.distance, pet.breed || pet.species, `${pet.age} yrs`].filter(Boolean).join(" · ")}</p>
-                <h1 data-testid="pet-name" className="t-h1 mt-3 break-words">{pet.name}</h1>
-                {motto && <p data-testid="pet-motto" className="f-display italic text-[24px] leading-[1.25] mt-4">{motto}</p>}
-                <Facts rows={facts} />
-                {(pet.traits || []).length > 0 && <div data-testid="pet-quirks" className="mt-5 flex flex-wrap gap-2">{pet.traits.slice(0, 3).map((t) => <span key={t} className="tag">{t}</span>)}</div>}
-                {pet.is_owner ? <OwnerActions pet={pet} onPet={setPet} onShare={() => setShare(true)} /> : <VisitorActions pet={pet} onShare={() => setShare(true)} />}
+            <div className="grid lg:grid-cols-[auto_minmax(0,1fr)] gap-6 lg:gap-8 items-start lg:items-stretch lg:h-full">
+              <div className="flex justify-center items-center min-h-0"><PetFrame testId="pet-page-frame" pet={pet} size="xl" style={{ "--pf-w": desk ? "clamp(256px, 41.6vh, 496px)" : "min(460px, 100%, 31vh)" }} /></div>
+              <div className="min-w-0 min-h-0 lg:flex lg:flex-col">
+                <div className="lg:flex-1 lg:min-h-0 lg:grid lg:grid-cols-2 lg:gap-8 lg:overflow-y-auto hide-scroll">
+                  <div className="min-w-0">
+                    <p data-testid="pet-kicker" className="kicker">{[pet.near || pet.distance, pet.breed || pet.species, `${pet.age} yrs`].filter(Boolean).join(" · ")}</p>
+                    <h1 data-testid="pet-name" className="t-h1 mt-3 lg:mt-1 break-words">{pet.name}</h1>
+                    {motto && <p data-testid="pet-motto" className="f-display italic text-[24px] lg:text-[clamp(18px,2.8vh,24px)] leading-[1.25] mt-4 lg:mt-2">{motto}</p>}
+                    {desk && more}
+                  </div>
+                  <div className="min-w-0 pet-actions">{pet.is_owner ? <OwnerActions pet={pet} onPet={setPet} onShare={() => setShare(true)} /> : <VisitorActions pet={pet} onShare={() => setShare(true)} />}{!desk && more}</div>
+                </div>
+                {desk && <StickerBook pet={pet} own={pet.is_owner} compact />}
+                {desk && window.innerHeight >= 860 && <MorePets pet={pet} compact />}
               </div>
             </div>
-            <StickerBook pet={pet} own={pet.is_owner} />
-            <MorePets pet={pet} />
+            {!desk && <StickerBook pet={pet} own={pet.is_owner} />}
+            {!desk && <MorePets pet={pet} />}
             <ShareDialog card={share ? cardFor.pet(pet) : null} open={share} onClose={() => setShare(false)} name={`sniffr-${pet.name}`} />
           </>
         )}

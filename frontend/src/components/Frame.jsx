@@ -141,18 +141,29 @@ export const DesktopNav = ({ overlay = false, extra = null, solid: solidProp }) 
   );
 };
 
-export default function Frame({ children, wide = false, immersive = false, navExtra = null, app = false, edge = false, paws = false, plainFooter = false, clear = false, bg = null }) {
+// the row of drawn faces along the bottom of every app page, plus the emergent sticker
+const FaceStrip = () => (
+  <div data-testid="face-strip" className="face-strip" aria-hidden="false">
+    <div className="face-row" aria-hidden="true">{HEADS.map((h) => <img key={h} src={`/art/${h}.png`} alt="" />)}</div>
+    <a data-testid="footer-made-with-emergent" href={EMERGENT_URL} target="_blank" rel="noopener noreferrer" onClick={() => ev("emergent_clicked")} className="made-stk">made with emergent ↗</a>
+  </div>
+);
+
+export default function Frame({ children, wide = false, immersive = false, navExtra = null, app = false, edge = false, paws = false, clear = false, bg = null, scroll = false }) {
   const { pathname } = useLocation();
   const kind = bg || (BACKS.find(([p]) => pathname.startsWith(p)) || [])[1] || "paper";
   const solid = useSolidAfterHero(immersive);
+  const desk = useWidth() >= 1024;
+  const fit = app || (desk && !scroll && !immersive);
   return (
-    <div data-testid="page-shell" className="relative h-[100dvh] w-full overflow-hidden flex flex-col">
+    <div data-testid="page-shell" className={`relative h-[100dvh] w-full overflow-hidden flex flex-col ${immersive ? "" : "app-shell"}`}>
       <div data-testid="pet-scene" data-tone={kind} className="scene" aria-hidden="true"><SceneBack kind={kind} soft={paws} />{edge && <EdgePets size={130} clear={clear} className="top-[60px] md:top-[84px] opacity-90" />}</div>
       <DesktopNav overlay={immersive} extra={navExtra} solid={immersive ? solid : undefined} />
-      <div id="frame-scroll" className="relative z-[10] flex-1 min-h-0 overflow-y-auto overflow-x-hidden hide-scroll flex flex-col">
-        <div className={`w-full ${wide ? "" : "max-w-[720px] mx-auto"} ${app ? "flex-1 min-h-0" : ""}`} style={app ? undefined : { flex: "1 0 auto" }}>{children}</div>
-        {!app && <SiteFooter heads={!plainFooter} />}
+      <div id="frame-scroll" className={`relative z-[10] flex-1 min-h-0 overflow-x-hidden hide-scroll flex flex-col ${fit && desk ? "overflow-y-hidden" : "overflow-y-auto"}`}>
+        <div className={`w-full mx-auto ${wide ? (immersive ? "" : "max-w-[1440px]") : "max-w-[720px]"} ${fit ? "flex-1 min-h-0" : ""}`} style={fit ? undefined : { flex: "1 0 auto" }}>{children}</div>
+        {immersive && <SiteFooter />}
       </div>
+      {!immersive && <FaceStrip />}
     </div>
   );
 }

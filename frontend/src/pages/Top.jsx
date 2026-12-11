@@ -5,12 +5,12 @@ import { Leaderboard } from "../components/Leaderboard";
 export default function Top() {
   return (
     <Frame wide>
-      <div data-testid="top-page" className="wrap pt-10 md:pt-16 pb-10"><div className="paper-panel p-5 md:p-12">
-        <p className="kicker">The top 10 · last 7 days</p>
-        <h1 className="t-h1 mt-3">Most <em>sniffed</em> this week</h1>
-        <p className="t-body mt-4">Ranked by sniffs and super treats.</p>
+      <div data-testid="top-page" className="wrap pt-10 pb-10 lg:py-4 lg:h-full"><div className="paper-panel p-5 md:p-10 lg:p-6 lg:h-full lg:flex lg:flex-col">
+        <div className="lg:flex lg:items-end lg:justify-between gap-6 shrink-0">
+          <div><p className="kicker">The top 10 · last 7 days · ranked by sniffs and super treats</p><h1 className="t-h1 mt-2">Most <em>sniffed</em> this week</h1></div>
+          <Link to="/swipe" data-testid="top-keep-sniffing" className="btn btn-red mt-5 lg:mt-0 shrink-0">keep sniffing</Link>
+        </div>
         <Leaderboard />
-        <Link to="/swipe" data-testid="top-keep-sniffing" className="btn btn-red mt-10">keep sniffing</Link>
       </div></div>
     </Frame>
   );
