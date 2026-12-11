@@ -188,3 +188,11 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 - Removed all decorative motion: sticker lift/head pop/split image/squash/drop-in, badge lift/wiggle/tilts, wordmark wag/f-wag/r-hop/heart/paw stamp, fur wisps, scroll-cue bob, mobile menu stagger. Kept: letter pops synced to video, paw dot fade, videos.
 - Sticker labels in fixed % text boxes (bone 17/17/55/20, fish 10/31/50/18), auto-fit 18→12px desktop, 13→11px two lines on mobile (<br class="m-only">). Bite instant, navigate after 0.2s.
 - Mobile: bone + fish side by side ((100vw-42px)/2), 20px under word; bottom tab bar hidden on homepage (Frame immersive); "made with emergent" bottom centre. Engine clamps word height so stickers keep ≥40px free on short screens.
+
+## Redesign status (Dec 2026) — print-magazine redesign, Parts 1-7
+- Done + tested (iteration_29): tokens/nav/footer, /public/art artwork (loaded by filename), PetFrame (9 themes), patterns, share cards (1080x1920 PNG), homepage below hero, 5-step /create, swipe card in frame, match overlay, sign-in gate, hooks (potd, treat jar, badges) in backend/hooks.py, cut-outs removed (real photos).
+- Toasts moved to top-center so they no longer cover swipe buttons on mobile.
+- NOT yet redesigned: world globe styling, inbox rows, chat playdate-invite card, /swipe editorial header. Swipe button labels sit slightly below fold at 390x844.
+- Open review notes: de-dupe quirks in create_pet; first-sniff badge depends on swipe row; unused PetIn.cutout; duplicate testid sidebar-nav-top.
+- Art redo sheet: /art-redo-sheet.jpg (bone, fish, parrot, pug, frisbee, sausage toy). User may flag files for swap by filename.
+- Data rule: soft delete only; never drop collections.

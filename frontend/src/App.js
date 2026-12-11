@@ -75,7 +75,7 @@ function App() {
         </Suspense>
       </ClerkAuthProvider>
       </MotionConfig>
-      <Toaster position="bottom-center" duration={3000} toastOptions={{ className: "toast-kraft", style: { fontFamily: "Geist, sans-serif", fontWeight: 500, color: "var(--ink)", border: "1px solid var(--rule)", borderRadius: 6, boxShadow: "none", background: "var(--kraft)" } }} style={{ zIndex: 200 }} />
+      <Toaster position="top-center" duration={3000} toastOptions={{ className: "toast-kraft", style: { fontFamily: "Geist, sans-serif", fontWeight: 500, color: "var(--ink)", border: "1px solid var(--rule)", borderRadius: 6, boxShadow: "none", background: "var(--kraft)" } }} style={{ zIndex: 200 }} />
     </BrowserRouter>
   );
 }
