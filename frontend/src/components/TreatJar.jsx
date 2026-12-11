@@ -15,7 +15,7 @@ export const JarArt = ({ treats, size = 220, tag = true }) => (
     {SLOTS.slice(0, Math.max(0, Math.min(treats, 30))).map((s, i) => (
       <img key={i} data-testid="jar-treat" src="/art/prop-treat.png" alt="" className="absolute" style={{ width: "24%", left: `${s.left}%`, bottom: `${s.bottom}%`, transform: `rotate(${s.rot}deg)` }} />
     ))}
-    {tag && treats > 30 && <span data-testid="jar-full-tag" className="tag absolute left-full ml-1 top-[42%] !min-h-0 !py-1 !px-2.5 whitespace-nowrap">30+</span>}
+    {tag && treats > 30 && <span data-testid="jar-full-tag" className="tag absolute left-full ml-1 top-[42%] whitespace-nowrap">30+</span>}
   </div>
 );
 

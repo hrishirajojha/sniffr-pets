@@ -79,12 +79,12 @@ const ActBtn = ({ onClick, testId, label, size, fill, children, disabled, onHove
 
 export const SwipeButtons = ({ onAction, disabled, onSniffHover }) => (
   <div className="flex items-end justify-center gap-6">
-    <ActBtn testId="btn-swipe-nope" label="pass" size={72} fill="var(--paper)" disabled={disabled} onClick={() => onAction("pass")}>
+    <ActBtn testId="btn-swipe-nope" label="pass" size={72} fill="#FFFFFF" disabled={disabled} onClick={() => onAction("pass")}>
       <svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="var(--ink)" strokeWidth="5.5" strokeLinecap="round" aria-hidden="true"><path d="M7 8c6 5 13 12 20 19" /><path d="M27 7C21 13 13 20 8 27" /></svg>
     </ActBtn>
     <ActBtn testId="btn-swipe-treat" label="super treat" size={64} fill="var(--butter)" disabled={disabled} onClick={() => onAction("treat")}><img src="/art/prop-treat.png" alt="" style={{ width: "62%" }} /></ActBtn>
-    <ActBtn testId="btn-swipe-sniff" label="sniff" size={84} fill="var(--paw)" disabled={disabled} onHover={onSniffHover} onClick={() => onAction("sniff")}>
-      <svg width="40" height="40" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 21C5.5 16.2 2.5 12.6 2.5 8.6 2.5 5.7 4.7 3.5 7.4 3.5c1.8 0 3.5 1 4.6 2.6 1.1-1.6 2.8-2.6 4.6-2.6 2.7 0 4.9 2.2 4.9 5.1 0 4-3 7.6-9.500 12.4z" /></svg>
+    <ActBtn testId="btn-swipe-sniff" label="sniff" size={84} fill="var(--blush)" disabled={disabled} onHover={onSniffHover} onClick={() => onAction("sniff")}>
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="#D27E60" aria-hidden="true"><path d="M12 21C5.5 16.2 2.5 12.6 2.5 8.6 2.5 5.7 4.7 3.5 7.4 3.5c1.8 0 3.5 1 4.6 2.6 1.1-1.6 2.8-2.6 4.6-2.6 2.7 0 4.9 2.2 4.9 5.1 0 4-3 7.6-9.500 12.4z" /></svg>
     </ActBtn>
   </div>
 );

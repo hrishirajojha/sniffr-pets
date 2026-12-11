@@ -14,7 +14,7 @@ import { Sheet } from "../components/Sheet";
 import { useSignedIn } from "../lib/session";
 import { MostSniffed, ParksCol } from "../components/NearYou";
 import { SignInModal } from "../components/SignInGate";
-import { EmptyState, Loading, Tag } from "../components/Kit";
+import { EmptyState, Loading, Tag, Peek } from "../components/Kit";
 import { http, deviceId, getActivePet, setActivePet, takeDeck, errMsg, getPack, setPack, packParam, isDemo, shareLink, LOOKING } from "../lib/api";
 const MapView = lazy(() => import("../components/MapView").then((m) => ({ default: m.MapView })));
 
@@ -74,7 +74,7 @@ const MoreSheet = ({ pet, onClose }) => {
     <Sheet open={!!pet} onClose={onClose} title={pet ? `${pet.name}` : ""} testId="card-more-sheet">
       {pet && (
         <div className="flex flex-col items-start gap-3">
-          <button data-testid="more-view-profile" onClick={() => nav(`/pet/${pet.id}`)} className="btn btn-red">view full profile</button>
+          <button data-testid="more-view-profile" onClick={() => nav(`/pet/${pet.id}`)} className="btn">view full profile</button>
           <button data-testid="more-copy-link" onClick={copy} className="btn">copy {pet.name}'s link</button>
           <p className="caption mt-1">owner: {pet.owner_name || "a very proud human"} · {pet.is_seed ? "demo pet" : "real pet"}</p>
         </div>
@@ -185,8 +185,8 @@ export default function Swipe() {
                   {deck === null && <div className="absolute inset-0 flex items-center justify-center"><Loading /></div>}
                   {deck && deck.length === 0 && (
                     <div data-testid="deck-empty" className="absolute inset-0 panel !bg-[var(--paper)] flex flex-col items-center justify-center overflow-y-auto">
-                      <EmptyState line={area && filt.radius < 30 ? "Nobody new this close. Try a wider walk." : "You sniffed everyone. Go touch some grass."} action="see the top 10" onAction={() => nav("/top")} />
-                      {area && filt.radius < 30 && <button type="button" data-testid="btn-widen-radius" onClick={() => onFilters({ ...filt, radius: 30 })} className="btn btn-red mb-6">show my whole city</button>}
+                      <EmptyState line={area && filt.radius < 30 ? "Nobody new this close. Try a wider walk." : "You sniffed everyone. Go touch some grass."} action="see the top 10" onAction={() => nav("/top")} peek={area && filt.radius < 30 ? null : "tabby"} />
+                      {area && filt.radius < 30 && <button type="button" data-testid="btn-widen-radius" onClick={() => onFilters({ ...filt, radius: 30 })} className="btn btn-red mb-6"><Peek pet="tabby" />show my whole city</button>}
                     </div>
                   )}
                   {deck && deck[1] && <UnderCard key={`u-${deck[1].id}`} pet={deck[1]} />}

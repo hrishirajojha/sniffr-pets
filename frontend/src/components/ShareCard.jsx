@@ -112,9 +112,9 @@ export const ShareCard = ({ mid, me, pet, rep, onClose }) => {
       </div>
       <div className="px-5 pb-4 grid grid-cols-2 gap-2.5 w-full max-w-[560px] mx-auto">
         <button data-testid="btn-download-story" onClick={download} disabled={busy} className="btn btn-red col-span-2"><Download size={18} />{busy ? "rendering…" : "download image"}</button>
-        <button data-testid="btn-copy-share-link" onClick={copy} className="btn btn-paper text-[16px]"><Link2 size={16} />copy link</button>
-        <a data-testid="btn-share-whatsapp" href={`https://wa.me/?text=${encodeURIComponent(`${text} ${link}`)}`} target="_blank" rel="noopener noreferrer" onClick={() => ev("share_clicked", "whatsapp")} className="btn btn-lime text-[16px]">whatsapp</a>
-        <a data-testid="btn-share-x" href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(link)}`} target="_blank" rel="noopener noreferrer" onClick={() => ev("share_clicked", "x")} className="btn btn-cobalt text-[16px] col-span-2">post on x</a>
+        <button data-testid="btn-copy-share-link" onClick={copy} className="btn btn-paper"><Link2 size={16} />copy link</button>
+        <a data-testid="btn-share-whatsapp" href={`https://wa.me/?text=${encodeURIComponent(`${text} ${link}`)}`} target="_blank" rel="noopener noreferrer" onClick={() => ev("share_clicked", "whatsapp")} className="btn btn-lime">whatsapp</a>
+        <a data-testid="btn-share-x" href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(link)}`} target="_blank" rel="noopener noreferrer" onClick={() => ev("share_clicked", "x")} className="btn btn-cobalt col-span-2">post on x</a>
       </div>
     </section>
   );

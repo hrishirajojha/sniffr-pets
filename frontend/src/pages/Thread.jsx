@@ -3,7 +3,7 @@ import { ping } from "../lib/hooks";
 import { PawSpinner } from "../components/PetBits";
 import { useParams, useNavigate } from "react-router-dom";
 import { toast } from "@/lib/toast";
-import { ArrowLeft, MoreVertical, Send, ImagePlus } from "lucide-react";
+import { ArrowLeft, MoreVertical, Send, ImagePlus, Flag } from "lucide-react";
 import Frame, { useBack } from "../components/Frame";
 import { Sticker } from "../components/Sticker";
 import { Sheet } from "../components/Sheet";
@@ -24,10 +24,10 @@ const ReportSheet = ({ open, onClose, onSubmit }) => {
   return (
     <Sheet open={open} onClose={onClose} title="report this chat" testId="report-sheet">
       <div className="flex flex-wrap gap-2">
-        {REASONS.map((r) => <button key={r} data-testid={`report-reason-${r.replace(/ /g, "-")}`} onClick={() => setReason(r)} className={`pill min-h-[44px] ${reason === r ? "pill-on" : ""}`}>{r}</button>)}
+        {REASONS.map((r) => <button key={r} data-testid={`report-reason-${r.replace(/ /g, "-")}`} onClick={() => setReason(r)} className={`pill ${reason === r ? "pill-on" : ""}`}>{r}</button>)}
       </div>
       <textarea data-testid="report-note-input" aria-label="note" className="field mt-3 h-20 resize-none" maxLength={500} placeholder="anything else? (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
-      <button data-testid="btn-submit-report" disabled={!reason} onClick={() => onSubmit(reason, note)} className="btn btn-red w-full mt-3">send report</button>
+      {reason ? <button data-testid="btn-submit-report" onClick={() => onSubmit(reason, note)} className="btn-text btn-danger mt-4"><Flag size={14} />send report</button> : <p className="caption mt-3">Pick a reason to send the report.</p>}
     </Sheet>
   );
 };
@@ -43,7 +43,7 @@ const Header = ({ data, onMenu, onBack }) => {
         <div data-testid="chat-pet-name" className="f-display text-[22px] sm:text-[26px] leading-none truncate">{data.pet.name}</div>
         <div data-testid="chat-owner-line" className="f-mono text-[16px] leading-tight text-[var(--text-muted)]">{data.match.demo ? "demo pet · replies by AI" : `chatting with ${data.other_owner_name}`}</div>
       </div>
-      <button data-testid="chat-compat-pill" onClick={() => nav(`/match/${data.match.id}`)} aria-label="open compatibility report" className="btn btn-lime !min-h-[44px] !px-2.5 sm:!px-3 !py-0 text-[16px] shrink-0">
+      <button data-testid="chat-compat-pill" onClick={() => nav(`/match/${data.match.id}`)} aria-label="open compatibility report" className="btn-text shrink-0">
         {rep ? `${rep.overall}%` : "?%"}
       </button>
       <button data-testid="chat-menu-button" aria-label="chat options" onClick={onMenu} className="min-tap rounded-full flex items-center justify-center hover:bg-[var(--surface)]"><MoreVertical size={20} /></button>
@@ -55,9 +55,9 @@ const Composer = ({ pet, pre, onSend, chips, onChip, text, setText, asPet, setAs
   const file = useRef(null);
   return (
     <div className="bg-[var(--paper)] border-t border-[var(--rule)] px-3 pt-2.5 pb-2">
-      <div data-testid="icebreaker-chips" className="flex gap-1.5 overflow-x-auto hide-scroll pb-2">
+      <div data-testid="icebreaker-chips" className="flex gap-2.5 overflow-x-auto hide-scroll px-1 pt-1 pb-3">
         {chips.map((c, i) => (
-          <button key={c} data-testid={`icebreaker-chip-${i}`} onClick={() => onChip(c)} className="chip shrink-0 min-h-[36px] px-3.5 text-[12.5px]">{c}</button>
+          <button key={c} data-testid={`icebreaker-chip-${i}`} onClick={() => onChip(c)} className="chip shrink-0">{c}</button>
         ))}
       </div>
       {pre !== null && text === pre && <div data-testid="prewritten-tag" className="f-mono text-[16px] mb-1"><span className="bg-[var(--butter)] rounded-full px-2.5 py-0.5 font-extrabold">sends as {pet.name.toLowerCase()} · edit to make it yours</span></div>}
@@ -203,15 +203,15 @@ export default function Thread({ embedId, onClose }) {
       </div>
       <Sheet open={menu} onClose={() => setMenu(false)} title="chat options" testId="chat-menu-sheet">
         <div className="flex flex-col gap-2">
-          <button data-testid="btn-unmatch" onClick={() => act("unmatch", "unmatched. no hard feelings.")} className="btn btn-paper w-full">unmatch</button>
-          <button data-testid="btn-open-report" onClick={() => { setMenu(false); setReportOpen(true); }} className="btn btn-paper w-full">report</button>
-          <button data-testid="btn-open-block" onClick={() => { setMenu(false); setBlockOpen(true); }} className="btn btn-red w-full">block</button>
+          <button data-testid="btn-unmatch" onClick={() => act("unmatch", "unmatched. no hard feelings.")} className="btn-text btn-danger">unmatch</button>
+          <button data-testid="btn-open-report" onClick={() => { setMenu(false); setReportOpen(true); }} className="btn-text btn-danger"><Flag size={14} />report</button>
+          <button data-testid="btn-open-block" onClick={() => { setMenu(false); setBlockOpen(true); }} className="btn-text btn-danger">block</button>
         </div>
       </Sheet>
       <ReportSheet open={reportOpen} onClose={() => setReportOpen(false)} onSubmit={report} />
       <Sheet open={blockOpen} onClose={() => setBlockOpen(false)} title={`block ${data.pet.name}'s human?`} testId="block-sheet">
         <p className="text-[16px] font-medium">they'll disappear from your deck, matches and chats, and can never message you again.</p>
-        <button data-testid="btn-confirm-block" onClick={() => act("block", "blocked.")} className="btn btn-red w-full mt-4">block</button>
+        <button data-testid="btn-confirm-block" onClick={() => act("block", "blocked.")} className="btn-text btn-danger mt-4">block</button>
       </Sheet>
       <ShareDialog open={!!shareMsg} onClose={() => setShareMsg(null)} name="sniffr-playdate"
         card={shareMsg ? cardFor.playdate(data.my_pet, data.pet, { park: shareMsg.place.name, day: shareMsg.day, time: shareMsg.time }, shareMsg.status === "accepted") : null} />

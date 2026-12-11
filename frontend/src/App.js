@@ -30,6 +30,7 @@ const AuthPage = ({ mode }) => {
       <div className="min-h-full flex flex-col items-center justify-center px-4 py-10 text-center">
         <h2 data-testid="auth-title" className="t-h2 max-w-[640px]">{pet ? <>Sign in to <em>save</em> your pet</> : <>Sign in to <em>keep</em> your pack</>}</h2>
         <p data-testid="auth-subline" className="t-body mt-4 mb-8">{pet ? "So your pet's profile, matches and treats stay safe on every device." : "So your pet, matches and chats follow you to every device."}</p>
+        <img data-testid="btn-peek" src="/art/peek-golden.png" alt="" aria-hidden="true" className="w-[64px] -mb-[7px] relative z-[1] pointer-events-none" />
         {mode === "in" ? <SignIn routing="path" path="/sign-in" signUpUrl={`/sign-up?next=${encodeURIComponent(next)}`} withSignUp fallbackRedirectUrl={next} />
           : <SignUp routing="path" path="/sign-up" signInUrl={`/sign-in?next=${encodeURIComponent(next)}`} fallbackRedirectUrl={next} />}
         <Link to="/" data-testid="auth-not-now" className="btn-text inline-flex items-center mt-6">not now</Link>
@@ -82,6 +83,7 @@ const Toasts = () => {
       if (acts && acts.bottom > 0 && H - acts.bottom < base + 64) o = Math.max(o, H - acts.top + 8);
       const stk = document.querySelector("[data-testid='rh-ctas']")?.getBoundingClientRect();
       if (stk && stk.bottom > 0 && stk.top < H && H - stk.bottom < base + 64) o = Math.max(o, H - stk.top + 12);
+      if (document.querySelector("[data-testid='match-screen-overlay']")) o = base; // sits over the paws, never over the match buttons
       setOff(Math.round(o));
     };
     calc();

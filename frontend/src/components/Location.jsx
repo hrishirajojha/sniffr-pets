@@ -46,7 +46,7 @@ export const LocationCard = ({ open, onDone, onClose }) => {
         ) : (
           <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (q.trim()) run(() => locateBy({ query: q.trim() })); }}>
             <input ref={input} data-testid="location-city-input" value={q} onChange={(e) => setQ(e.target.value)} maxLength={80} placeholder="city, area or pincode" aria-label="city, area or pincode" className="field flex-1" />
-            <button data-testid="btn-location-city-submit" type="submit" disabled={busy} aria-label="search" className="btn btn-red !px-4"><Search size={18} /></button>
+            <button data-testid="btn-location-city-submit" type="submit" disabled={busy} aria-label="search" className="btn !px-4"><Search size={18} /></button>
           </form>
         )}
       </div>

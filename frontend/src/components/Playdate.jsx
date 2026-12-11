@@ -2,7 +2,7 @@ import { MapPin } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "@/lib/toast";
 import { Sheet } from "./Sheet";
-import { Loading, Tag } from "./Kit";
+import { Loading, Tag, Peek } from "./Kit";
 import { api, errMsg } from "../lib/api";
 import { getArea, askArea } from "../lib/theme";
 
@@ -64,7 +64,7 @@ export const PlaydateSheet = ({ open, onClose, mid, onPosted, replace = null }) 
       {!area ? (
         <div className="mt-5">
           <p className="t-body !text-[16px]">Share your rough area so we can find parks between you two.</p>
-          <button type="button" data-testid="playdate-use-location" onClick={() => askArea().then(setArea).catch(() => toast("Set your area from the near you page."))} className="btn btn-red mt-3">use my location</button>
+          <button type="button" data-testid="playdate-use-location" onClick={() => askArea().then(setArea).catch(() => toast("Set your area from the near you page."))} className="btn mt-3">use my location</button>
         </div>
       ) : spots === null ? <div className="py-8"><Loading /></div> : (
         <>
@@ -98,7 +98,7 @@ export const PlaydateSheet = ({ open, onClose, mid, onPosted, replace = null }) 
           <div className="flex flex-wrap gap-2 mt-2">{DAYS.map((d) => <Tag key={d} on={day === d} data-testid={`playdate-day-${d}`} onClick={() => setDay(d)}>{d}</Tag>)}</div>
           <p className="kicker mt-4">Time</p>
           <div className="flex flex-wrap gap-2 mt-2">{TIMES.map((t) => <Tag key={t} on={time === t} data-testid={`playdate-time-${t}`} onClick={() => setTime(t)}>{t}</Tag>)}</div>
-          <button type="button" data-testid="btn-post-playdate" disabled={!name || busy} onClick={post} className="btn btn-red mt-6">{busy ? "fetching…" : "send the invite"}</button>
+          {name ? <button type="button" data-testid="btn-post-playdate" disabled={busy} onClick={post} className="btn btn-red mt-6"><Peek pet="pug" />{busy ? "fetching…" : "send the invite"}</button> : <p data-testid="playdate-need-park" className="caption mt-6">Pick or type a park to send the invite.</p>}
         </>
       )}
     </Sheet>

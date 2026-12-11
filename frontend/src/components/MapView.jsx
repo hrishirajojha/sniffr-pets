@@ -129,7 +129,7 @@ export const MapView = ({ area }) => {
       {pstate === "failed" && (
         <div data-testid="map-places-failed" role="status" className={`${chip} pl-4 pr-1.5 py-1.5`}>
           <span className="truncate">parks are napping</span>
-          <button data-testid="map-places-retry" onClick={() => setPtry((n) => n + 1)} className="pill min-h-[36px] text-[16px] bg-[var(--peach)]">retry</button>
+          <button data-testid="map-places-retry" onClick={() => setPtry((n) => n + 1)} className="pill bg-[var(--peach)]">retry</button>
         </div>
       )}
       <div data-testid="map-privacy-note" className="absolute left-3 bottom-7 z-[1000] max-w-[calc(100%-24px)] text-[16px] font-black bg-[var(--surface)] rounded-full px-3 py-1.5 shadow-soft">bubbles are fuzzy ~500 m areas, never exact spots</div>

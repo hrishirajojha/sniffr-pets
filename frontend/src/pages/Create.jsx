@@ -1,11 +1,11 @@
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "@/lib/toast";
 import Frame from "../components/Frame";
 import { KraftCard } from "../components/Patterns";
 import { PetFrame, THEMES } from "../components/PetFrame";
-import { StepProgress, Tag } from "../components/Kit";
+import { StepProgress, Tag, Peek } from "../components/Kit";
 import { ShareDialog, cardFor } from "../components/share/StoryCard";
 import { http, deviceId, setActivePet, errMsg, imgSrc, isDemo } from "../lib/api";
 import { useSignedIn } from "../lib/session";
@@ -14,7 +14,9 @@ import { ping } from "../lib/hooks";
 import { PhotoAdjust, Finding } from "../components/PhotoAdjust";
 import { autoCrop, loadModel } from "../lib/crop";
 
-const QUIRKS = ["scared of the vacuum", "zoomies at 9pm", "steals socks", "loves the vet (weirdo)", "chai-time walker", "professional napper", "barks at the doorbell", "sleeps on your face", "extremely food motivated", "hates baths"];
+const QUIRKS = { dog: ["zoomies at 9pm", "steals socks", "scared of the vacuum", "professional napper"], cat: ["knocks things off tables", "3am zoomies", "sits in boxes", "judges you silently"],
+  other: ["professional napper", "snack goblin", "secretly a menace", "loves cuddles"] };
+const NEED = ["Add a photo to go on.", "", "", "A name, species and age are needed to go on.", "Pick at least one quirk to go on.", ""];
 const TITLES = [["First, the ", "photo"], ["Get the ", "good", " side"], ["Pick a ", "frame"], ["The ", "basics"], ["The ", "quirks"], ["Ta-", "da"]];
 const DRAFT = "sniffr_draft";
 const draft = () => { try { return JSON.parse(localStorage.getItem(DRAFT) || "null") || {}; } catch { return {}; } };
@@ -61,7 +63,7 @@ export default function Create() {
     } catch (e) { setPhoto(null); toast(errMsg(e, "That photo didn't upload. Try another one.")); }
   };
   const has = (q) => quirks.some((x) => x.toLowerCase() === q.toLowerCase());
-  const toggle = (q) => setQuirks((cur) => (cur.some((x) => x.toLowerCase() === q.toLowerCase()) || cur.length >= 3 ? cur : [...cur, q]));
+  const toggle = (q) => { if (has(q)) return setQuirks(quirks.filter((x) => x.toLowerCase() !== q.toLowerCase())); if (quirks.length >= 3) return toast("Three quirks max. Tap a picked one to swap it."); setQuirks([...quirks, q]); };
   const addCustom = () => { const q = custom.trim().slice(0, 40); if (!q) return; if (has(q)) return toast("That quirk is already picked."); if (quirks.length >= 3) return toast("Three quirks max."); setQuirks([...quirks, q]); setCustom(""); };
   const ok = [!!photo?.url, !!crop, true, f.name.trim() && f.age !== "" && Number(f.age) >= 0, true, true][step];
   const pet = { id: saved?.id || "new", name: f.name || "Your pet", photo_url: photo?.url, crop, frame, traits: quirks, motto, bio: motto };
@@ -124,16 +126,12 @@ export default function Create() {
             {step === 4 && (
               <div>
                 <p className="t-body">Pick up to 3. {quirks.length}/3 picked.</p>
-                {quirks.length > 0 && (
-                  <div data-testid="picked-quirks" className="mt-3 flex flex-wrap gap-2">
-                    {quirks.map((q, i) => <Tag key={q} on data-testid={`picked-quirk-${i}`} aria-label={`remove ${q}`} onClick={() => setQuirks(quirks.filter((x) => x !== q))}>{q} ×</Tag>)}
-                  </div>
-                )}
-                <div data-testid="quirk-tags" className="mt-4 flex flex-wrap gap-2">
-                  {QUIRKS.map((q) => <Tag key={q} disabled={has(q) || quirks.length >= 3} className="disabled:opacity-40 disabled:cursor-not-allowed" data-testid={`quirk-${q.replace(/[^a-z0-9]+/gi, "-")}`} onClick={() => toggle(q)}>{q}</Tag>)}
+                <div data-testid="quirk-tags" className="mt-4 flex flex-wrap gap-3">
+                  {(QUIRKS[f.species] || QUIRKS.other).map((q) => <Tag key={q} on={has(q)} data-testid={`quirk-${q.replace(/[^a-z0-9]+/gi, "-")}`} onClick={() => toggle(q)}>{q}</Tag>)}
+                  {quirks.filter((q) => !(QUIRKS[f.species] || QUIRKS.other).some((x) => x.toLowerCase() === q.toLowerCase())).map((q, i) => <Tag key={q} on data-testid={`picked-quirk-${i}`} aria-label={`remove ${q}`} onClick={() => setQuirks(quirks.filter((x) => x !== q))}>{q}</Tag>)}
                 </div>
                 <div className="mt-5 flex gap-3"><input data-testid="input-custom-quirk" className="field" value={custom} onChange={(e) => setCustom(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addCustom()} maxLength={40} placeholder="Add your own quirk" />
-                  <button type="button" data-testid="add-quirk-btn" className="btn shrink-0" onClick={addCustom}>add</button></div>
+                  <button type="button" data-testid="add-quirk-btn" className="btn-text shrink-0 self-center" onClick={addCustom}><Plus size={14} />add</button></div>
                 <div className="mt-6"><Label text="One-line motto"><input data-testid="input-motto" className="field" value={motto} onChange={(e) => setMotto(e.target.value)} maxLength={80} placeholder="zoomies at 9pm sharp" /></Label></div>
               </div>
             )}
@@ -142,7 +140,7 @@ export default function Create() {
                 <PetFrame pet={pet} photo={photo?.preview} theme={frame} size="xl" testId="create-preview-frame" />
                 <p className="caption mt-5">{[f.name, f.breed || f.species, f.area].filter(Boolean).join(" · ")}</p>
                 <div className="mt-7 flex flex-wrap justify-center gap-3">
-                  <button type="button" data-testid="save-profile-btn" disabled={saving} className="btn btn-red" onClick={async () => { const d = await save(); if (d) nav(`/pet/${d.id}`); }}>{saving ? "fetching…" : "save profile"}</button>
+                  <button type="button" data-testid="save-profile-btn" disabled={saving} className="btn btn-red btn-lg" onClick={async () => { const d = await save(); if (d) nav(`/pet/${d.id}`); }}><Peek pet="golden" />{saving ? "fetching…" : "save profile"}</button>
                   <button type="button" data-testid="make-card-btn" disabled={saving} className="btn" onClick={async () => { if (await save()) setCard(true); }}>make my card</button>
                 </div>
               </div>
@@ -150,7 +148,7 @@ export default function Create() {
           </div>
           <div className="mt-10 flex items-center justify-between">
             {step > 0 ? <button type="button" data-testid="create-back-btn" className="btn-text" onClick={() => setStep(step - 1)}><ArrowLeft size={14} />back</button> : <span />}
-            {step < 5 && <button type="button" data-testid="create-next-btn" disabled={!ok} className="btn btn-red" onClick={() => setStep(step + 1)}>next</button>}
+            {step < 5 && (ok ? <button type="button" data-testid="create-next-btn" className="btn btn-red btn-lg" onClick={() => setStep(step + 1)}><Peek pet="golden" />next</button> : <p data-testid="create-next-hint" className="caption">{NEED[step] || "One more thing before the next step."}</p>)}
           </div>
         </KraftCard>
       </div>

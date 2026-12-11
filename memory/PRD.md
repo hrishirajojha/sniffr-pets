@@ -262,3 +262,12 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 - Kevin -> Pexels 4365561 (luma .33, so never a country thumbnail), Bubbles -> Pexels 41106266.
 - Guest data cleared (user request): everything not tied to the two owner accounts, except the device that owns "flappy" (620d8fef..., not linked to an account) pending the owner's answer. /tmp/guest.py logic: delete where device/owner not in kept set; uploads unused; files soft-deleted. Screenshot runs create new guest rows: re-run the same filter before publishing.
 - /review folder holds this round's screenshots: delete before publishing.
+
+## Button system B "sticker with a peeking pet" (Dec 2026) — self-tested (screenshots + DOM checks), no testing-agent run
+- DO NOT DEPLOY until the user confirms at the very end.
+- index.css: .btn = secondary (mint), .btn-red = primary (blush; .btn-lg 56px), .btn-text = small (#FFF8EC, 38px), .btn-danger (red text), .tag/.chip/.pill = chips (white off, butter + paw on; no radio dots), .field inputs (#FFF8EC, 2px #E8D9C4, 16px radius, 48px), focus ring 3px #2F4B7C offset 3px. Disabled buttons are not faded: unavailable actions are hidden with a text hint (create "next", playdate send, report send).
+- Peek (Kit.jsx <Peek pet=.. />, /art/peek-{golden,tabby,pug,bunny,indie}.png): create next/save = golden, near-you empty state = tabby, world country view (send a paw / try another country) = bunny, playdate "send the invite" = pug, pet page share card = indie, sign-in gate + sign-in sheet = golden (on the sheet it sits on top of the Clerk card, not on the button).
+- Swipe buttons: pass white, treat butter, sniff blush with paw-colour heart. Nav badges: white, active blush.
+- Quirks step: 4 suggestions per species (QUIRKS map) + add your own; toggle to unpick; max 3.
+- Toast offset: over the match screen toasts go to the bottom (were covering the match buttons).
+- /review folder holds this round's screenshots: delete before publishing. Test account + guest rows from the run removed (flappy's device kept pending owner's answer).

@@ -13,7 +13,7 @@ import { Paw } from "../components/Doodles";
 import { PawSpinner, SleepingPet, traitIcon } from "../components/PetBits";
 import { http, deviceId, errMsg, EMERGENT_URL, ev } from "../lib/api";
 import { getArea } from "../lib/theme";
-import { Loading } from "../components/Kit";
+import { Loading, Peek } from "../components/Kit";
 
 const REGION = typeof Intl !== "undefined" && Intl.DisplayNames ? new Intl.DisplayNames(["en"], { type: "region" }) : null;
 const regionName = (cc) => { if (typeof cc !== "string" || !/^[A-Z]{2}$/.test(cc)) return undefined; try { return REGION?.of(cc) || cc; } catch { return cc; } };
@@ -87,8 +87,8 @@ const CountryPanel = ({ country, focusId, onClose, onDone }) => {
           <SleepingPet size={130} />
           <p className="f-display text-[22px] mt-3">{allRated || !skipped ? `you've rated every pet in ${country.name}` : `that's everyone in ${country.name}`}</p>
           <div className="flex flex-wrap gap-2 justify-center mt-4">
-            <button data-testid="btn-try-another-country" onClick={() => onDone("globe")} className="btn btn-red text-[16px]">try another country</button>
-            <button data-testid="btn-see-leaderboard" onClick={() => onDone("board")} className="btn btn-paper text-[16px]">see the leaderboard</button>
+            <button data-testid="btn-try-another-country" onClick={() => onDone("globe")} className="btn btn-red"><Peek pet="bunny" />try another country</button>
+            <button data-testid="btn-see-leaderboard" onClick={() => onDone("board")} className="btn">see the leaderboard</button>
           </div>
         </div>
       ) : (
@@ -109,8 +109,8 @@ const CountryPanel = ({ country, focusId, onClose, onDone }) => {
               </p>
             </div>
             <div className="flex gap-2 mt-3">
-              <button data-testid="btn-send-paw" onClick={paw} className="btn btn-lime flex-1 text-[16px]"><Paw size={16} />send a paw</button>
-              <button data-testid="btn-skip-pet" onClick={skip} className="btn btn-paper flex-1 text-[16px]">next pet</button>
+              <button data-testid="btn-send-paw" onClick={paw} className="btn btn-red flex-1"><Peek pet="bunny" /><Paw size={16} />send a paw</button>
+              <button data-testid="btn-skip-pet" onClick={skip} className="btn flex-1">next pet</button>
             </div>
           </motion.div>
         </AnimatePresence>
@@ -185,8 +185,8 @@ const ShareCountry = ({ row, snap, onClose }) => {
         </div>
       </div>
       <div className="flex gap-2 mt-4">
-        <button data-testid="btn-country-share-download" onClick={dl} disabled={snap === undefined} className="btn btn-red text-[16px] flex-1 min-w-0">download</button>
-        <a data-testid="country-share-emergent-link" href={EMERGENT_URL} target="_blank" rel="noopener noreferrer" onClick={() => ev("emergent_clicked")} className="btn btn-paper shrink-0 !px-3.5 text-[16px] whitespace-nowrap">made with emergent ↗</a>
+        <button data-testid="btn-country-share-download" onClick={dl} disabled={snap === undefined} className="btn btn-red flex-1 min-w-0">download</button>
+        <a data-testid="country-share-emergent-link" href={EMERGENT_URL} target="_blank" rel="noopener noreferrer" onClick={() => ev("emergent_clicked")} className="btn btn-paper shrink-0 !px-3.5 whitespace-nowrap">made with emergent ↗</a>
       </div>
     </Modal>
   );

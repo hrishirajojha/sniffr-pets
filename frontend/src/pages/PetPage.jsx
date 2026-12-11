@@ -11,7 +11,7 @@ import { StickerBook } from "../components/StickerBook";
 import { AdjustOverlay } from "../components/PhotoAdjust";
 import { ShareDialog, cardFor } from "../components/share/StoryCard";
 import { Sheet } from "../components/Sheet";
-import { EmptyState, Loading, Tag } from "../components/Kit";
+import { EmptyState, Loading, Tag, Peek } from "../components/Kit";
 import { http, deviceId, shareLink, getActivePet, setActivePet, errMsg, ev, imgSrc } from "../lib/api";
 import { deckGeoParams, useArea } from "../lib/theme";
 import { ping } from "../lib/hooks";
@@ -104,9 +104,9 @@ const OwnerActions = ({ pet, onPet, onShare }) => {
       <div className="mt-7 flex flex-wrap gap-3">
         <button type="button" data-testid="adjust-photo-btn" className="btn" onClick={() => setAdjust(true)}>adjust photo</button>
         <button type="button" data-testid="edit-profile-btn" className="btn" onClick={() => setEdit(true)}>edit profile</button>
-        <button type="button" data-testid="pet-share-card-btn" className="btn" onClick={onShare}>share card</button>
-      </div>
-      <button type="button" data-testid="btn-swipe-as-pet" onClick={() => { setActivePet(active(pet)); nav("/swipe"); }} className="btn btn-red mt-4">{getActivePet()?.id === pet.id ? `keep swiping as ${pet.name}` : `swipe as ${pet.name}`}</button>
+        </div>
+      <div><button type="button" data-testid="pet-share-card-btn" className="btn btn-red" onClick={onShare}><Peek pet="indie" />share card</button></div>
+      <button type="button" data-testid="btn-swipe-as-pet" onClick={() => { setActivePet(active(pet)); nav("/swipe"); }} className="btn mt-4">{getActivePet()?.id === pet.id ? `keep swiping as ${pet.name}` : `swipe as ${pet.name}`}</button>
       <div data-testid="second-photo" className="mt-8 pt-5 border-t border-[var(--rule)]">
         <p className="kicker">Second photo</p>
         <div className="mt-3 flex items-center gap-4">
@@ -115,7 +115,7 @@ const OwnerActions = ({ pet, onPet, onShare }) => {
             <p className="caption !text-[16px]">{photo2 ? "Shown on your meet-my-pet card." : "Add one more shot for your meet-my-pet card."}</p>
             <div className="flex flex-wrap items-center gap-x-6">
               <button type="button" data-testid="second-photo-btn" disabled={busy2} onClick={() => fileRef.current?.click()} className="btn-text">{busy2 ? "fetching…" : photo2 ? "change photo" : "add a second photo"}</button>
-              {photo2 && <button type="button" data-testid="second-photo-remove" disabled={busy2} onClick={() => setSecond({ photo2: "" }, "Second photo removed.")} className="btn-text">remove</button>}
+              {photo2 && <button type="button" data-testid="second-photo-remove" disabled={busy2} onClick={() => setSecond({ photo2: "" }, "Second photo removed.")} className="btn-text btn-danger">remove</button>}
             </div>
           </div>
         </div>
@@ -151,12 +151,12 @@ const VisitorActions = ({ pet, onShare }) => {
           <p className="f-display text-[28px] leading-tight">{result.already ? "You already voted." : result.action === "pass" ? "Noted. Ouch." : result.action === "treat" ? "Super treat sent." : "Sniff sent."}</p>
           <p className="caption mt-1">{pet.name} will hear about this.</p>
           <div className="mt-4 flex flex-wrap gap-3">
-            <button type="button" data-testid="btn-sniff-public-pet" onClick={() => nav("/swipe")} className="btn btn-red">keep swiping</button>
+            <button type="button" data-testid="btn-sniff-public-pet" onClick={() => nav("/swipe")} className="btn">keep swiping</button>
             {!me && <Link to="/create" data-testid="pet-make-profile" className="btn">make my pet's profile</Link>}
           </div>
         </div>
       )}
-      <button type="button" data-testid="pet-share-card-btn" className="btn mt-6" onClick={onShare}>share card</button>
+      <div><button type="button" data-testid="pet-share-card-btn" className="btn btn-red mt-6" onClick={onShare}><Peek pet="indie" />share card</button></div>
       {createPortal(<AnimatePresence>
         {match && <MatchScreen me={me || ME_FALLBACK} pet={match.pet} onClose={() => setMatch(null)} onReport={() => nav(`/match/${match.id}`)} onChat={() => nav(`/chat/${match.id}`)} />}
       </AnimatePresence>, document.body)}
