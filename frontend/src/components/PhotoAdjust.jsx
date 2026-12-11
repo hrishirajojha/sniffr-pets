@@ -65,7 +65,7 @@ export const PhotoAdjust = ({ src, crop, auto, onChange }) => {
       </div>
       <label className="mt-6 w-full max-w-[340px] flex items-center gap-3">
         <span className="text-[14px] font-medium text-[var(--ink-2)]">zoom</span>
-        <input data-testid="zoom-slider" type="range" min="1" max="3" step="0.01" value={c.zoom} onChange={(e) => zoomTo(Number(e.target.value))} className="zoom-slider flex-1" aria-label="zoom" style={{ "--thumb": "url(/art/prop-treat.png)" }} />
+        <input data-testid="zoom-slider" type="range" min="1" max="3" step="0.01" value={c.zoom} onChange={(e) => zoomTo(Number(e.target.value))} className="zoom-slider flex-1" aria-label="zoom" style={{ "--thumb": `url(${window.location.origin}/art/prop-treat.png)` }} />
         <span data-testid="zoom-value" className="text-[14px] text-[var(--ink-2)] w-10 text-right">{c.zoom.toFixed(1)}×</span>
       </label>
       <div className="mt-4 flex gap-3">

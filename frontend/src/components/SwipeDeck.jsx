@@ -77,7 +77,7 @@ const ActBtn = ({ onClick, testId, label, className, children, disabled, onHover
     <span className={`btn !p-0 !min-h-0 text-[var(--text)] ${className}`}>
       {children}
     </span>
-    <span className="text-[11px] font-extrabold text-[var(--text-muted)]">{label}</span>
+    <span className="text-[13px] font-medium text-[var(--ink)]">{label}</span>
   </button>
 );
 

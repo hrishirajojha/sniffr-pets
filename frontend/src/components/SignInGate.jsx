@@ -2,11 +2,11 @@ import { useNavigate } from "react-router-dom";
 import { Modal } from "./Modal";
 import { EdgePets } from "./Patterns";
 
-export const SignInGate = ({ next, onClose }) => {
+export const SignInGate = ({ next, onClose, bare = false }) => {
   const nav = useNavigate();
   return (
-    <div data-testid="chat-sign-in-gate" className="relative min-h-full flex items-center justify-center px-4 py-16 md:py-24 overflow-hidden">
-      <EdgePets size={120} />
+    <div data-testid="chat-sign-in-gate" className={`relative flex items-center justify-center px-4 py-16 md:py-24 ${bare ? "min-h-[calc(100dvh-68px)]" : "min-h-full overflow-hidden"}`}>
+      {!bare && <EdgePets size={120} />}
       <div className="relative z-[1] panel !bg-[var(--paper)] w-full max-w-[520px] px-7 py-10 md:px-12 md:py-12 flex flex-col items-center text-center">
         <img src="/art/prop-paw-stamp.png" alt="" className="w-16 h-16 object-contain" />
         <h2 className="t-h2 mt-5">Chat <em>unlocks</em> with a quick sign-in</h2>

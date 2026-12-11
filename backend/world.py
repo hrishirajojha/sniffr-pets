@@ -196,9 +196,10 @@ async def leaderboard():
     rows = [c for c in await countries() if c["ratings"] >= MIN_RATINGS and c["score"] is not None]
     rows.sort(key=lambda c: (-c["raw"], -c["ratings"], c["cc"]))  # stable ties: unrounded avg, ratings, code
     for c in rows[:10]:
-        top = await db.pets.find({**country_q(c["cc"]), "rating_w": {"$gt": 0}}, {"_id": 0, "id": 1, "name": 1, "photo_url": 1, "crop": 1, "frame": 1, "cutout": 1, "rating_sum": 1, "rating_w": 1}).to_list(60)
+        top = await db.pets.find({**country_q(c["cc"]), "rating_w": {"$gt": 0}}, {"_id": 0, "id": 1, "name": 1, "photo_url": 1, "crop": 1, "frame": 1, "photo_luma": 1, "rating_sum": 1, "rating_w": 1}).to_list(60)
         top.sort(key=lambda p: (-(p["rating_sum"] / p["rating_w"]), p["id"]))
-        c["top"] = [{"id": p["id"], "name": p["name"], "photo_url": p["photo_url"], "cutout": p.get("cutout", False)} for p in top[:3]]
+        top = [p for p in top if p.get("photo_luma", 1) >= 0.35] or top  # skip photos that read as a dark square at thumbnail size
+        c["top"] = [{k: p.get(k) for k in ("id", "name", "photo_url", "crop", "frame")} for p in top[:3]]
     since = (now() - timedelta(days=7)).isoformat()
     # deterministic: most ratings this week, then most ratings overall, then most recent rating, then pet id
     week = {a["_id"]: a for a in await db.ratings.aggregate([{"$match": {"at": {"$gte": since}}},

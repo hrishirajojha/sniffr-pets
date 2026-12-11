@@ -20,14 +20,14 @@ const Stamp = () => (
   </div>
 );
 
-const Invite = ({ msg, onAnswer, onShare, busy, title, where, children }) => (
+const Invite = ({ msg, onAnswer, onShare, busy, title, where, children, mine }) => (
   <div data-testid={`playdate-card-${msg.id}`} className="relative mx-auto w-[92%] max-w-[420px] panel !bg-[var(--paper)] p-5">
     {msg.status === "accepted" && <Stamp />}
     <p className="kicker">{title}</p>
     <p data-testid="playdate-card-park" className="f-display text-[28px] leading-[1.05] mt-2 pr-24">{where}</p>
     {children}
     <p data-testid="date-safety-tip" className="caption !text-[14px] mt-3">{PLAYDATE_TIP}</p>
-    {msg.status === "proposed" ? (
+    {msg.status === "proposed" && mine ? <p data-testid="playdate-waiting" className="text-[15px] mt-3">Sent. Waiting for their answer.</p> : msg.status === "proposed" ? (
       <div className="flex flex-wrap gap-2 mt-4">
         <button type="button" data-testid="btn-date-yes" disabled={busy} onClick={() => onAnswer(msg, "yes")} className="btn btn-red">we're in</button>
         <button type="button" data-testid="btn-date-another" disabled={busy} onClick={() => onAnswer(msg, "another")} className="btn">another day</button>
@@ -37,12 +37,12 @@ const Invite = ({ msg, onAnswer, onShare, busy, title, where, children }) => (
   </div>
 );
 
-export const DateCard = ({ msg, onAnswer, onShare, busy }) => msg.place ? (
-  <Invite msg={msg} onAnswer={onAnswer} onShare={onShare} busy={busy} title="Playdate invite" where={msg.place.name}>
-    <div className="flex flex-wrap gap-1.5 mt-3"><span className="tag">{msg.day}</span><span className="tag">{msg.time}</span><span className="tag">you: {msg.place.me}</span></div>
-    <a href={mapsLink(msg.place)} target="_blank" rel="noopener noreferrer" data-testid="playdate-card-maps" className="btn-text inline-flex items-center !text-[14px] mt-1">open in maps</a>
+export const DateCard = ({ msg, onAnswer, onShare, busy, mine }) => msg.place ? (
+  <Invite mine={mine} msg={msg} onAnswer={onAnswer} onShare={onShare} busy={busy} title="Playdate invite" where={msg.place.name}>
+    <div className="flex flex-wrap gap-1.5 mt-3"><span className="tag">{msg.day}</span><span className="tag">{msg.time}</span>{msg.place.me && <span className="tag">you: {msg.place.me}</span>}</div>
+    {msg.place.lat != null && <a href={mapsLink(msg.place)} target="_blank" rel="noopener noreferrer" data-testid="playdate-card-maps" className="btn-text inline-flex items-center !text-[14px] mt-1">open in maps</a>}
   </Invite>
-) : <Invite msg={msg} onAnswer={onAnswer} busy={busy} title="Suggested first date" where={msg.text} />;
+) : <Invite mine={mine} msg={msg} onAnswer={onAnswer} busy={busy} title="Suggested first date" where={msg.text} />;
 
 export const Bubble = ({ msg, mine, isLastMine, onReact }) => {
   const [bar, setBar] = useState(false);

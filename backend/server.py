@@ -196,6 +196,12 @@ class OwnerIn(BaseModel):
 
 class SettingsIn(OwnerIn):
     crop: Optional[Crop] = None
+    name: Optional[str] = Field(default=None, min_length=1, max_length=40)
+    breed: Optional[str] = Field(default=None, max_length=60)
+    age: Optional[float] = Field(default=None, ge=0, le=200)
+    motto: Optional[str] = Field(default=None, max_length=80)
+    fav_park: Optional[str] = Field(default=None, max_length=60)
+    traits: Optional[List[str]] = Field(default=None, max_length=3)
     show_distance: Optional[bool] = None
     lat: Optional[float] = Field(default=None, ge=-90, le=90)
     lon: Optional[float] = Field(default=None, ge=-180, le=180)
@@ -213,6 +219,16 @@ async def pet_settings(pid: str, body: SettingsIn):
         upd["show_distance"] = body.show_distance
     if body.crop is not None:
         upd["crop"] = body.crop.model_dump()
+    for k in ("name", "breed", "motto", "fav_park"):
+        v = getattr(body, k)
+        if v is not None:
+            upd[k] = core_clean(v.strip())
+    if body.age is not None:
+        upd["age"] = int(body.age) if float(body.age).is_integer() else body.age
+    if body.traits is not None:
+        upd["traits"] = list({t.lower(): t for t in reversed([core_clean(t.strip()) for t in body.traits if t.strip()])}.values())[::-1]
+    if body.area is not None and body.lat is None:
+        upd["area"] = core_clean(body.area.strip())
     if body.lat is not None and body.lon is not None:
         upd.update({"loc": {"lat": geo.r2(body.lat), "lon": geo.r2(body.lon)}, "area": body.area, "country": body.country})
     if upd:
@@ -287,6 +303,15 @@ async def get_pet_public(pid: str, device_id: Optional[str] = None):
     owner = doc.pop("owner_device", None)
     doc.pop("loc", None)
     doc["is_owner"] = bool(device_id and owner == device_id)
+    week = await db.swipes.count_documents({"target_pet_id": pid, "action": {"$in": ["sniff", "treat"]}, "created_at": {"$gte": now() - timedelta(days=7)}})
+    doc["weekly_sniffs"] = doc.get("seed_weekly", 0) + week
+    t = await db.treats.find_one({"owner": owner}, {"_id": 0, "badges": 1}) if owner else None
+    earned = set((t or {}).get("badges") or [])
+    if doc.get("sniffs", 0) > 0:
+        earned.add("first-sniff")
+    if doc.get("matches", 0) > 0:
+        earned.add("first-match")
+    doc["badges"] = sorted(earned)
     if doc["is_owner"]:
         doc["chats"] = await db.matches.count_documents({"$or": [{"a_pet": pid}, {"b_pet": pid}], "last_message": {"$exists": True}})
     return doc
@@ -611,6 +636,10 @@ async def seed():
         if old and old.get("cutout") and old.get("seed_src") == p["photo_url"]:
             p.pop("photo_url"); p.pop("cutout", None)
         await db.pets.update_one({"id": p["id"]}, {"$set": p, "$setOnInsert": {**stat, "created_at": now().isoformat()}}, upsert=True)
+    luma = ROOT_DIR / "seed_luma.json"
+    if luma.exists():
+        for pid, v in json.loads(luma.read_text()).items():
+            await db.pets.update_one({"id": pid}, {"$set": {"photo_luma": v}})
     crops = ROOT_DIR / "seed_crops.json"
     if crops.exists():
         for pid, c in json.loads(crops.read_text()).items():

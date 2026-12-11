@@ -7,7 +7,7 @@
 .pf-doodle { position: absolute; width: 7.5%; opacity: .25; pointer-events: none; user-select: none; }
 .pf-inner { position: absolute; left: 9%; right: 9%; top: 14%; bottom: 15%; }
 .pf-sm .pf-inner { left: 10%; right: 10%; top: 20%; bottom: 10%; }
-.pf-photo { position: absolute; inset: 0; background: #fff; overflow: hidden; border-radius: 4px; container-type: size; }
+.pf-photo { position: absolute; inset: 0; background: var(--paper-2); overflow: hidden; border-radius: 4px; container-type: size; }
 .pf-empty { position: absolute; inset: 0; display: block; background-color: var(--paper-2); }
 .pf-crop { --bw: max(100cqw, 100cqh * var(--ar)); --bh: max(100cqh, 100cqw / var(--ar)); position: absolute; left: 0; top: 0; width: var(--bw); height: var(--bh); transform-origin: 0 0;
   transform: translate(clamp(100cqw - var(--bw) * var(--z), 50cqw - var(--fx) * var(--bw) * var(--z), 0px), clamp(100cqh - var(--bh) * var(--z), 42cqh - var(--fy) * var(--bh) * var(--z), 0px)) scale(var(--z)); }
@@ -21,26 +21,20 @@
 .zoom-slider::-moz-range-thumb { width: 28px; height: 28px; border: 0; border-radius: 0; background: var(--thumb) center / contain no-repeat; }
 .pf-art { position: absolute; height: auto; pointer-events: none; user-select: none; z-index: 2; }
 /* 1 blush: double white border */
-.pf-in-double .pf-photo::after { content: ""; position: absolute; inset: 5%; border: 2px solid #fff; border-radius: 2px; pointer-events: none; }
+.pf-in-double .pf-photo { outline: 2px solid #fff; outline-offset: 1.4cqw; }
 /* 6 butter: inner outline */
 .pf-in-outline .pf-photo { border-radius: 9%/7%; }
-.pf-in-outline .pf-photo::after { content: ""; position: absolute; inset: 5%; border: 2px solid rgba(255,255,255,.9); border-radius: 7%/5.5%; pointer-events: none; }
+.pf-in-outline .pf-photo { outline: 2px solid rgba(31,27,22,.35); outline-offset: 1.4cqw; }
 /* 9 periwinkle: soft rounded rectangle */
 .pf-in-soft .pf-photo { border-radius: 14%/11%; }
 /* clip shapes (2, 4, 8) */
 .pf-in-wavy .pf-photo, .pf-in-scallop .pf-photo, .pf-in-cloud .pf-photo { border-radius: 0; inset: -3%; }
-/* lined paper themes (3, 5, 7): the photo sits on the paper like a taped print */
-.pf-in-spiral, .pf-in-holes, .pf-in-garden { background-color: #fff; border-radius: 3px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='22'%3E%3Cpath d='M0 21.5h40' stroke='%231F1B16' stroke-opacity='.16' stroke-dasharray='5 4'/%3E%3C/svg%3E"); background-size: 40px 9cqw; background-position: 0 4cqw; }
-.pf-in-spiral { background-color: #F8E3E6; }
+/* lined paper themes (3, 5, 7): the ruled lines live on the page, outside the photo */
+.pf-lined { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='22'%3E%3Cpath d='M0 21.5h40' stroke='%231F1B16' stroke-opacity='.16' stroke-dasharray='5 4'/%3E%3C/svg%3E"), var(--grain); background-size: 40px 9cqw, auto; background-position: 0 4cqw, 0 0; }
 .pf-in-spiral::before { content: ""; position: absolute; left: 3%; right: 3%; top: -3.5cqw; height: 7cqw; z-index: 1;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='28'%3E%3Crect x='7' y='2' width='6' height='24' rx='3' fill='%23F6F0E4' stroke='%231F1B16' stroke-opacity='.45'/%3E%3C/svg%3E"); background-size: 5cqw 7cqw; background-repeat: repeat-x; background-position: center; }
-.pf-in-spiral .pf-photo { inset: 4.5% 2.5% 2.5% 2.5%; }
-.pf-in-holes .pf-photo { inset: 2.5% 2.5% 2.5% 12%; }
-.pf-in-holes::before { content: ""; position: absolute; left: 3.5%; top: 4%; bottom: 4%; width: 6%;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='40'%3E%3Ccircle cx='10' cy='20' r='7' fill='%23D8D2EC' stroke='%231F1B16' stroke-opacity='.25'/%3E%3C/svg%3E"); background-size: 100% 10cqw; background-repeat: repeat-y; }
-.pf-in-garden .pf-photo { inset: 6.5% 2.5% 2.5% 2.5%; }
-.pf-sm .pf-in-spiral .pf-photo, .pf-sm .pf-in-holes .pf-photo, .pf-sm .pf-in-garden .pf-photo { inset: 6%; }
+.pf-in-holes::before { content: ""; position: absolute; left: -9%; top: 4%; bottom: 4%; width: 6%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='40'%3E%3Ccircle cx='10' cy='20' r='7' fill='%23F6F0E4' stroke='%231F1B16' stroke-opacity='.25'/%3E%3C/svg%3E"); background-size: 100% 10cqw; background-repeat: repeat-y; }
 .pf-sm .pf-in-holes::before, .pf-sm .pf-in-spiral::before { display: none; }
 .pf-bubble { position: absolute; left: 57%; top: 1%; width: 13%; aspect-ratio: 1.25; background: #fff; border-radius: 50%; z-index: 2; display: flex; align-items: center; justify-content: center; }
 .pf-bubble::after { content: ""; position: absolute; left: -8%; bottom: -6%; width: 22%; aspect-ratio: 1; background: #fff; border-radius: 50%; }

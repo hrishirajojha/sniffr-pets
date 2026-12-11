@@ -101,6 +101,20 @@ async def nearby_parks(lat: float, lon: float, n: int = 3):
     return parks[:n]
 
 
+async def cached_places(lat: float, lon: float, n: int = 5):
+    # nearest parks from any cached cell around this point (fresh or stale), no network
+    la, lo = round(lat, 2), round(lon, 2)
+    keys = [f"{pre}{la + dx / 100:.2f},{lo + dy / 100:.2f}" for dx in (-1, 0, 1) for dy in (-1, 0, 1) for pre in ("places:", "")]
+    seen, out = set(), []
+    async for hit in db.park_cache.find({"key": {"$in": keys}}, {"_id": 0, "parks": 1}):
+        for p in hit.get("parks") or []:
+            if p.get("kind", "park") in ("park", "dog_park") and p["name"].lower() not in seen:
+                seen.add(p["name"].lower())
+                out.append(p)
+    out.sort(key=lambda p: _dist(lat, lon, p["lat"], p["lon"]))
+    return out[:n]
+
+
 async def nearby_places(lat: float, lon: float):
     lat, lon = round(lat, 2), round(lon, 2)
     key = f"places:{lat:.2f},{lon:.2f}"

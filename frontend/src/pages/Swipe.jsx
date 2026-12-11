@@ -37,24 +37,24 @@ export const useSwipe = () => {
   return { me, match, setMatch, send };
 };
 
-const Opt = ({ on, onClick, testId, children }) => <button data-testid={testId} onClick={onClick} className={`pill min-h-[44px] ${on ? "pill-on" : ""}`}>{children}</button>;
+const Opt = ({ on, onClick, testId, children }) => <Tag on={on} data-testid={testId} onClick={onClick}>{children}</Tag>;
 const FilterSheet = ({ open, onClose, pack, onPack, filters, onFilters }) => {
   const [packs, setPacks] = useState([]);
   useEffect(() => { if (open && !packs.length) http.get("/packs").then((r) => setPacks(r.data)).catch(() => {}); }, [open, packs.length]);
   return (
-    <Sheet open={open} onClose={onClose} title="deck filters" testId="deck-filter-sheet">
-      <div className="f-mono text-[11px] text-[var(--text-muted)]">how far</div>
+    <Sheet open={open} onClose={onClose} title="Filters" testId="deck-filter-sheet">
+      <p className="kicker">How far</p>
       <div className="flex flex-wrap gap-2 mt-2 mb-4">{RADII.map(([v, l]) => <Opt key={v} testId={`filter-radius-${v}`} on={filters.radius === v} onClick={() => onFilters({ ...filters, radius: v })}>{l}</Opt>)}</div>
-      <div className="f-mono text-[11px] text-[var(--text-muted)]">which pets</div>
+      <p className="kicker">Which pets</p>
       <div className="flex flex-wrap gap-2 mt-2 mb-4">{[["", "all pets"], ["dog", "dogs"], ["cat", "cats"]].map(([v, l]) => <Opt key={l} testId={`filter-species-${v || "all"}`} on={filters.species === v} onClick={() => onFilters({ ...filters, species: v })}>{l}</Opt>)}</div>
-      <div className="f-mono text-[11px] text-[var(--text-muted)]">looking for</div>
+      <p className="kicker">Looking for</p>
       <div className="flex flex-wrap gap-2 mt-2 mb-4">{["", ...LOOKING].map((v) => <Opt key={v || "any"} testId={`filter-looking-${(v || "any").replace(/ /g, "-")}`} on={filters.looking === v} onClick={() => onFilters({ ...filters, looking: v })}>{v || "anything"}</Opt>)}</div>
-      <div className="f-mono text-[11px] text-[var(--text-muted)]">who shows up in your deck</div>
+      <p className="kicker">Who shows up in your deck</p>
       <div className="flex flex-wrap gap-2 mt-2">
-        <button data-testid="deck-mode-everyone" onClick={() => onPack("")} className={`pill min-h-[44px] ${!pack ? "pill-on" : ""}`}>everyone</button>
-        {packs.map((p) => <button key={p.key} data-testid={`deck-mode-${p.key}`} onClick={() => onPack(p.key)} className={`pill min-h-[44px] ${pack === p.key ? "pill-on" : ""}`}>{p.label}</button>)}
+        <Opt testId="deck-mode-everyone" on={!pack} onClick={() => onPack("")}>everyone</Opt>
+        {packs.map((p) => <Opt key={p.key} testId={`deck-mode-${p.key}`} on={pack === p.key} onClick={() => onPack(p.key)}>{p.label}</Opt>)}
       </div>
-      {packs.filter((p) => p.key === pack).map((p) => <p key={p.key} data-testid="pack-note" className="f-marker text-xl text-[var(--coral-ink)] mt-3 -rotate-1">{p.note}. first dates go local too.</p>)}
+      {packs.filter((p) => p.key === pack).map((p) => <p key={p.key} data-testid="pack-note" className="caption mt-4">{p.note}. First dates go local too.</p>)}
     </Sheet>
   );
 };
@@ -65,10 +65,10 @@ const MoreSheet = ({ pet, onClose }) => {
   return (
     <Sheet open={!!pet} onClose={onClose} title={pet ? `${pet.name}` : ""} testId="card-more-sheet">
       {pet && (
-        <div className="flex flex-col gap-2">
-          <button data-testid="more-view-profile" onClick={() => nav(`/pet/${pet.id}`)} className="btn btn-paper w-full">view full profile</button>
-          <button data-testid="more-copy-link" onClick={copy} className="btn btn-paper w-full">copy {pet.name}'s link</button>
-          <p className="f-mono text-[11px] text-[var(--text-muted)] mt-1">owner: {pet.owner_name || "a very proud human"} · {pet.is_seed ? "demo pet" : "real pet"}</p>
+        <div className="flex flex-col items-start gap-3">
+          <button data-testid="more-view-profile" onClick={() => nav(`/pet/${pet.id}`)} className="btn btn-red">view full profile</button>
+          <button data-testid="more-copy-link" onClick={copy} className="btn">copy {pet.name}'s link</button>
+          <p className="caption mt-1">owner: {pet.owner_name || "a very proud human"} · {pet.is_seed ? "demo pet" : "real pet"}</p>
         </div>
       )}
     </Sheet>
@@ -151,9 +151,9 @@ export default function Swipe() {
   const areaName = area && !["your area", "near you", "unknown"].includes(area.area) ? area.area : "your patch";
   const tagCls = "shrink-0 !min-h-[44px] lg:!min-h-[36px]";
   return (
-    <Frame app wide edge>
+    <Frame app wide edge clear>
       <div data-testid="near-you-page" className="h-full flex flex-col wrap !px-4 md:!px-8">
-        <header data-testid="near-you-header" className="shrink-0 pt-3 lg:pt-8 pb-2 -mx-4 px-4 md:-mx-8 md:px-8 bg-[color-mix(in_srgb,var(--paper)_90%,transparent)]">
+        <header data-testid="near-you-header" className="shrink-0 pt-3 lg:pt-8 pb-2 -mx-4 px-4 md:-mx-8 md:px-8 bg-[color-mix(in_srgb,var(--paper)_90%,transparent)] lg:bg-transparent">
           <p className="kicker flex items-center gap-3 min-w-0"><span data-testid="near-you-area" className="truncate">Near you · {areaName}</span>
             <button type="button" data-testid="btn-change-location" onClick={() => setAskLoc(true)} className="shrink-0 bg-transparent border-0 p-0 cursor-pointer underline underline-offset-2 text-[var(--collar)] normal-case tracking-normal text-[13px]">{area ? "change" : "set location"}</button>
             {isDemo() && <span data-testid="demo-mode-pill" className="shrink-0 normal-case tracking-normal text-[var(--ink-2)]">demo mode</span>}

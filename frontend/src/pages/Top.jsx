@@ -1,13 +1,16 @@
-import Frame, { Wordmark } from "../components/Frame";
+import { Link } from "react-router-dom";
+import Frame from "../components/Frame";
 import { Leaderboard } from "../components/Leaderboard";
 
 export default function Top() {
   return (
-    <Frame>
-      <div className="px-5 pt-4 pb-8">
-        <Wordmark className="text-[28px]" />
-        <p className="f-mono text-[11px] text-[var(--text-muted)] mt-4 mb-4">ranked by sniffs + super treats in the last 7 days</p>
+    <Frame wide>
+      <div data-testid="top-page" className="wrap pt-10 md:pt-16 pb-10">
+        <p className="kicker">The top 10 · last 7 days</p>
+        <h1 className="t-h1 mt-3">Most <em>sniffed</em> this week</h1>
+        <p className="t-body mt-4">Ranked by sniffs and super treats.</p>
         <Leaderboard />
+        <Link to="/swipe" data-testid="top-keep-sniffing" className="btn btn-red mt-10">keep sniffing</Link>
       </div>
     </Frame>
   );

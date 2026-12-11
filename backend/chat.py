@@ -398,24 +398,33 @@ async def playdate_spots(mid: str, lat: float, lon: float, who=Depends(chat_acto
     pos = geo.pet_pos(raw, lat, lon) if raw else None
     tlat, tlon = pos or geo.offset(lat, lon, 2.0, 1.0)
     mlat, mlon = (lat + tlat) / 2, (lon + tlon) / 2
+    them = theirs.get("name")
+    near = await parks_mod.cached_places(mlat, mlon)
     task = asyncio.create_task(nearby_places(mlat, mlon))
-    try:
-        places = await asyncio.wait_for(asyncio.shield(task), parks_mod.PENDING_S)
-    except asyncio.TimeoutError:
-        return {"spots": [], "them": theirs.get("name"), "pending": True}
-    except parks_mod.ParksDown:
-        return {"spots": [], "them": theirs.get("name"), "failed": True}
-    near = sorted(places, key=lambda p: geo.km_between(mlat, mlon, p["lat"], p["lon"]))[:3]
+    task.add_done_callback(lambda t: t.cancelled() or t.exception())
+    more = False
+    if near:
+        more = not task.done()
+    else:
+        try:
+            places = await asyncio.wait_for(asyncio.shield(task), 4)
+        except asyncio.TimeoutError:
+            return {"spots": [], "them": them, "pending": True}
+        except parks_mod.ParksDown:
+            return {"spots": [], "them": them, "failed": True}
+        near = sorted([p for p in places if p["kind"] in ("park", "dog_park")] or places, key=lambda p: geo.km_between(mlat, mlon, p["lat"], p["lon"]))[:5]
     spots = [{"name": p["name"], "kind": p["kind"], "lat": round(p["lat"], 5), "lon": round(p["lon"], 5),
               "me": geo.bucket(geo.km_between(lat, lon, p["lat"], p["lon"])), "them": geo.bucket(geo.km_between(tlat, tlon, p["lat"], p["lon"]))} for p in near]
     await db.matches.update_one({"id": mid}, {"$set": {"playdate_spots": spots}})
-    return {"spots": spots, "them": theirs.get("name")}
+    return {"spots": spots, "them": them, "more": more}
 
 
 class PlaydateIn(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     day: Literal["today", "tomorrow", "saturday", "sunday"]
     time: Literal["morning", "afternoon", "evening"]
+    custom: bool = False
+    replaces: Optional[str] = Field(default=None, max_length=40)
 
 
 @router.post("/conversations/{mid}/playdate")
@@ -423,8 +432,15 @@ async def post_playdate(mid: str, body: PlaydateIn, who=Depends(chat_actor)):
     m, side = await member_match(mid, who)
     open_or_403(m)
     spot = next((s for s in m.get("playdate_spots") or [] if s["name"] == body.name), None)
+    old = await db.messages.find_one({"id": body.replaces, "match_id": mid, "kind": "date", "status": "proposed"}, {"_id": 0}) if body.replaces else None
+    if not spot and old and (old.get("place") or {}).get("name") == body.name:
+        spot = old["place"]
+    if not spot and body.custom and body.name.strip():
+        spot = {"name": clean_text(body.name.strip())[:60], "kind": "park", "custom": True}
     if not spot:
         raise HTTPException(400, "pick one of the suggested spots")
+    if old:
+        await db.messages.update_one({"id": old["id"]}, {"$set": {"status": "swapped"}})
     msg = await save_msg(m, side, "date", f"playdate at {spot['name']}", status="proposed", sender_owner=who["owner"], place=spot, day=body.day, time=body.time)
     await push(m, msg, side)
     return msg_out(msg)
@@ -441,6 +457,8 @@ async def date_answer(mid: str, msg_id: str, body: DateAnswer, who=Depends(chat_
     card = await db.messages.find_one({"id": msg_id, "match_id": mid, "kind": "date"}, {"_id": 0})
     if not card or card.get("status") != "proposed":
         raise HTTPException(400, "this date card was already answered")
+    if card.get("place") and card.get("side") == side:
+        raise HTTPException(400, "that's your own invite. they get to answer it.")
     mine, _ = await pets_for(m, side)
     if body.answer == "yes":
         await db.messages.update_one({"id": msg_id}, {"$set": {"status": "accepted"}})

@@ -67,7 +67,7 @@ export default function Inbox({ embedded, onOpen, activeId }) {
   }, [loaded, allowed]);
 
   const Wrap = embedded ? "div" : Frame;
-  if (loaded && !allowed) return <Wrap><SignInGate next="/inbox" /></Wrap>;
+  if (loaded && !allowed) return embedded ? <div><SignInGate next="/inbox" /></div> : <Frame wide edge plainFooter><SignInGate next="/inbox" bare /></Frame>;
   const fresh = (items || []).filter((m) => m.new);
   const convos = (items || []).filter((m) => !m.new);
   return (
@@ -85,6 +85,15 @@ export default function Inbox({ embedded, onOpen, activeId }) {
           <div data-testid="inbox-conversations" className="mt-4 border-b border-[var(--rule)]">
             <p className="kicker px-5 pb-3">Conversations</p>
             {convos.map((m) => <Row key={m.id} m={m} onOpen={onOpen} active={m.id === activeId} />)}
+          </div>
+        )}
+        {items && items.length > 0 && items.length < 4 && (
+          <div data-testid="inbox-small-pack" className="panel mx-5 mt-10 px-6 py-8 flex flex-col sm:flex-row items-center gap-6 text-center sm:text-left">
+            <img src="/art/critter-golden-sitting.png" alt="" className="w-[130px] h-[130px] object-contain shrink-0" />
+            <div>
+              <p className="f-display text-[26px] leading-[1.15]">Your pack is small (for now). More sniffs, more friends.</p>
+              <button type="button" data-testid="inbox-keep-sniffing" onClick={() => nav("/swipe")} className="btn btn-red mt-5">keep sniffing</button>
+            </div>
           </div>
         )}
       </div>

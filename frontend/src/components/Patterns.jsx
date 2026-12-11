@@ -59,21 +59,22 @@ const PETS = {
 const BITS = [["prop-bone", 13, 16, 30], ["prop-heart", 22, 78, -10], ["prop-paw-stamp", 84, 20, 18], ["prop-bone", 80, 74, -24], ["prop-heart", 91, 46, 8], ["prop-paw-stamp", 9, 52, -16], ["prop-heart", 50, 9, 0], ["prop-paw-stamp", 44, 90, 12]];
 
 // 7c: pets peeking in from all four edges, the middle stays clear
-export const EdgePets = ({ size = 150, className = "" }) => (
+export const EdgePets = ({ size = 150, className = "", clear = false }) => (
   <div data-testid="pattern-edge-pets" className={`edge-pets ${className}`} style={{ containerType: "size" }} aria-hidden="true">
-    {BITS.map(([a, x, y, r], i) => <img key={i} src={F(a)} alt="" style={{ left: `${x}%`, top: `${y}%`, width: a === "prop-bone" ? 44 : 22, opacity: a === "prop-paw-stamp" ? 0.35 : 0.9, transform: `rotate(${r}deg)` }} />)}
+    {BITS.filter(([, x, y]) => !clear || y < 70 || x < 20 || x > 80).map(([a, x, y, r], i) => <img key={i} src={F(a)} alt="" style={{ left: `${x}%`, top: `${y}%`, width: a === "prop-bone" ? 44 : 22, opacity: a === "prop-paw-stamp" ? 0.35 : 0.9, transform: `rotate(${r}deg)` }} />)}
     {Object.entries(PETS).map(([side, list]) => (
       <Edge key={side} side={side} h={size}>
-        {list.map((n, i) => <img key={n + i} src={F(n)} alt="" className={i > 2 ? "hidden md:block" : ""} style={{ position: "static", height: size, width: "auto", marginBottom: -size * 0.32, transform: `rotate(${R(i + side.length, 16) - 8}deg)` }} />)}
+        {clear && side === "bottom" && <span style={{ order: 1, flex: "0 0 60%" }} />}
+        {(clear && side === "bottom" ? list.slice(0, 4) : list).map((n, i) => <img key={n + i} src={F(n)} alt="" className={clear && side !== "top" ? "hidden lg:block" : i > 2 ? "hidden md:block" : ""} style={{ order: clear && side === "bottom" && i > 1 ? 2 : 0, position: "static", height: size, width: "auto", marginBottom: -size * 0.32, transform: `rotate(${R(i + side.length, 16) - 8}deg)` }} />)}
       </Edge>
     ))}
   </div>
 );
 
 // 7d: paws reaching in from all four edges (sits on a --blush screen)
-export const PawsReach = ({ size = 170 }) => (
+export const PawsReach = ({ size = 170, sides = ["top", "bottom", "left", "right"] }) => (
   <div data-testid="pattern-paws-reach" className="paws-reach" style={{ containerType: "size" }} aria-hidden="true">
-    {["top", "bottom", "left", "right"].map((side, s) => (
+    {sides.map((side, s) => (
       <Edge key={side} side={side} h={size}>
         {Array.from({ length: side === "top" || side === "bottom" ? 9 : 7 }).map((_, i) => (
           <img key={i} src={F(`paw-reach-0${((i * 3 + s * 2) % 8) + 1}`)} alt="" className={i > 4 ? "hidden md:block" : ""} style={{ height: size * (0.82 + R(i + s * 7, 0.3)), width: "auto", margin: "0 -6px", marginBottom: -size * 0.12 }} />

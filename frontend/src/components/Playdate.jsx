@@ -1,78 +1,103 @@
-import { useEffect, useState } from "react";
-import { Trees, Coffee, MapPin } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Sheet } from "./Sheet";
-import { PawSpinner } from "./PetBits";
-import { Paw } from "./Doodles";
+import { Loading, Tag } from "./Kit";
 import { api, errMsg } from "../lib/api";
 import { getArea, askArea } from "../lib/theme";
 
-export const PLAYDATE_TIP = "meet in a public place, bring your own leash, keep it pet-first.";
+export const PLAYDATE_TIP = "Meet in a public place, bring your own leash, keep it pet-first.";
 export const mapsLink = (p) => `https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lon}#map=17/${p.lat}/${p.lon}`;
-export const SpotIcon = ({ kind, size = 18 }) => kind === "cafe" ? <Coffee size={size} /> : kind === "dog_park" ? <Paw size={size} /> : <Trees size={size} />;
 const DAYS = ["today", "tomorrow", "saturday", "sunday"];
 const TIMES = ["morning", "afternoon", "evening"];
 
-export const PlaydateSheet = ({ open, onClose, mid, onPosted }) => {
+// replace = an open invite being moved to another day (keeps its park)
+export const PlaydateSheet = ({ open, onClose, mid, onPosted, replace = null }) => {
   const [area, setArea] = useState(getArea());
   const [spots, setSpots] = useState(null);
-  const [them, setThem] = useState("");
+  const [them, setThem] = useState("them");
   const [pick, setPick] = useState(null);
+  const [typed, setTyped] = useState("");
   const [day, setDay] = useState("saturday");
   const [time, setTime] = useState("morning");
   const [busy, setBusy] = useState(false);
-  const [pending, setPending] = useState(false);
-  const [tries, setTries] = useState(0);
+  const [slow, setSlow] = useState(false);
+  const run = useRef(0);
+
   useEffect(() => {
-    if (!open || !area) return;
-    setSpots(null); setPick(null); setPending(false);
-    api.get(`/conversations/${mid}/playdate-spots`, { params: { lat: area.lat, lon: area.lon } })
-      .then((r) => { setSpots(r.data.spots); setPending(r.data.failed ? "failed" : !!r.data.pending); setThem(r.data.them || "them"); setPick(r.data.spots[0]?.name || null); if (r.data.pending) setTimeout(() => setTries((t) => (t < 6 ? t + 1 : t)), 8000); })
-      .catch((e) => { toast.error(errMsg(e, "couldn't find spots right now")); setSpots([]); setPending(true); });
-  }, [open, area, mid, tries]);
+    if (!open) return undefined;
+    const id = ++run.current;
+    let timer;
+    const kept = replace?.place ? [replace.place] : [];
+    setSpots(kept.length ? kept : null); setPick(kept[0]?.name || null); setTyped(""); setSlow(false);
+    setDay(replace ? DAYS[(DAYS.indexOf(replace.day) + 1) % DAYS.length] : "saturday"); setTime(replace?.time || "morning");
+    if (!area) return undefined;
+    // after 4s without parks, stop waiting and let the human type one
+    const giveUp = setTimeout(() => { if (run.current === id) { setSlow(true); setSpots((s) => s || []); } }, 4000);
+    const ask = (n) => api.get(`/conversations/${mid}/playdate-spots`, { params: { lat: area.lat, lon: area.lon }, timeout: 15000 }).then((r) => {
+      if (run.current !== id) return;
+      setThem(r.data.them || "them");
+      if (r.data.spots.length) {
+        clearTimeout(giveUp); setSlow(false);
+        setSpots((cur) => { const have = new Set((cur || []).map((s) => s.name)); return [...(cur || []), ...r.data.spots.filter((s) => !have.has(s.name))].slice(0, 6); });
+        setPick((p) => p || r.data.spots[0].name);
+      } else { setSlow(true); setSpots((s) => s || []); }
+      if ((r.data.pending || r.data.more) && n < 5) timer = setTimeout(() => ask(n + 1), 6000);
+    }).catch(() => { if (run.current === id) { setSlow(true); setSpots((s) => s || []); } });
+    ask(0);
+    return () => { clearTimeout(giveUp); clearTimeout(timer); };
+  }, [open, area, mid, replace]);
+
+  const name = typed.trim() || pick;
   const post = async () => {
     setBusy(true);
-    try { const { data } = await api.post(`/conversations/${mid}/playdate`, { name: pick, day, time }); onPosted(data); onClose(); }
-    catch (e) { toast.error(errMsg(e)); }
+    try {
+      const { data } = await api.post(`/conversations/${mid}/playdate`, { name, day, time, custom: !!typed.trim(), ...(replace ? { replaces: replace.id } : {}) });
+      onPosted(data); onClose();
+    } catch (e) { toast(errMsg(e, "Couldn't send that. Try again.")); }
     setBusy(false);
   };
+
   return (
-    <Sheet open={open} onClose={onClose} title="plan a playdate" testId="playdate-sheet">
+    <Sheet open={open} onClose={onClose} title={replace ? "Pick another day" : "Plan a playdate"} testId="playdate-sheet">
       <p data-testid="playdate-tip" className="caption">{PLAYDATE_TIP}</p>
       {!area ? (
-        <div className="mt-4 text-center">
-          <p className="t-body !text-[15px] mx-auto">Share your rough area so we can find spots between you two.</p>
-          <button data-testid="playdate-use-location" onClick={() => askArea().then(setArea).catch(() => toast("set your area from the near you screen"))} className="btn btn-red mt-3"><MapPin size={17} />use my location</button>
+        <div className="mt-5">
+          <p className="t-body !text-[15px]">Share your rough area so we can find parks between you two.</p>
+          <button type="button" data-testid="playdate-use-location" onClick={() => askArea().then(setArea).catch(() => toast("Set your area from the near you page."))} className="btn btn-red mt-3">use my location</button>
         </div>
-      ) : spots === null ? <div className="py-8 flex justify-center"><PawSpinner label="finding spots between you" /></div>
-        : !spots.length ? (
-          <div className="mt-4 text-center">
-            <p data-testid="playdate-no-spots" className="t-body !text-[15px] mx-auto">{pending === "failed" ? "parks are napping. try again in a bit" : pending ? "still sniffing out parks between you two. give it a few seconds." : "no public parks found between you yet. try again in a bit."}</p>
-            <button data-testid="playdate-retry" onClick={() => setTries((t) => t + 1)} className="btn btn-paper mt-3">try again</button>
-          </div>
-        ) : (
+      ) : spots === null ? <div className="py-8"><Loading /></div> : (
         <>
-          <p className="kicker mt-4">Park · roughly between you and {them}'s human</p>
-          <ul className="mt-2 border-b border-[var(--rule)]">
-            {spots.map((s, i) => (
-              <li key={s.name}>
-                <div role="radio" aria-checked={pick === s.name} tabIndex={0} data-testid={`playdate-spot-${i}`} onClick={() => setPick(s.name)} onKeyDown={(e) => e.key === "Enter" && setPick(s.name)}
-                  className={`flex items-center gap-3 px-3 py-2 cursor-pointer border-t border-[var(--rule)] ${pick === s.name ? "bg-[var(--paper)]" : ""}`}>
-                  <img src="/art/prop-paw-stamp.png" alt="" className="w-7 h-7 shrink-0 object-contain" style={{ opacity: pick === s.name ? 1 : 0.15 }} />
-                  <div className="min-w-0 flex-1">
-                    <div className="f-display text-[21px] leading-tight truncate">{s.name}</div>
-                    <div className="caption !text-[14px]">you: {s.me} · them: {s.them}</div>
-                  </div>
-                  <a href={mapsLink(s)} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} data-testid={`playdate-spot-maps-${i}`} className="btn-text inline-flex items-center !text-[13px] shrink-0">open in maps</a>
-                </div>
-              </li>
-            ))}
-          </ul>
+          <p className="kicker mt-5">Park · roughly between you and {them}'s human</p>
+          {spots.length > 0 && (
+            <ul data-testid="playdate-spots" className="mt-2 border-b border-[var(--rule)]">
+              {spots.map((s, i) => {
+                const on = !typed.trim() && pick === s.name;
+                return (
+                  <li key={s.name}>
+                    <div role="radio" aria-checked={on} tabIndex={0} data-testid={`playdate-spot-${i}`} onClick={() => { setPick(s.name); setTyped(""); }} onKeyDown={(e) => e.key === "Enter" && (setPick(s.name), setTyped(""))}
+                      className={`flex items-center gap-3 px-3 py-2 min-h-[44px] cursor-pointer border-t border-[var(--rule)] ${on ? "bg-[var(--paper)]" : ""}`}>
+                      <img src="/art/prop-paw-stamp.png" alt="" className="w-7 h-7 shrink-0 object-contain" style={{ opacity: on ? 1 : 0.15 }} />
+                      <div className="min-w-0 flex-1">
+                        <div className="f-display text-[21px] leading-tight truncate">{s.name}</div>
+                        {s.me && <div className="caption !text-[14px]">you: {s.me} · them: {s.them}</div>}
+                      </div>
+                      {s.lat != null && <a href={mapsLink(s)} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} data-testid={`playdate-spot-maps-${i}`} className="btn-text inline-flex items-center !text-[13px] shrink-0">open in maps</a>}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {slow && !spots.length && <p data-testid="playdate-slow" className="t-body !text-[15px] mt-2">Parks are slow to load right now. Type one below; the list fills in if it arrives.</p>}
+          <label className="block mt-4">
+            <span className="text-[14px] font-medium text-[var(--ink-2)]">{spots.length ? "or type a park name" : "type a park name"}</span>
+            <input data-testid="playdate-custom-park" className="field mt-1 w-full" value={typed} maxLength={60} placeholder="e.g. Cubbon Park" onChange={(e) => setTyped(e.target.value)} />
+          </label>
           <p className="kicker mt-5">Day</p>
-          <div className="flex flex-wrap gap-1.5 mt-1.5">{DAYS.map((d) => <button key={d} data-testid={`playdate-day-${d}`} onClick={() => setDay(d)} className={`pill min-h-[40px] text-[12.5px] ${day === d ? "pill-on" : ""}`}>{d}</button>)}</div>
+          <div className="flex flex-wrap gap-2 mt-2">{DAYS.map((d) => <Tag key={d} on={day === d} data-testid={`playdate-day-${d}`} onClick={() => setDay(d)}>{d}</Tag>)}</div>
           <p className="kicker mt-4">Time</p>
-          <div className="flex flex-wrap gap-1.5 mt-1.5">{TIMES.map((t) => <button key={t} data-testid={`playdate-time-${t}`} onClick={() => setTime(t)} className={`pill min-h-[40px] text-[12.5px] ${time === t ? "pill-on" : ""}`}>{t}</button>)}</div>
-          <button data-testid="btn-post-playdate" disabled={!pick || busy} onClick={post} className="btn btn-red mt-6">send the invite</button>
+          <div className="flex flex-wrap gap-2 mt-2">{TIMES.map((t) => <Tag key={t} on={time === t} data-testid={`playdate-time-${t}`} onClick={() => setTime(t)}>{t}</Tag>)}</div>
+          <button type="button" data-testid="btn-post-playdate" disabled={!name || busy} onClick={post} className="btn btn-red mt-6">{busy ? "fetching…" : "send the invite"}</button>
         </>
       )}
     </Sheet>

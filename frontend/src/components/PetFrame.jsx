@@ -37,7 +37,7 @@ export const THEMES = [
   { key: "mint", name: "Mint cloud", color: "var(--mint)", inner: "cloud", clip: CLOUD,
     art: [C("critter-white-cat-sleeping", 32, { left: 22, top: 2.5 }, 0, true), C("prop-frisbee", 15, { right: 27, bottom: 2 }), C("critter-poodle-sitting", 22, { right: -2, bottom: -1 })], bubble: true },
   { key: "periwinkle", name: "Periwinkle", color: "var(--periwinkle)", inner: "soft",
-    art: [C("prop-balloon", 11, { left: 4, bottom: 2 }, -6), C("critter-hamster-in-pot", 19, { left: 40, bottom: -1 }), C("critter-parrot", 22, { right: -5, bottom: 16 }, 0, true)] },
+    art: [C("prop-balloon", 11, { left: 4, bottom: 2 }, -6), C("critter-hamster-in-pot", 19, { left: 30, bottom: -1 }), C("critter-parrot", 19, { right: -4, bottom: -1 }, 0, true)] },
 ];
 export const themeOf = (pet) => { const f = Number(pet?.frame); return f >= 1 && f <= 9 ? f : (hashNum(pet?.id || pet?.name || "x") % 9) + 1; };
 export const themeColor = (n) => THEMES[(n || 1) - 1].color;
@@ -67,7 +67,7 @@ export const PetFrame = ({ pet, photo, crop, overlay, theme, size = "md", classN
   const art = sm ? t.art.filter((a) => a.main) : t.art;
   return (
     <div data-testid={testId} data-theme-key={t.key} data-size={size} className={`pf pf-${size} ${className}`} style={{ "--pf-w": `${SIZES[size]}px`, "--pf-c": t.color, ...style }}>
-      <div className="pf-page">
+      <div className={`pf-page ${["spiral", "holes", "garden"].includes(t.inner) ? "pf-lined" : ""}`}>
         {!sm && DOODLES.map(([a, x, y, r], i) => <img key={i} src={`/art/${a}.png`} alt="" className="pf-doodle" style={{ left: `${x}%`, top: `${y}%`, transform: `rotate(${r}deg)` }} />)}
         <div className={`pf-inner pf-in-${t.inner}`} style={t.inner === "garden" ? { clipPath: WAVETOP } : undefined}>
           <div className="pf-photo" style={t.clip ? { clipPath: t.clip } : undefined}>

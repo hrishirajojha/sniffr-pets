@@ -169,12 +169,12 @@ export default function Thread({ embedId, onClose }) {
     toast.dismiss(t);
   };
   const onReact = async (m, k) => { try { const { data: r } = await api.post(`/conversations/${id}/messages/${m.id}/react`, { type: k }); setMsgs((cur) => cur.map((x) => (x.id === m.id ? { ...x, reactions: r.reactions } : x))); } catch (e) { toast.error(errMsg(e)); } };
-  const onDate = async (m, answer) => { setBusy(true); try { const { data: r } = await api.post(`/conversations/${id}/messages/${m.id}/date`, { answer }); merge([r]); load(); } catch (e) { toast.error(errMsg(e)); } setBusy(false); };
+  const onDate = async (m, answer) => { if (answer === "another" && m.place) return setPlan(m); setBusy(true); try { const { data: r } = await api.post(`/conversations/${id}/messages/${m.id}/date`, { answer }); merge([r]); load(); } catch (e) { toast.error(errMsg(e)); } setBusy(false); };
   const onTyping = () => { if (Date.now() - lastTyping.current > 2000) { lastTyping.current = Date.now(); rtSend({ type: "typing", match_id: id }); } };
   const act = async (path, msg) => { try { await api.post(`/conversations/${id}/${path}`); toast(msg); back(); } catch (e) { toast.error(errMsg(e)); } };
   const report = async (reason, note) => { try { await api.post(`/conversations/${id}/report`, { reason, note }); setReportOpen(false); toast.success("thanks. we'll take a look."); } catch (e) { toast.error(errMsg(e)); } };
 
-  if (loaded && (!allowed || err === "gate")) return <Wrap><SignInGate next={`/chat/${id}`} /></Wrap>;
+  if (loaded && (!allowed || err === "gate")) return embedId ? <Wrap><SignInGate next={`/chat/${id}`} /></Wrap> : <Frame wide edge plainFooter><SignInGate next={`/chat/${id}`} bare /></Frame>;
   if (err) return <Wrap><p className="f-marker text-xl text-center mt-24 px-8">{err}</p></Wrap>;
   if (!data) return <Wrap><div className="h-full flex items-center justify-center"><PawSpinner size={26} /></div></Wrap>;
   const mine = msgs.filter((m) => m.side === data.my_side);
@@ -188,7 +188,7 @@ export default function Thread({ embedId, onClose }) {
           <div data-testid="chat-match-banner" className="self-center text-center">
             <span className="caption">you matched on {new Date(data.match.created_at).toLocaleDateString([], { day: "numeric", month: "short" })}{rep ? ` · ${rep.overall}% compatible` : ""}</span>
           </div>
-          {msgs.map((m) => m.kind === "date" ? <DateCard key={m.id} msg={m} onAnswer={onDate} onShare={setShareMsg} busy={busy} />
+          {msgs.map((m) => m.kind === "date" ? <DateCard key={m.id} msg={m} mine={!!m.place && m.side === data.my_side} onAnswer={onDate} onShare={setShareMsg} busy={busy} />
             : <Bubble key={m.id} msg={m} mine={m.side === data.my_side} isLastMine={m.id === lastMineId} onReact={onReact} />)}
           {typingUntil > Date.now() && <div data-testid="chat-typing-indicator" className="flex items-center gap-2"><span className="bg-[var(--surface)] shadow-soft rounded-full px-3 py-2 flex gap-1">{[0, 1, 2].map((k) => <Paw key={k} size={13} className="text-[var(--paw)]" />)}</span><span className="text-[11px] font-bold text-[var(--text-muted)]">{data.pet.name.toLowerCase()}'s human is typing…</span></div>}
           <div ref={end} />
@@ -212,7 +212,7 @@ export default function Thread({ embedId, onClose }) {
       </Sheet>
       <ShareDialog open={!!shareMsg} onClose={() => setShareMsg(null)} name="sniffr-playdate"
         card={shareMsg ? cardFor.playdate(data.my_pet, data.pet, { park: shareMsg.place.name, day: shareMsg.day, time: shareMsg.time }, shareMsg.status === "accepted") : null} />
-      <PlaydateSheet open={plan} onClose={() => setPlan(false)} mid={id} onPosted={(m) => merge([m])} />
+      <PlaydateSheet open={!!plan} replace={plan?.id ? plan : null} onClose={() => setPlan(false)} mid={id} onPosted={(m) => { merge([m]); load(); }} />
     </Wrap>
   );
 }

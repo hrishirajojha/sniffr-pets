@@ -16,9 +16,9 @@ export const Footer = () => (
 );
 
 const HEADS = ["face-dog-01", "face-cat-02", "face-dog-03", "face-dog-05", "face-cat-01", "face-dog-07", "face-dog-02", "face-cat-03", "face-dog-06", "face-dog-04", "face-cat-04", "face-dog-08"];
-export const SiteFooter = () => (
+export const SiteFooter = ({ heads = true }) => (
   <footer data-testid="site-footer" className="site-footer">
-    <div className="footer-heads" aria-hidden="true">{HEADS.map((h) => <img key={h} src={`/art/${h}.png`} alt="" loading="lazy" />)}</div>
+    {heads && <div className="footer-heads" aria-hidden="true">{HEADS.map((h) => <img key={h} src={`/art/${h}.png`} alt="" loading="lazy" />)}</div>}
     <div className="wrap py-12 md:py-16 flex flex-col md:flex-row md:items-end gap-8 md:gap-16">
       <div>
         <Link to="/" aria-label="sniffr home" className="inline-flex !opacity-100"><WordmarkText className="text-[44px] !text-[var(--paper)]" /></Link>
@@ -65,7 +65,7 @@ export const BackButton = ({ onClick, testId = "btn-back", className = "" }) => 
   const back = useBack();
   return (
     <button type="button" data-testid={testId} onClick={onClick || back} aria-label="back"
-      className={`min-h-[44px] pl-2 pr-3.5 rounded-full inline-flex items-center gap-1 text-[14px] font-extrabold bg-[var(--surface)] shadow-soft hover:-translate-x-0.5 transition-transform ${className}`}>
+      className={`btn-text inline-flex items-center gap-1 !no-underline ${className}`}>
       <ArrowLeft size={18} />back
     </button>
   );
@@ -125,15 +125,15 @@ export const DesktopNav = ({ overlay = false, extra = null, solid: solidProp }) 
   );
 };
 
-export default function Frame({ children, wide = false, immersive = false, navExtra = null, app = false, edge = false, paws = false }) {
+export default function Frame({ children, wide = false, immersive = false, navExtra = null, app = false, edge = false, paws = false, plainFooter = false, clear = false }) {
   const solid = useSolidAfterHero(immersive);
   return (
     <div data-testid="page-shell" className="relative h-[100dvh] w-full overflow-hidden flex flex-col">
-      <div data-testid="pet-scene" className="scene" aria-hidden="true">{edge && <EdgePets size={130} className="top-[60px] md:top-[68px] opacity-90" />}{paws && <div data-testid="pattern-paw-lines-soft" className="pat-pawlines-soft" />}</div>
+      <div data-testid="pet-scene" className="scene" aria-hidden="true">{edge && <EdgePets size={130} clear={clear} className="top-[60px] md:top-[68px] opacity-90" />}{paws && <div data-testid="pattern-paw-lines-soft" className="pat-pawlines-soft" />}</div>
       <DesktopNav overlay={immersive} extra={navExtra} solid={immersive ? solid : undefined} />
       <div id="frame-scroll" className="relative z-[10] flex-1 min-h-0 overflow-y-auto overflow-x-hidden hide-scroll flex flex-col">
         <div className={`w-full ${wide ? "" : "max-w-[720px] mx-auto"} ${app ? "flex-1 min-h-0" : ""}`} style={app ? undefined : { flex: "1 0 auto" }}>{children}</div>
-        {!app && <SiteFooter />}
+        {!app && <SiteFooter heads={!plainFooter} />}
       </div>
     </div>
   );

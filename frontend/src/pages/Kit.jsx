@@ -21,7 +21,7 @@ export default function Kit() {
     <Frame wide>
       <div data-testid="kit-page" className="wrap py-16 space-y-16">
         <section><Kicker>Frames · xl / lg / md / sm</Kicker>
-          <div data-testid="kit-frames" className="mt-6 grid grid-cols-2 md:grid-cols-3 gap-10 justify-items-center">
+          <div data-testid="kit-frames" className="mt-6 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-10 justify-items-center">
             {THEMES.map((t, i) => <div key={t.key} className="flex flex-col items-center gap-3"><PetFrame pet={pets[i]} theme={i + 1} size="lg" testId={`kit-frame-${t.key}`} /><p className="caption">{i + 1}. {t.name}</p></div>)}
           </div>
           <div className="mt-10 flex flex-wrap items-end gap-8">{a && <><PetFrame pet={a} theme={1} size="xl" /><PetFrame pet={a} theme={4} size="md" /></>}{THEMES.map((t, i) => <PetFrame key={t.key} pet={pets[i]} theme={i + 1} size="sm" />)}</div>

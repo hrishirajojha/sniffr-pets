@@ -34,7 +34,7 @@ export const StoryCard = forwardRef(({ card }, ref) => {
   const st = { backgroundColor: "#fff", backgroundImage: stripes(c), backgroundSize: "88px 8px" };
   const q = card.quote || [];
   const fs = Math.min(104, Math.floor(372 / (Math.max(...q.map((l) => l.length), 4) * 0.66)));
-  const [p1, p2, p3] = card.photos || [];
+  const [p1, p2] = card.photos || [];
   return (
     <div ref={ref} data-testid="story-card" style={{ position: "relative", width: 1080, height: 1920, overflow: "hidden", background: "#F6F0E4", color: "#1F1B16", fontFamily: "Geist, sans-serif" }}>
       <div style={{ position: "absolute", left: 0, top: 0, width: 432, height: 552, backgroundImage: `url(${A("pattern-watercolour-swirl")})`, backgroundSize: "600px 600px" }} />
@@ -53,34 +53,52 @@ export const StoryCard = forwardRef(({ card }, ref) => {
       <div style={{ position: "absolute", left: 600, top: 1067, width: 480, height: 773, background: "#F2CFD6" }}>
         {[[30, 40, -18], [330, 90, 20], [60, 560, 12], [360, 620, -14], [200, 330, 30]].map(([x, y, r], i) => <img key={i} src={A("prop-paw-stamp")} alt="" style={{ position: "absolute", left: x, top: y, width: 90, opacity: 0.1, transform: `rotate(${r}deg)` }} />)}
       </div>
-      <Photo src={p2} style={{ left: 36, top: 1103, width: 540, height: 701 }}>
-        {card.stamp && <div style={{ position: "absolute", right: -30, top: -40, width: 190, height: 190, borderRadius: "50%", background: "#F6F0E4", border: "6px solid #fff", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", transform: "rotate(-10deg)" }}>
-          <img src={A("prop-paw-stamp")} alt="" style={{ width: 84 }} /><span style={{ fontSize: 24, fontWeight: 500, letterSpacing: ".1em", textTransform: "uppercase", color: "#6B3A1F" }}>{card.stamp}</span></div>}
-      </Photo>
+      {p2 ? <Photo src={p2} style={{ left: 36, top: 1103, width: 540, height: 701 }} />
+        : <img data-testid="story-card-big-critter" src={A(card.big || "critter-golden-sitting")} alt="" style={{ position: "absolute", left: 50, top: 1150, width: 500, height: 610, objectFit: "contain" }} />}
+      {card.stamp && <div style={{ position: "absolute", left: 400, top: 1075, width: 190, height: 190, borderRadius: "50%", background: "#F6F0E4", border: "6px solid #fff", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", transform: "rotate(-10deg)" }}>
+        <img src={A("prop-paw-stamp")} alt="" style={{ width: 84 }} /><span style={{ fontSize: 24, fontWeight: 500, letterSpacing: ".1em", textTransform: "uppercase", color: "#6B3A1F" }}>{card.stamp}</span></div>}
       {card.quirks ? (
         <div data-testid="story-card-quirks" style={{ position: "absolute", left: 636, top: 1150, width: 408, display: "flex", flexDirection: "column", gap: 26 }}>
-          <div style={{ fontSize: 22, fontWeight: 500, letterSpacing: ".12em", textTransform: "uppercase", color: "#D27E60" }}>{card.tag || "the quirks"}</div>
-          {card.quirks.slice(0, 3).map((k, i) => <div key={i} style={{ fontSize: 28, lineHeight: 1.25, background: "#F6F0E4", borderRadius: 6, padding: "18px 22px" }}>{k}</div>)}
+          <div style={KICK}>{card.tag || "the quirks"}</div>
+          {card.quirks.slice(0, 3).map((k, i) => <div key={i} style={BOX}>{k}</div>)}
           <img src={A("critter-cat-party-hat")} alt="" style={{ width: 200, alignSelf: "flex-end", marginTop: 10 }} />
         </div>
       ) : card.badge ? (
         <div style={{ position: "absolute", left: 600, top: 1067, width: 480, height: 773, display: "flex", alignItems: "center", justifyContent: "center" }}><img src={A(card.badge)} alt="" style={{ width: 400 }} /></div>
-      ) : <Photo src={p3} style={{ left: 640, top: 1220, width: 400, height: 500 }}><img src={A("face-cat-01")} alt="" style={{ position: "absolute", left: 20, top: -150, width: 190 }} /></Photo>}
-      <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 80, background: "#F6F0E4", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 36px", fontSize: 22 }}>
+      ) : card.info ? (
+        <div data-testid="story-card-info" style={{ position: "absolute", left: 636, top: 1150, width: 408, display: "flex", flexDirection: "column", gap: 22 }}>
+          <div style={KICK}>{card.info.kicker}</div>
+          {card.info.rows.map(([k, v], i) => (
+            <div key={i}>
+              <div style={{ fontFamily: "'Instrument Serif', serif", fontSize: card.info.small ? 30 : 60, lineHeight: 1.05, fontStyle: card.info.small ? "italic" : "normal", color: card.info.small ? "#5C544A" : "#1F1B16" }}>{k}</div>
+              <div style={{ ...BOX, marginTop: 10 }}>{v}</div>
+            </div>
+          ))}
+          {card.info.prop && <img src={A(card.info.prop)} alt="" style={{ width: 150, alignSelf: "flex-end" }} />}
+        </div>
+      ) : null}
+      <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 80, background: "#F6F0E4", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 36px", fontSize: 26 }}>
         <WordmarkText className="text-[46px]" /><span>sniffr · made with emergent</span>
       </div>
     </div>
   );
 });
 
+const KICK = { fontSize: 22, fontWeight: 500, letterSpacing: ".12em", textTransform: "uppercase", color: "#D27E60" };
+const BOX = { fontSize: 28, lineHeight: 1.25, background: "#F6F0E4", borderRadius: 6, padding: "18px 22px" };
 const ph = (p) => (p?.photo_url ? { src: imgSrc(p.photo_url), crop: p.crop } : null);
 const today = () => new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+const big = (p, alt) => (p?.species === "cat" ? "critter-tabby-cat-sitting" : alt || "critter-golden-sitting");
+const second = (p) => { const u = (p.photos || []).find((x) => x && x !== p.photo_url); return u ? { src: imgSrc(u) } : null; };
+const quirk = (p) => (p.traits || [])[0] || p.motto || "good at being adorable";
+// every photo appears once per card: top-right = pet A, bottom-left = pet B (or a second photo / a big critter)
 export const cardFor = {
-  pet: (p) => ({ theme: themeOf(p), photos: [ph(p), ph(p)], quote: quoteLines(p.motto || (p.bio || "").split("\n")[0] || `meet ${p.name}`), quirks: (p.traits || []).slice(0, 3), tag: `meet ${p.name}` }),
-  match: (a, b) => ({ theme: themeOf(a), photos: [ph(a), ph(b), ph(a)], quote: [a.name, "×", b.name, "sniffed"], critter: "badge-first-match" }),
-  playdate: (a, b, d, confirmed) => ({ theme: themeOf(a), photos: [ph(a), ph(b), ph(a)], quote: [d.park, d.day, d.time, "bring snacks"].map((s) => String(s || "").slice(0, 16)), stamp: confirmed ? "confirmed" : null, critter: "badge-first-playdate" }),
-  potd: (p) => ({ theme: themeOf(p), photos: [ph(p), ph(p)], quote: ["Pet of", "the day", today()], badge: "badge-pet-of-the-day", critter: "critter-golden-sitting" }),
-  badge: (p, b) => ({ theme: themeOf(p), photos: [ph(p), ph(p)], quote: [p.name, "earned", ...quoteLines(`'${b.name}'`, 2)], badge: b.art, critter: "critter-poodle-sitting" }),
+  pet: (p) => ({ theme: themeOf(p), photos: [ph(p), second(p)], big: big(p), quote: quoteLines(p.motto || (p.bio || "").split("\n")[0] || `meet ${p.name}`), quirks: (p.traits || []).slice(0, 3), tag: `meet ${p.name}` }),
+  match: (a, b) => ({ theme: themeOf(a), photos: [ph(a), ph(b)], quote: [a.name, "×", b.name, "sniffed"], critter: "badge-first-match", info: { kicker: "it's a match", rows: [[a.name, quirk(a)], [b.name, quirk(b)]] } }),
+  playdate: (a, b, d, confirmed) => ({ theme: themeOf(a), photos: [ph(a), ph(b)], quote: [a.name, "+", b.name, "playdate"].map((s) => String(s || "").slice(0, 16)), stamp: confirmed ? "confirmed" : null, critter: "badge-first-playdate",
+    info: { kicker: "playdate", small: true, prop: "prop-leash", rows: [["Park", d.park], ["Day", d.day], ["Time", d.time]] } }),
+  potd: (p) => ({ theme: themeOf(p), photos: [ph(p), null], big: big(p, "critter-poodle-sitting"), quote: ["Pet of", "the day", today()], badge: "badge-pet-of-the-day" }),
+  badge: (p, b) => ({ theme: themeOf(p), photos: [ph(p), null], big: big(p), quote: [p.name, "earned", ...quoteLines(`'${b.name}'`, 2)], badge: b.art, critter: "critter-poodle-sitting" }),
 };
 
 export const ShareDialog = ({ card, open, onClose, name = "sniffr-card" }) => {
