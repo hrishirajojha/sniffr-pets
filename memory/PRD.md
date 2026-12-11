@@ -214,3 +214,14 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 - Review screenshots: /review/index.html (frontend/public/review) — REMOVE before publishing if not wanted live.
 - Not verified end to end in UI: posting a playdate from the sheet (parks service was slow for tester; invites posted via API render correctly), "another day", unread dot.
 - Still old-style: PetPage owner/visitor headings, Report page, Top page, FilterSheet labels.
+
+## Final fix round (Dec 2026) — tested iteration_32 + self-checks
+- Frames: photo == inner shape in all themes/sizes; lined themes keep lines on the page (.pf-lined) outside the photo; no white mats.
+- Near you: EdgePets `clear` keeps centre 60% of the bottom empty; match screen safe zone (paws >= 36px from controls, responsive paw size); gate uses page-level EdgePets, footer heads hidden (Frame plainFooter).
+- Share cards: one photo per card; info panel (match/playdate), big critter panel (pet/potd/badge); footer 26px.
+- /pet/:id rewritten (7/5 layout, facts, quirks, swipe buttons or owner actions, EditSheet -> POST /pets/{id}/settings now accepts name/breed/age/motto/fav_park/traits/area), sticker book for visitors (pet.badges), MorePets. get_pet_public adds weekly_sniffs + badges.
+- Country thumbnails: pets.photo_luma (seed_luma.json applied in seed()); world leaderboard skips luma < 0.35. New user uploads have no luma yet (treated as bright).
+- Inbox small-pack panel (<4 matches). Report, /top, filter sheet restyled (old ShareCard/ScoreRing components now unused).
+- Playdate: parks.cached_places (instant, 5 nearest), 4s fallback "type a park name" (custom place), `replaces` for "another day" (reopens picker, old card -> swapped); sender can't answer own invite.
+- BEFORE PUBLISH (user asked): delete frontend/public/review, art-contact-sheet.jpg, art-redo-sheet.jpg once user has seen the screenshots.
+- Test leftovers: hidden TEST_ pets (incl. mhZxIXA9); extra invites in alice/bob test chat.

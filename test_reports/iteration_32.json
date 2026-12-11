@@ -1,0 +1,35 @@
+{
+  "summary": "Iter 32 testing. Backend 9/9 pytest pass: seed07 public shape, settings endpoint owner-only + duplicate-quirks dedupe + show_distance persistence + wrong-device 404, world leaderboard top[0] luma>=0.35 when bright pets exist, playdate-spots shape, sender-own-invite 400. Frontend: /pet/seed07 (1440 + 390) frame fills inner shape (crop==inner), all testids present (pet-page-frame, pet-kicker, pet-name, pet-motto, pet-facts with Breed/Age/Area/Favourite park/Sniffs this week, pet-quirks, pet-weekly-sniffs, swipe buttons, pet-share-card-btn, sticker-book, more-pets), no forbidden 'wants to be sniffed' text, sniff vote shows public-swipe-result, share-dialog opens, no horizontal scroll at 390. /kit: all 20 .pf frames have .pf-crop >= .pf-inner (photo fills shape across 9 themes/sizes). Share cards kit-card-pet/match/playdate/potd/badge all have unique photo URLs (no duplicates); match+playdate show story-card-info; pet/potd/badge show story-card-big-critter. /inbox signed out at 1440 and 390: chat-sign-in-gate centered, pattern-edge-pets spans viewport width, no .footer-heads, btn-gate-sign-in and btn-gate-keep-swiping present. /top: heading 'Most sniffed this week', 10 anchor rows leaderboard-pet-rank-1..10 href=/pet/<id>; mobile no overflow. /match/a64d780956c4: compatibility-report-container with report-score-percentage (91%), 4 report-bar-* rows, report-green-flag-0/1, report-red-flag, report-first-date-text, report-verdict, btn-report-keep-swiping. /world cutest-country-leaderboard and home-countries render framed thumbnails. Match screen (demo mode): btn-say-hi / btn-make-our-card / btn-view-compatibility / btn-keep-sniffing / match-close-btn all present; btn-make-our-card opens share-dialog. Inbox signed in as alice shows inbox-small-pack panel + inbox-keep-sniffing (1 match <4). NO console errors anywhere.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "MatchScreen / Patterns.PawsReach", "issue": "At 1280x720 the paws come closer than the 24px clearance to the inline buttons under the frames. Measured distance from btn-view-compatibility and btn-keep-sniffing to nearest visible paw image = 19px (spec requires >=24px). 1440x900 and 390x844 are fine.", "selector": "[data-testid='pattern-paws-reach'] img vs [data-testid='btn-view-compatibility'], [data-testid='btn-keep-sniffing']", "priority": "HIGH"},
+      {"component": "Swipe / Patterns.EdgePets clear", "issue": "At 1440x900 and 1280x720 one edge-pet image sits inside the centre 60% of the width in the bottom 140px zone, which the spec says must be kept clear of the swipe-controls band. At 1280x720 rect was [959,627,1161,766] (center60% = 256..1024, so pet intrudes 65px into the keep-clear strip); at 1440x900 rect was [1078,807,1280,946] (center60% = 288..1152, intrudes 74px). swipe-actions rect itself is not overlapped, but the rule in the briefing is broader (keep the centre-bottom 60% x 140px band empty).", "selector": "[data-testid='pattern-edge-pets'] img (index 13)", "priority": "HIGH"}
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_iter32_redesign.py",
+    "/app/test_reports/pytest/iter32.xml"
+  ],
+  "action_items": [
+    "Patterns.PawsReach: at 1280-wide breakpoint shrink paws or push their inner edge outward by ~6px so every visible paw stays >=24px from the inline action buttons/links under both match frames. Only the 1280x720 case fails; 1440 and 390 already pass.",
+    "Patterns.EdgePets clear: the right-side bottom edge pet (collection index 13) sits ~65-74px inside the centre 60% x bottom 140px no-fly zone at 1280 and 1440. Nudge the per-image clamp used for 'clear of the swipe controls' so it respects the centre-60% rule and not just the swipe-actions rect."
+  ],
+  "critical_code_review_comments": [
+    "Swipe.jsx (lines 163-167): three filter pills all call setFilters(true) - DRY opportunity to extract one openFilters handler; cosmetic only.",
+    "StoryCard.jsx footer: font-size:26 is baked as an inline style and has no data-testid, so the spec's '26px footer' can only be verified by computed style on the raw div (harmless, just makes automated checks slightly harder).",
+    "server.py pet_settings (lines 228-229): traits de-dup uses `list({t.lower(): t for t in reversed([...])}.values())[::-1]` - correct but hard to read; a 3-line loop would be clearer."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iter32_redesign.py"
+  ],
+  "success_rate": {"backend": "100% (9/9)", "frontend": "~90% - 2 geometry rules miss at 1280x720 / 1440x900"},
+  "test_credentials": "alice+clerk_test@example.com via /app/backend/tests/clerk_token.py (ticket login used for inbox signed-in check).",
+  "seed_data_creation": "test_settings_* tests create a TEST_Settings pet per run and mark hidden:true in teardown; alice/bob/demo seed data untouched. Posted one TEST playdate card in the alice<->bob match then marked it 'swapped' in DB for cleanup.",
+  "retest_needed": true,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Regression file /app/backend/tests/test_iter32_redesign.py = 9 tests covering settings/duplicate-quirks/wrong-device-404/show_distance toggle + world luma + playdate spots + sender-own-invite 400. For the two UI failures, re-measure using the JS rects from the script (grep 'centerBottom' / 'closeButtons'). Match screen clearance only fails at 1280x720 - do verify both other viewports too after the fix. For LocationCard overlay interception in /swipe tests, use JS .click() or dismiss the card via [data-testid='loc-not-now'] (or set sessionStorage.sniffr_loc_asked='1') before clicking filter pills.",
+  "rca of the issue": "Spec points 2 and 4 of the briefing are the two remaining fails: (2) 'near-you desktop keeps the swipe controls clear of the edge-pet faces' - EdgePets places one right-side pet whose bounding rect crosses into the centre-60% band of the bottom 140px at common desktop widths; the clamp logic appears to only exclude the swipe-actions rect, not the wider centre-bottom zone the briefing specifies. (4) 'it's-a-match screen keeps paws >=24px away from buttons/links' - at 1280x720 the two inline link buttons under the frames land 19px from the nearest paw tip because the row shifts up slightly at smaller heights while paws' inner edges stay fixed; needs a responsive inner-edge or paw-size adjustment at that breakpoint."
+}

@@ -65,7 +65,7 @@ export const EdgePets = ({ size = 150, className = "", clear = false }) => (
     {Object.entries(PETS).map(([side, list]) => (
       <Edge key={side} side={side} h={size}>
         {clear && side === "bottom" && <span style={{ order: 1, flex: "0 0 60%" }} />}
-        {(clear && side === "bottom" ? list.slice(0, 4) : list).map((n, i) => <img key={n + i} src={F(n)} alt="" className={clear && side !== "top" ? "hidden lg:block" : i > 2 ? "hidden md:block" : ""} style={{ order: clear && side === "bottom" && i > 1 ? 2 : 0, position: "static", height: size, width: "auto", marginBottom: -size * 0.32, transform: `rotate(${R(i + side.length, 16) - 8}deg)` }} />)}
+        {(clear && side === "bottom" ? list.slice(0, 2) : list).map((n, i) => <img key={n + i} src={F(n)} alt="" className={clear && side !== "top" ? "hidden lg:block" : i > 2 ? "hidden md:block" : ""} style={{ order: clear && side === "bottom" && i > 0 ? 2 : 0, maxWidth: clear && side === "bottom" ? "18cqw" : undefined, objectFit: "contain", position: "static", height: size, width: "auto", marginBottom: -size * 0.32, transform: `rotate(${R(i + side.length, 16) - 8}deg)` }} />)}
       </Edge>
     ))}
   </div>
