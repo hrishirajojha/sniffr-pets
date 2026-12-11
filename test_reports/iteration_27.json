@@ -1,0 +1,36 @@
+{
+  "summary": "Frontend-only testing of the rebuilt RunHero at '/'. Covered: initial state, letter-pop ordering vs dog A x-position, paw-dot last, skip-on-click, CTA/near-card clickable during intro run, stick endpoints tracking both dogs, leg/tail/ear/body gallop animation, mobile sequence/layout/touch-action, dark mode & reduced-motion, play-loop scene cycling (no repeats, >=3 unique), dog click woof bubbles, wordmark replay, below-hero regression, geolocation never invoked, emergent link href, no sniffr_intro_seen key, no skip button, /?intro=1 == /. 27 of 28 checks PASS; the single fail was a transient 422 on first navigation that did not reproduce on re-test (not isolated to a specific endpoint).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/test_reports/screens_iter27_desktop_light_finished.png",
+    "/app/test_reports/screens_iter27_desktop_dark_finished.png",
+    "/app/test_reports/screens_iter27_mobile_finished.png",
+    "/app/test_reports/screens_iter27_reduced.png"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "engine.js is dense (~279 lines of tightly-packed one-liners). Still readable but any future change will carry risk - consider splitting generator scripts (intro/replay/loop/scenes) and draw helpers into separate files for maintainability.",
+    "useNearCount.js: the /map promise race with a 1500ms timeout ignores all errors silently; a 422 may have been emitted once during initial route render. Harmless today but could be guarded with status check / retry.",
+    "A transient 422 was observed once at page load during the first full pass but could not be reproduced; recommend main agent verify if there's a backend call fired from a child component (not from the hero itself) returning 422 on anonymous visitors."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (skipped)", "frontend": "~97% (27/28)"},
+  "seed_data_creation": "none",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Hero data-testids: rh-hero (root; class is-done, data-scene, data-reduced), rh-wordmark, rh-replay-btn, rh-letter-0..5, rh-paw-dot, rh-dog-a/b (SVG groups - click force=True), rh-woof-a/b, rh-headline, rh-cta-create, rh-cta-near, rh-near-card, rh-near-count, rh-near-sub, rh-emergent-link. Letter opacity is driven inline by the rAF engine; use evaluate(getComputedStyle) sampling with ~150ms intervals. To skip the run, click anywhere inside rh-hero (except dogs or wordmark). For reduced-motion emulation use page.emulate_media(reduced_motion='reduce') and the engine calls settle('sit'). Replay sinks letters in reverse (letter 5 first, letter 0 last at delay=0.4s) - don't assert letter-0 opacity drop within 300ms.",
+  "key_observations": [
+    "Letter order 0->5 confirmed timing-wise with dog-A x-position triggers.",
+    "Paw dot always visible after letter 5 (delayed by 0.3s + .35s rise).",
+    "Scene cycle sample over ~40s: [rest, flop, rest, leap, rest, bow, rest, flop, rest, tug] - 4 unique scenes, no consecutive dups.",
+    "Stick endpoints remained near both dog bounding boxes across 8 sampled frames.",
+    "Mobile touch-action computed = 'auto' (page scroll preserved).",
+    "Dark-mode headline contrast = 16.18 vs ground (WCAG AAA).",
+    "Reduced-motion: no transforms over 3s, data-scene remained unset."
+  ]
+}

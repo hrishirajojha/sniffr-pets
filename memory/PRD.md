@@ -157,3 +157,11 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 - Open (optional): Report bars/flags still springy; SVG z glyphs not Geist; mobile theme toggle overlaps content at 390 on landing; how-it-works scroll room; globe bloom disabled.
 
 ## DONE 2026-12: Globe glow restored as cheap additive halo sprites (addGlow in globeBeads.js), no post-processing so transparent bg kept. ~530 halos desktop / ~170 phone; off on software GL and when low-end probe trips; frozen under reduced motion; ?glow=1 forces on for testing; box[data-glow]=on|off. Share snapshot unchanged (no glow).
+
+## Homepage hero v-next: "Two dogs leave the name behind" (Dec 2026)
+- Replaced the cat-cursor playground entirely (code, /public/play assets, lens, idle mode, objects, custom cursor all deleted). No intro screen / ?intro=1 / session flag.
+- New hero in /app/frontend/src/components/run/: RunHero.jsx, engine.js (single rAF, generator scripts: intro, replay, loop + tug/leap/bow/flop), Dog.jsx (SVG parts via data-j), Scenery.jsx, run.css, useNearCount.js (unchanged rules).
+- Side-view meadow, grass line 68%, golden + collie gallop in sharing a stick; letters spring up from dog A's live back-paw x; paw dot lands last; copy fades up; click = skip; wordmark click = replay; dog click = bow + woof; dusk dark mode; reduced motion = still scene with sitting dogs.
+- Tested: iteration_27 (27/28 pass, no issues; one non-reproducible transient 422 on first load).
+- Intentional compromises: phones rest dogs lying below the word and may overlap lower part of last letters during tug/bow; CTAs side by side on phones shorter than 900px; near card is a one-line chip on phones; sub-line hidden below 1180px.
+- Backlog: split engine.js; investigate transient 422 for anonymous visitors; guard /map errors in useNearCount.

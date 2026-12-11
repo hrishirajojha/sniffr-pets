@@ -11,7 +11,7 @@
 .rh-ground { position: absolute; left: 0; right: 0; top: 68%; bottom: 0; background: linear-gradient(var(--ground) 0 84%, var(--band) 84%); transition: background-color .6s ease; }
 
 .rh-h1 { position: absolute; left: 0; right: 0; bottom: calc(32% - .25em); z-index: 3; margin: 0; display: flex; justify-content: center; font-size: min(15vw, 240px); line-height: 1; pointer-events: none; clip-path: inset(-300% -20% .19em -20%); }
-.rh-word { display: flex; justify-content: space-between; width: min(70vw, 4.7em); padding: 0; background: none; border: 0; font: 800 1em/1 'Sniffr Display', 'Gluten', 'Nunito', sans-serif; color: #FFF8EC; text-shadow: 0 6px 0 rgba(0,0,0,.12); pointer-events: auto; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.rh-word { display: flex; justify-content: space-between; width: 70vw; padding: 0; background: none; border: 0; font: 800 1em/1 'Sniffr Display', 'Gluten', 'Nunito', sans-serif; color: #FFF8EC; text-shadow: 0 6px 0 rgba(0,0,0,.12); pointer-events: auto; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 .rh-word:focus-visible { outline: 3px solid var(--ink); outline-offset: 8px; border-radius: 16px; }
 .rh-l { position: relative; display: inline-block; transform-origin: 50% 82%; will-change: transform, opacity; }
 .rh-paw { position: absolute; left: 50%; top: .03em; width: .27em; height: .27em; color: #E07A5F; transform: translate(-50%, -320%); filter: drop-shadow(0 4px 0 rgba(0,0,0,.12)); }
