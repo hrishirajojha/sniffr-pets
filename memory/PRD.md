@@ -203,3 +203,14 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 - /create is 6 steps (step 2 "Get the good side"). Owner pet page has "adjust photo".
 - All 158 existing pets auto-centred once; seed crops in backend/seed_crops.json (applied by seed() when a pet has no crop, so production seeds get them on deploy).
 - Not separately verified: two-finger pinch on a real phone, crop inside exported share-card PNG, map/globe pins (still plain thumbnails).
+
+## Part 6 + near you + fixes (Dec 2026) — tested iteration_31 (no failures)
+- Art: 6 redone images approved and live (same filenames).
+- /swipe rewritten: editorial header, collar-tag filters, left "Most sniffed this week", right "Parks for a sniff-about" (components/NearYou.jsx: MostSniffed, ParksCol), mobile bottom sheets, edge-pets backdrop. Desktop embedded inbox/chat panes removed (nav "matches" -> /inbox, chats open /chat/:id). Buttons + labels fit 390x844.
+- World: flat globe (ocean #DCE6EC, sage land, grain overlay, no beads, no auto-rotate), face-sticker pins, editorial cutest-countries list.
+- Inbox rows (PetFrame sm, serif names, hairlines, --paw unread dot). Chat: playdate invite card ("we're in"/"another day", confirmed stamp, share card type 3), restyled picker sheet. Bubble spring animations removed.
+- Fixes: quirks unique + disabled when picked (backend de-dupes); first-sniff badge awarded in POST /api/swipe (new_badges); PetIn.cutout + retry-cutout endpoint + frontend cutout refs removed; duplicate testid gone.
+- Data check: 116 seeded pets / 41 unique real photos, 0 cut-outs, all have crops.
+- Review screenshots: /review/index.html (frontend/public/review) — REMOVE before publishing if not wanted live.
+- Not verified end to end in UI: posting a playdate from the sheet (parks service was slow for tester; invites posted via API render correctly), "another day", unread dot.
+- Still old-style: PetPage owner/visitor headings, Report page, Top page, FilterSheet labels.

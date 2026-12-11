@@ -1,0 +1,25 @@
+{
+  "summary": "Iter 31 test - redesign Part 6 + near-you + first-sniff + cut-out removal + playdate. Backend: 9/9 pytest pass (first-sniff awarded once on sniff/treat, pass never awards, badge survives /hooks/ping without needing prior ping; POST /pets trait de-dupe case-insensitive leaves 1 stored, 4 traits -> 422; POST /pets ignores cutout field; POST /api/pets/<id>/retry-cutout -> 404). Frontend: /swipe desktop (1440x900) shows near-you-header kicker/area/title 'Who's sniffing around', collar-tag filters (radius/species/looking), left col 'Most sniffed this week', right col 'Parks for a sniff-about' with parks-list, pattern-edge-pets backdrop, btn-view-map. /swipe mobile: pass/super treat/sniff buttons + labels fully inside viewport on 390x844 (bottoms=832), 390x700 (688), 375x667 (655); no horizontal scroll. /world desktop: canvas identical across 3s with no interaction (no auto-rotate), 1 globe-pin + 1 globe-cluster with face stickers and terracotta count bubble, leaderboard shows numbered leader-row-IN/DE/US/GB/IT with leader-share-* buttons, country panel opens, share dialog opens with country-share-card and share-globe-offscreen component mounts, NO console errors anywhere (no glowCount crash). /create quirks step: selecting 3 quirks disables all 10 tags; removing a picked quirk re-enables that tag; adding case-insensitive duplicate is refused ('Three quirks max.' toast); max 3 enforced. /inbox signed in as alice: 'Your matches' heading, conversation-row-a64d780956c4, inbox-pet-name 'Noodle'. /chat/<mid>: icebreaker-chip-0 'plan a playdate' opens playdate-sheet (title, PLAYDATE_TIP, fetching spinner). Playdate posting end-to-end could not be fully exercised because the Overpass parks-between API was still pending after ~20s (upstream flakiness, flagged as expected in briefing). No console errors observed on any page. No 'sidebar-nav-top' testid anywhere.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_iter31_redesign.py",
+    "/app/test_reports/pytest/iter31.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "SnapGlobe (WorldGlobe.jsx:218-253) still assigns `bd = null; bd?.setSel(cc);` as a leftover from the beads removal - functionally dead code but confusing; safe to drop.",
+    "Swipe.jsx line 103: useEffect missing `deck` dep and uses `deck !== null || area` to gate the first reload - works but worth a comment because it's subtle.",
+    "Inbox.jsx re-fetches the entire inbox on every ['message','match','closed'] RT event via load(); fine for MVP but a diff-patch would reduce flicker once match counts grow."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iter31_redesign.py"
+  ],
+  "success_rate": {"backend": "100% (9/9)", "frontend": "100% on exercised flows; playdate post blocked by Overpass upstream pending (expected per briefing)"},
+  "test_credentials": "alice+clerk_test@example.com via Clerk ticket (sign-in URL used); bob not needed this round",
+  "seed_data_creation": "Created 2 TEST_Trait pets via backend tests; both hidden:true in teardown. No UI pet created (used existing seeds in Swipe/World/Inbox flows). Alice/Bob match untouched.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Regression file /app/backend/tests/test_iter31_redesign.py covers first-sniff badge rules + trait de-dupe + cut-out endpoint removal. For playdate posting the browser needs the Overpass /parks-between endpoint to resolve - set area in localStorage (lat/lon Indiranagar) and retry up to 48s; if pending persists it's upstream Overpass, not a frontend bug. Alice signs in via Clerk ticket URL; session held in cookies. mid file at /app/backend/tests/.mid = a64d780956c4.",
+  "rca of the issue": "N/A - no defects found this round."
+}

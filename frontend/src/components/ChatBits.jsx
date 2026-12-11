@@ -15,7 +15,7 @@ const ReactBar = ({ onPick }) => (
 );
 
 const Stamp = () => (
-  <div data-testid="playdate-confirmed-stamp" className="absolute -right-3 -top-5 w-[92px] h-[92px] rounded-full bg-[var(--paper)] border border-[var(--rule)] flex flex-col items-center justify-center" style={{ transform: "rotate(-10deg)" }}>
+  <div data-testid="playdate-confirmed-stamp" className="absolute right-3 top-3 w-[84px] h-[84px] rounded-full bg-[var(--paper)] border border-[var(--rule)] flex flex-col items-center justify-center" style={{ transform: "rotate(-10deg)" }}>
     <img src="/art/prop-paw-stamp.png" alt="" className="w-9 h-9 object-contain" /><span className="kicker !text-[10px] !text-[#6B3A1F]">confirmed</span>
   </div>
 );
@@ -24,7 +24,7 @@ const Invite = ({ msg, onAnswer, onShare, busy, title, where, children }) => (
   <div data-testid={`playdate-card-${msg.id}`} className="relative mx-auto w-[92%] max-w-[420px] panel !bg-[var(--paper)] p-5">
     {msg.status === "accepted" && <Stamp />}
     <p className="kicker">{title}</p>
-    <p data-testid="playdate-card-park" className="f-display text-[28px] leading-[1.05] mt-2 pr-16">{where}</p>
+    <p data-testid="playdate-card-park" className="f-display text-[28px] leading-[1.05] mt-2 pr-24">{where}</p>
     {children}
     <p data-testid="date-safety-tip" className="caption !text-[14px] mt-3">{PLAYDATE_TIP}</p>
     {msg.status === "proposed" ? (
