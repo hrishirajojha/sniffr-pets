@@ -253,3 +253,12 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 - Treat jar: 30 fixed slots, one treat per treat, "30+" tag, mini jar in nav shows treats; jarLine() copy; /kit shows 0/1/5/30/45.
 - World: globe painted in code (components/globePaint.js: pastel countries, waves, graticule, ice caps, grain; MeshBasicMaterial), default view fits whole globe at 78% (fitAltitude), hover lightens; pet of the week sits above the countries list.
 - /review folder holds this round's screenshots: delete before publishing. Test account + data from this round removed.
+
+## Sticker nav + wallpapers (Dec 2026) — self-tested (screenshots + measurements), no testing-agent run
+- DO NOT DEPLOY until the user confirms at the very end.
+- Nav (Frame.jsx DesktopNav): .nbadge die-cut badges with hero icons on every page, 84px bar (60px mobile), scalloped bottom edge (.site-nav::after), active = paw fill + 2px lower + paw stamp; jar + avatar as die-cut stickers; mobile sheet lists the badges.
+- Backgrounds: Frame picks a pastel by route (TONES) or `bg` prop (pet page: owner butter, visitor frame colour; mauve/taupe mixed 50% with paper for legibility) + /art/wallpaper-doodles.png at 9% (.wallpaper, 520px tile); chat keeps paw-and-heart pattern. Create has a critter row at the bottom.
+- CSS url() with /art paths fails in webpack: set such images inline from JSX.
+- Kevin -> Pexels 4365561 (luma .33, so never a country thumbnail), Bubbles -> Pexels 41106266.
+- Guest data cleared (user request): everything not tied to the two owner accounts, except the device that owns "flappy" (620d8fef..., not linked to an account) pending the owner's answer. /tmp/guest.py logic: delete where device/owner not in kept set; uploads unused; files soft-deleted. Screenshot runs create new guest rows: re-run the same filter before publishing.
+- /review folder holds this round's screenshots: delete before publishing.

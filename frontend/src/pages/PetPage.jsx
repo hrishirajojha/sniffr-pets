@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import { AnimatePresence } from "framer-motion";
 import { toast } from "@/lib/toast";
 import Frame from "../components/Frame";
-import { PetFrame } from "../components/PetFrame";
+import { PetFrame, THEMES, themeOf, themeColor } from "../components/PetFrame";
 import { SwipeButtons } from "../components/SwipeDeck";
 import { MatchScreen } from "../components/MatchScreen";
 import { StickerBook } from "../components/StickerBook";
@@ -211,7 +211,7 @@ export default function PetPage() {
   ];
   const motto = pet && (pet.motto || (pet.bio || "").split("\n")[0]);
   return (
-    <Frame wide>
+    <Frame wide bg={!pet ? null : pet.is_owner ? "butter" : ["mauve", "taupe"].includes(THEMES[themeOf(pet) - 1].key) ? `color-mix(in srgb, ${themeColor(themeOf(pet))} 50%, var(--paper))` : themeColor(themeOf(pet))}>
       <div data-testid="pet-page" className="wrap pt-8 md:pt-14 pb-10">
         {missing && <EmptyState testId="pet-missing" line="This pet ran off. No profile here." action="see who's near you" onAction={() => nav("/swipe")} />}
         {!pet && !missing && <div className="py-24 flex justify-center"><Loading /></div>}

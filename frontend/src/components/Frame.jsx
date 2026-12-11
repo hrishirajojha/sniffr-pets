@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { NavLink, Link, useNavigate, useLocation } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { UserButton } from "@clerk/react";
 import { ArrowLeft } from "lucide-react";
 import { EMERGENT_URL, ev } from "../lib/api";
@@ -72,21 +72,34 @@ export const BackButton = ({ onClick, testId = "btn-back", className = "" }) => 
   );
 };
 
-const LINKS = (me) => [["/swipe", "near you", "swipe", "deck"], ["/world", "world", "world", "world"], ["/inbox", "matches", "chats", "matches"], [petTab(me), "my pet", "pet", "create"]];
+const LINKS = (me) => [["/swipe", "near you", "swipe", "deck", "icon-paw"], ["/world", "world", "world", "world", "icon-collar"], ["/inbox", "matches", "chats", "matches", "icon-heart-paw"], [petTab(me), "my pet", "pet", "create", "icon-dog-face"]];
+const isOn = (id, p, me) => (id === "swipe" ? p.startsWith("/swipe") : id === "world" ? p.startsWith("/world") : id === "chats" ? p.startsWith("/inbox") || p.startsWith("/chat")
+  : p.startsWith("/create") || p.startsWith("/my-pet") || (!!me && p === `/pet/${me.id}`));
+
+// the same die-cut sticker badges as the hero, on every page
+const NavBadge = ({ to, label, icon, on, testId }) => (
+  <Link to={to} data-testid={testId} aria-current={on ? "page" : undefined} className={`nbadge${on ? " is-active" : ""}`}>
+    <img className="nb-icon" src={`/stickers/${icon}.png`} alt="" aria-hidden="true" draggable="false" /><span>{label}</span>
+    {on && <img className="nb-stamp" data-testid="nav-active-stamp" src="/art/prop-paw-stamp.png" alt="" aria-hidden="true" />}
+  </Link>
+);
 
 const Account = () => {
   const { loaded, signedIn } = useSignedIn();
-  if (!loaded) return <span className="w-9" />;
-  return signedIn ? <span data-testid="topnav-profile" className="inline-flex"><UserButton /></span>
-    : <Link to="/sign-in" data-testid="topnav-sign-in" className="btn btn-red !min-h-[40px] !py-1 !px-4 !text-[16px] whitespace-nowrap">sign in</Link>;
+  if (!loaded) return <span className="w-11" />;
+  return signedIn ? <span data-testid="topnav-profile" className="avatar-stk"><UserButton /></span>
+    : <Link to="/sign-in" data-testid="topnav-sign-in" className="nbadge nbadge-paw">sign in</Link>;
 };
+
+// each inner page gets its own pastel; the doodle wallpaper sits on top at 9%
+const TONES = [["/create", "butter"], ["/my-pet", "butter"], ["/swipe", "sage"], ["/world", "mint"], ["/inbox", "blush"], ["/chat", "blush"], ["/top", "lavender"], ["/match", "lavender"]];
 
 const useSolidAfterHero = (on) => {
   const [solid, setSolid] = useState(!on);
   useEffect(() => {
     if (!on) return undefined;
     const sc = document.getElementById("frame-scroll");
-    const f = () => setSolid(sc.scrollTop > sc.clientHeight - 90);
+    const f = () => setSolid(sc.scrollTop > sc.clientHeight - 100);
     f(); sc.addEventListener("scroll", f, { passive: true });
     return () => sc.removeEventListener("scroll", f);
   }, [on]);
@@ -100,16 +113,16 @@ export const DesktopNav = ({ overlay = false, extra = null, solid: solidProp }) 
   const [open, setOpen] = useState(false);
   const loc = useLocation();
   useEffect(() => setOpen(false), [loc.pathname]);
-  const cls = ({ isActive }) => `nav-link ${isActive ? "active" : ""}`;
+  const links = LINKS(me);
   return (
     <header data-testid="desktop-top-nav" data-overlay={overlay ? "true" : "false"} data-solid={solid ? "true" : "false"} data-hero={overlay && !solid ? "true" : "false"}
       className={`site-nav ${overlay ? "nav-overlay" : ""}`}>
-      <div className="wrap h-[60px] md:h-[68px] flex items-center gap-4">
-        <Link to="/" data-testid="topnav-wordmark" aria-label="sniffr home" className="inline-flex nav-logo md:w-[200px]"><WordmarkText className="text-[30px] md:text-[34px]" /></Link>
-        <nav aria-label="main" className="hidden md:flex items-center justify-center gap-8 flex-1">
-          {LINKS(me).map(([to, label, id]) => <NavLink key={id} to={to} data-testid={`topnav-${id}`} className={cls}>{label}</NavLink>)}
+      <div className="wrap h-[60px] md:h-[84px] flex items-center gap-4">
+        <Link to="/" data-testid="topnav-wordmark" aria-label="sniffr home" className="inline-flex nav-logo lg:w-[220px]"><WordmarkText className="text-[30px] md:text-[34px]" /></Link>
+        <nav aria-label="main" className="hidden md:flex items-center justify-center gap-[14px] flex-1">
+          {links.map(([to, label, id, , icon]) => <NavBadge key={id} to={to} label={label} icon={icon} on={isOn(id, loc.pathname, me)} testId={`topnav-${id}`} />)}
         </nav>
-        <div className="ml-auto md:ml-0 md:w-[200px] flex items-center justify-end gap-2 md:gap-3">
+        <div className="ml-auto md:ml-0 lg:w-[220px] flex items-center justify-end gap-3 md:gap-4">
           {extra}<TreatJar />
           <span className="hidden md:inline-flex"><Account /></span>
           <button type="button" data-testid="mobile-menu-button" aria-label="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}
@@ -118,19 +131,21 @@ export const DesktopNav = ({ overlay = false, extra = null, solid: solidProp }) 
       </div>
       {open && (
         <nav data-testid="sniffr-header-nav" aria-label="main mobile" className="nav-sheet md:hidden fade-in">
-          {LINKS(me).map(([to, label, , id]) => <NavLink key={id} to={to} data-testid={`nav-${id}-button`} className={cls}>{label}</NavLink>)}
-          <div className="pt-3 border-t border-[var(--rule)]"><Account /></div>
+          {links.map(([to, label, id, mid, icon]) => <NavBadge key={id} to={to} label={label} icon={icon} on={isOn(id, loc.pathname, me)} testId={`nav-${mid}-button`} />)}
+          <Account />
         </nav>
       )}
     </header>
   );
 };
 
-export default function Frame({ children, wide = false, immersive = false, navExtra = null, app = false, edge = false, paws = false, plainFooter = false, clear = false }) {
+export default function Frame({ children, wide = false, immersive = false, navExtra = null, app = false, edge = false, paws = false, plainFooter = false, clear = false, bg = null }) {
+  const { pathname } = useLocation();
+  const tone = bg || (TONES.find(([p]) => pathname.startsWith(p)) || [])[1];
   const solid = useSolidAfterHero(immersive);
   return (
     <div data-testid="page-shell" className="relative h-[100dvh] w-full overflow-hidden flex flex-col">
-      <div data-testid="pet-scene" className="scene" aria-hidden="true">{edge && <EdgePets size={130} clear={clear} className="top-[60px] md:top-[68px] opacity-90" />}{paws && <div data-testid="pattern-paw-lines-soft" className="pat-pawlines-soft" />}</div>
+      <div data-testid="pet-scene" data-tone={tone || "paper"} className="scene" aria-hidden="true" style={tone ? { backgroundColor: tone.startsWith("#") || tone.includes("(") ? tone : `var(--${tone})` } : undefined}>{tone && !paws && <div data-testid="page-wallpaper" className="wallpaper" style={{ backgroundImage: "url(/art/wallpaper-doodles.png)" }} />}{edge && <EdgePets size={130} clear={clear} className="top-[60px] md:top-[84px] opacity-90" />}{paws && <div data-testid="pattern-paw-lines-soft" className="pat-pawlines-soft" />}</div>
       <DesktopNav overlay={immersive} extra={navExtra} solid={immersive ? solid : undefined} />
       <div id="frame-scroll" className="relative z-[10] flex-1 min-h-0 overflow-y-auto overflow-x-hidden hide-scroll flex flex-col">
         <div className={`w-full ${wide ? "" : "max-w-[720px] mx-auto"} ${app ? "flex-1 min-h-0" : ""}`} style={app ? undefined : { flex: "1 0 auto" }}>{children}</div>

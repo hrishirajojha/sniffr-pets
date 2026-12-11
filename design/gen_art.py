@@ -112,6 +112,9 @@ def jobs():
         "and exactly THREE small pets spaced well apart: a tan dog sniffing the ground, a grey tabby cat sitting, and a caramel dog running. The pets are small compared with the trees. "
         "The whole scene is a LOW, THIN band: it occupies only the middle third of the canvas height, with flat pure blue #0000FF above AND below it (it will be removed). No sky, no clouds, no sun, no ground fill below the baseline, no hills, no text. "
         "Wide 21:9 landscape image. Do not use blue anywhere in the scene. No outlines, no gradients, flat muted warm colours with dry-brush crayon texture.", None, "21:9")
+    j["wallpaper-doodles"] = ("A flat pattern sheet of about 40 small separate doodles, hand-drawn with a dry-brush crayon, every doodle in the SAME single warm brown colour #8A6A4E, simple solid shapes with tiny white details: "
+        "dog bones, paw prints, tennis balls, hearts, little fish, tiny round dog faces, tiny cat faces with pointed ears, small five-petal flowers and stars. The doodles are small, evenly spaced in a loose grid with generous gaps, each one slightly rotated, none touching each other and none touching or crossing the edges of the image. "
+        "Flat pure blue #0000FF background (it will be removed). No text, no shadows, no gradients, no outlines, no other colours. Square image.", None, "1:1")
     j["icon-dog-face"] = (STYLE + "FACE ONLY: the head of a caramel-and-white dog with floppy ears, front-facing, with a thick pure white die-cut sticker border around the silhouette. " + BG, None, "1:1")
     return j
 

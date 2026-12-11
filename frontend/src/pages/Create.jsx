@@ -154,6 +154,9 @@ export default function Create() {
           </div>
         </KraftCard>
       </div>
+      <div data-testid="create-critters" aria-hidden="true" className="relative z-[1] mt-10 h-[104px] md:h-[118px] overflow-hidden flex items-start justify-around px-2 pointer-events-none">
+        {["critter-dachshund-peek", "critter-tabby-cat-sitting", "critter-corgi-lying", "critter-bunny-sitting", "critter-poodle-sitting"].map((c) => <img key={c} src={`/art/${c}.png`} alt="" className="h-[120px] md:h-[150px] w-auto max-w-[19%] object-contain object-top" />)}
+      </div>
       <ShareDialog card={card ? cardFor.pet({ ...pet, name: f.name }) : null} open={card} onClose={() => setCard(false)} name="sniffr-meet-my-pet" />
     </Frame>
   );

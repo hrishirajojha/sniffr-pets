@@ -41,10 +41,10 @@ export const TreatJar = () => {
   return (
     <div ref={box} className="relative">
       <button type="button" data-testid="treat-jar-button" className="jar-btn" aria-expanded={open} aria-label={`treat jar: ${t.treats} treats`} onClick={() => setOpen((o) => !o)}>
-        <JarArt treats={t.treats} size={40} tag={false} /><span data-testid="treat-jar-count">{t.treats}</span>
+        <JarArt treats={t.treats} size={34} tag={false} /><span data-testid="treat-jar-count">{t.treats}</span>
       </button>
       {open && (
-        <div data-testid="treat-jar-panel" className="panel fade-in absolute right-0 top-[52px] w-[300px] p-5 flex items-center gap-4 z-[70]">
+        <div data-testid="treat-jar-panel" className="panel fade-in absolute right-0 top-[60px] w-[300px] p-5 flex items-center gap-4 z-[70]">
           <JarArt treats={t.treats} size={130} />
           <p data-testid="treat-jar-text" className="text-[17px] leading-snug text-[var(--ink)]">{jarLine(t)}</p>
         </div>
