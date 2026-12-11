@@ -70,9 +70,9 @@ export default function Inbox({ embedded, onOpen, activeId }) {
   const Wrap = embedded ? "div" : Frame;
   if (loaded && !allowed) return embedded ? <div><SignInGate next="/inbox" /></div> : <Frame wide edge plainFooter><SignInGate next="/inbox" bare /></Frame>;
   if (noPet) return (
-    <Wrap>
+    <Wrap {...(embedded ? {} : { bg: "garden", wide: true })}>
       <div data-testid="inbox-add-pet" className="wrap py-16 md:py-24">
-        <div className="panel max-w-[640px] mx-auto px-6 py-10 flex flex-col items-center text-center">
+        <div className="paper-panel max-w-[640px] mx-auto px-6 py-10 flex flex-col items-center text-center">
           <img src="/art/critter-golden-sitting.png" alt="" className="w-[150px] h-[150px] object-contain" />
           <h2 className="t-h2 !text-[36px] md:!text-[48px] mt-4">Add your pet to start <em>matching</em></h2>
           <p className="t-body mt-4">Your sniffs are saved. The moment your pet's profile is done, mutual sniffs turn into matches.</p>
@@ -85,7 +85,7 @@ export default function Inbox({ embedded, onOpen, activeId }) {
   const convos = (items || []).filter((m) => !m.new);
   return (
     <Wrap>
-      <div data-testid={embedded ? "sidebar-inbox" : "inbox-page"} className="pb-10">
+      <div data-testid={embedded ? "sidebar-inbox" : "inbox-page"} className={embedded ? "pb-10" : "paper-panel pb-10 mt-6 md:mt-10 mx-3"}>
         <div className="px-5 pt-6 md:pt-10 pb-2">
           <p className="kicker">{items ? `${items.length} ${items.length === 1 ? "match" : "matches"}` : "Matches"}</p>
           <h1 className="t-h2 !text-[36px] md:!text-[56px] mt-2">Your <em>matches</em></h1>

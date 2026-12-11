@@ -271,3 +271,12 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 - Quirks step: 4 suggestions per species (QUIRKS map) + add your own; toggle to unpick; max 3.
 - Toast offset: over the match screen toasts go to the bottom (were covering the match buttons).
 - /review folder holds this round's screenshots: delete before publishing. Test account + guest rows from the run removed (flappy's device kept pending owner's answer).
+
+## Backgrounds + decor from references (Dec 2026) — self-checked with 1440/390 screenshots, no testing agent run
+- User's 7 reference images are in /app/design/refs2 (never in public). New originals: /app/design/gen_bg.py (Nano Banana Pro via emergentintegrations) -> raw2 -> process_bg.py -> /frontend/public/art/*.webp (all < 140 KB).
+- Files: scene-garden-wall(-m), bg-pond(-m), bg-starry-swirl (seamless), pattern-lineart (seamless, recoloured in code), pattern-golden-autumn (seamless), ledge-cat-lying/hanging/rolling, ledge-dog-lying, float-dachshund/cat/golden.
+- components/Backs.jsx: SceneBack (kind by route in Frame BACKS: create=blobs, swipe=sage, world=pond, inbox/chat=beans, top/match/pet=lineart; `bg="garden"` for the add-your-pet screen; AuthPage uses garden), BlobTrail (SVG blobs + cream lines + paw trails, in code), Ledge (--e = edge line position), LazyBg.
+- lib/beans.js: bean-paw SVG tile + single paw (CSS vars --bean-tile / --bean-paw, set in index.js); selected chips use the bean paw.
+- Text sits on `.paper-panel` (paper at 95%): top 10, pet page, report, inbox, world title/board, home potd text + sticker book, match screen, sign-in.
+- Known: creator demo mode (?demo=1) can no longer match because its Waffles pet is hidden and has no crop (complete-pet rule). Match-screen sticker toasts can still cover the lower buttons for ~3s at 1440.
+- BEFORE PUBLISH: delete frontend/public/review.

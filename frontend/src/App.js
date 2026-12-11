@@ -17,6 +17,7 @@ const Report = lazy(() => import("./pages/Report"));
 const PetPage = lazy(() => import("./pages/PetPage"));
 const Top = lazy(() => import("./pages/Top"));
 const World = lazy(() => import("./pages/World"));
+import { SceneBack } from "./components/Backs";
 const Chat = lazy(() => import("./pages/Thread"));
 const Admin = lazy(() => import("./pages/Admin"));
 const Kit = lazy(() => import("./pages/Kit"));
@@ -26,15 +27,16 @@ const AuthPage = ({ mode }) => {
   const next = q.get("next") || "/inbox";
   const pet = ["/my-pet", "/create"].includes(next);
   return (
-    <div data-testid="auth-page" className="fixed inset-0 z-[90] overflow-y-auto grain fade-in" style={{ backgroundColor: "var(--paper)" }}>
-      <div className="min-h-full flex flex-col items-center justify-center px-4 py-10 text-center">
+    <div data-testid="auth-page" className="fixed inset-0 z-[90] overflow-y-auto fade-in" style={{ backgroundColor: "#F6EFDF" }}>
+      <div className="fixed inset-0 pointer-events-none"><SceneBack kind="garden" /></div>
+      <div className="relative min-h-full flex flex-col items-center justify-center px-3 py-10 text-center"><div data-testid="auth-panel" className="paper-panel w-full max-w-[560px] px-4 py-8 md:px-10 md:py-10 flex flex-col items-center">
         <h2 data-testid="auth-title" className="t-h2 max-w-[640px]">{pet ? <>Sign in to <em>save</em> your pet</> : <>Sign in to <em>keep</em> your pack</>}</h2>
         <p data-testid="auth-subline" className="t-body mt-4 mb-8">{pet ? "So your pet's profile, matches and treats stay safe on every device." : "So your pet, matches and chats follow you to every device."}</p>
         <img data-testid="btn-peek" src="/art/peek-golden.png" alt="" aria-hidden="true" className="w-[64px] -mb-[7px] relative z-[1] pointer-events-none" />
         {mode === "in" ? <SignIn routing="path" path="/sign-in" signUpUrl={`/sign-up?next=${encodeURIComponent(next)}`} withSignUp fallbackRedirectUrl={next} />
           : <SignUp routing="path" path="/sign-up" signInUrl={`/sign-in?next=${encodeURIComponent(next)}`} fallbackRedirectUrl={next} />}
         <Link to="/" data-testid="auth-not-now" className="btn-text inline-flex items-center mt-6">not now</Link>
-      </div>
+      </div></div>
     </div>
   );
 };

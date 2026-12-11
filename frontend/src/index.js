@@ -1,3 +1,4 @@
+import { BEAN_TILE, BEAN_PAW } from "./lib/beans";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -7,6 +8,8 @@ import { initTheme } from "@/lib/theme";
 
 initTheme();
 document.documentElement.style.setProperty("--pawlines", "url(/art/pattern-paw-lines.svg)");
+document.documentElement.style.setProperty("--bean-tile", BEAN_TILE);
+document.documentElement.style.setProperty("--bean-paw", BEAN_PAW);
 
 const queryClient = new QueryClient({
   defaultOptions: {

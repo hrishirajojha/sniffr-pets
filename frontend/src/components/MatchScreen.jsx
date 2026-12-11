@@ -16,12 +16,11 @@ export const MatchScreen = ({ me, pet, onReport, onClose, onChat }) => {
   const pad = size + 36; // paws never come within 24px of the content
   useDialogFocus(true, ref, onClose);
   return (
-    <motion.div ref={ref} role="dialog" aria-modal="true" aria-label="it's a match" tabIndex={-1} data-testid="match-screen-overlay" className="fixed inset-0 z-[100] overflow-hidden outline-none"
-      style={{ background: "var(--blush)" }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
+    <motion.div ref={ref} role="dialog" aria-modal="true" aria-label="it's a match" tabIndex={-1} data-testid="match-screen-overlay" className="fixed inset-0 z-[100] overflow-hidden outline-none pat-beans" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
       <PawsReach size={size} sides={phone ? ["top", "bottom"] : undefined} />
       <div data-testid="match-safe-zone" className="absolute z-[1] overflow-y-auto hide-scroll flex" style={{ top: pad, bottom: pad, left: phone ? 16 : pad, right: phone ? 16 : pad, containerType: "inline-size" }}>
         <button type="button" data-testid="match-close-btn" aria-label="close" onClick={onClose} className="btn btn-round !w-11 !h-11 !absolute right-0 top-0 z-[2]"><X size={18} /></button>
-        <div className="m-auto w-full flex flex-col items-center text-center">
+        <div data-testid="match-panel" className="m-auto w-full max-w-[760px] paper-panel px-4 py-5 md:px-8 md:py-7 flex flex-col items-center text-center">
           <div className="flex items-start justify-center gap-4 md:gap-8">
             <PetFrame testId="match-sticker-user" pet={me} size="lg" style={{ "--pf-w": "min(280px, 44cqw, 26vh)" }} />
             <PetFrame testId="match-sticker-partner" pet={pet} size="lg" style={{ "--pf-w": "min(280px, 44cqw, 26vh)" }} />

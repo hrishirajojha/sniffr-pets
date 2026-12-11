@@ -8,6 +8,7 @@ import { useSignedIn } from "../lib/session";
 import { Paw } from "./Doodles";
 import { TreatJar } from "./TreatJar";
 import { EdgePets } from "./Patterns";
+import { SceneBack, Ledge } from "./Backs";
 
 export const Footer = () => (
   <div className="relative z-[50] shrink-0 text-center py-1.5">
@@ -91,8 +92,8 @@ const Account = () => {
     : <Link to="/sign-in" data-testid="topnav-sign-in" className="nbadge nbadge-paw">sign in</Link>;
 };
 
-// each inner page gets its own pastel; the doodle wallpaper sits on top at 9%
-const TONES = [["/create", "butter"], ["/my-pet", "butter"], ["/swipe", "sage"], ["/world", "mint"], ["/inbox", "blush"], ["/chat", "blush"], ["/top", "lavender"], ["/match", "lavender"]];
+// each inner page gets its own painted or patterned background
+const BACKS = [["/create", "blobs"], ["/swipe", "sage"], ["/world", "pond"], ["/inbox", "beans"], ["/chat", "beans"], ["/top", "lineart"], ["/match", "lineart"], ["/pet/", "lineart"]];
 
 const useSolidAfterHero = (on) => {
   const [solid, setSolid] = useState(!on);
@@ -129,6 +130,7 @@ export const DesktopNav = ({ overlay = false, extra = null, solid: solidProp }) 
             className="md:hidden w-11 h-11 p-0 bg-transparent border-0 cursor-pointer"><img src="/stickers/icon-paw.png" alt="" className="w-full h-full object-contain" /></button>
         </div>
       </div>
+      {!overlay && <><Ledge art="ledge-cat-lying" e={0.5} className="nav-ledge nav-ledge-l" /><Ledge art="ledge-cat-hanging" e={0.05} className="nav-ledge nav-ledge-r" /></>}
       {open && (
         <nav data-testid="sniffr-header-nav" aria-label="main mobile" className="nav-sheet md:hidden fade-in">
           {links.map(([to, label, id, mid, icon]) => <NavBadge key={id} to={to} label={label} icon={icon} on={isOn(id, loc.pathname, me)} testId={`nav-${mid}-button`} />)}
@@ -141,11 +143,11 @@ export const DesktopNav = ({ overlay = false, extra = null, solid: solidProp }) 
 
 export default function Frame({ children, wide = false, immersive = false, navExtra = null, app = false, edge = false, paws = false, plainFooter = false, clear = false, bg = null }) {
   const { pathname } = useLocation();
-  const tone = bg || (TONES.find(([p]) => pathname.startsWith(p)) || [])[1];
+  const kind = bg || (BACKS.find(([p]) => pathname.startsWith(p)) || [])[1] || "paper";
   const solid = useSolidAfterHero(immersive);
   return (
     <div data-testid="page-shell" className="relative h-[100dvh] w-full overflow-hidden flex flex-col">
-      <div data-testid="pet-scene" data-tone={tone || "paper"} className="scene" aria-hidden="true" style={tone ? { backgroundColor: tone.startsWith("#") || tone.includes("(") ? tone : `var(--${tone})` } : undefined}>{tone && !paws && <div data-testid="page-wallpaper" className="wallpaper" style={{ backgroundImage: "url(/art/wallpaper-doodles.png)" }} />}{edge && <EdgePets size={130} clear={clear} className="top-[60px] md:top-[84px] opacity-90" />}{paws && <div data-testid="pattern-paw-lines-soft" className="pat-pawlines-soft" />}</div>
+      <div data-testid="pet-scene" data-tone={kind} className="scene" aria-hidden="true"><SceneBack kind={kind} soft={paws} />{edge && <EdgePets size={130} clear={clear} className="top-[60px] md:top-[84px] opacity-90" />}</div>
       <DesktopNav overlay={immersive} extra={navExtra} solid={immersive ? solid : undefined} />
       <div id="frame-scroll" className="relative z-[10] flex-1 min-h-0 overflow-y-auto overflow-x-hidden hide-scroll flex flex-col">
         <div className={`w-full ${wide ? "" : "max-w-[720px] mx-auto"} ${app ? "flex-1 min-h-0" : ""}`} style={app ? undefined : { flex: "1 0 auto" }}>{children}</div>

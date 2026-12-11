@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { createPortal } from "react-dom";
 import { AnimatePresence } from "framer-motion";
 import { toast } from "@/lib/toast";
+import { Ledge } from "../components/Backs";
 import Frame, { useWidth } from "../components/Frame";
 import { TopCard, UnderCard, SwipeButtons } from "../components/SwipeDeck";
 import { MatchScreen } from "../components/MatchScreen";
@@ -181,7 +182,8 @@ export default function Swipe() {
           <main data-testid="swipe-deck-container" className="min-h-0 flex flex-col w-full max-w-[460px] mx-auto">
             {view === "map" ? <div data-testid="map-view-area" className="relative z-0 flex-1 min-h-[300px]"><Suspense fallback={<Loading />}><MapView area={area} /></Suspense></div> : (
               <>
-                <div className="relative flex-1 min-h-[240px]">
+                <div className="relative flex-1 min-h-[240px] mt-10 lg:mt-12">
+                  {deck && deck[0] && <Ledge art="ledge-cat-rolling" e={0.97} className="deck-ledge" />}
                   {deck === null && <div className="absolute inset-0 flex items-center justify-center"><Loading /></div>}
                   {deck && deck.length === 0 && (
                     <div data-testid="deck-empty" className="absolute inset-0 panel !bg-[var(--paper)] flex flex-col items-center justify-center overflow-y-auto">

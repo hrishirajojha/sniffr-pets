@@ -299,22 +299,22 @@ export default function World() {
     <Frame app wide={desk}>
       <div data-testid="world-page" className={desk ? "h-full overflow-hidden grid grid-cols-[minmax(0,1fr)_440px] gap-4 px-4 pb-2" : "flex flex-col"}>
         <div className={`flex flex-col ${desk ? "min-h-0 h-full" : ""}`}>
-          <div data-testid="world-title" className="px-4 pt-5 lg:pt-8"><p className="kicker">The world</p><h1 className="t-h2 !text-[36px] md:!text-[56px] mt-2">Explore the <em>world</em></h1><p data-testid="world-subtitle" className="caption mt-2">drag to spin · tap a country · arrow keys + enter</p></div>
+          <div className="px-3 pt-4 lg:pt-6"><div data-testid="world-title" className="paper-panel inline-block px-5 py-4"><p className="kicker">The world</p><h1 className="t-h2 !text-[36px] md:!text-[56px] mt-2">Explore the <em>world</em></h1><p data-testid="world-subtitle" className="caption mt-2">drag to spin · tap a country · arrow keys + enter</p></div></div>
           {/* pins live inside this box, so they always keep >=24px from the subtitle */}
           <div ref={boxRef} data-testid="world-globe-area" className={`relative overflow-hidden mt-6 ${desk ? "flex-1 min-h-0" : still ? "" : "h-[46vh] min-h-[300px]"}`}>
             {still ? <StillGlobe stats={stats} features={geoList} onPick={pick} names={names} />
               : box.w > 0 && box.h > 0 && <WorldGlobe stats={stats} onPick={pick} selected={country?.cc} globeRef={globeRef} width={box.w} height={box.h} onReady={() => setGlobeUp(true)} top={(board?.countries || []).slice(0, 10).map((c) => c.cc)} />}
-            {!((still || globeUp) && stats && Object.keys(feats).length) && <div data-testid="world-globe-loading" className="absolute inset-0 z-[5] flex items-center justify-center bg-[var(--paper)]"><Loading /></div>}
+            {!((still || globeUp) && stats && Object.keys(feats).length) && <div data-testid="world-globe-loading" className="absolute inset-0 z-[5] flex items-center justify-center"><span className="paper-panel px-5 py-3"><Loading /></span></div>}
           </div>
         </div>
         {desk ? (
-          <aside data-testid="world-side-panel" className="card-paper overflow-y-auto hide-scroll min-h-0">
+          <aside data-testid="world-side-panel" className="paper-panel overflow-y-auto hide-scroll min-h-0 mt-4">
             <AnimatePresence mode="wait">{country ? <motion.div key={country.cc} initial={{ x: 40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: 40, opacity: 0 }}>{panel}</motion.div>
               : <motion.div key="board" ref={boardRef} initial={{ opacity: 0 }} animate={{ opacity: 1 }}>{board$}</motion.div>}</AnimatePresence>
           </aside>
         ) : (
           <>
-            <div ref={boardRef}>{board$}</div>
+            <div ref={boardRef} className="paper-panel mx-3 mt-4 mb-6">{board$}</div>
             <Modal open={!!country} onClose={close} title={country ? `pets of ${country.name}` : ""} testId="country-sheet" variant="sheet">{panel}</Modal>
           </>
         )}

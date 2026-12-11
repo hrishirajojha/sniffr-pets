@@ -60,7 +60,7 @@ export default function Report() {
   const rep = data?.match?.report;
   return (
     <Frame wide>
-      <div className="wrap pt-8 md:pt-14 pb-10">
+      <div className="wrap pt-8 md:pt-14 pb-10"><div className="paper-panel p-5 md:p-10">
         {!data && !err && <div className="py-24 flex justify-center"><Loading /></div>}
         {err && <EmptyState testId="report-error" line={err} action="try again" onAction={load} />}
         {data && !rep && !err && <Waiting me={data.my_pet} pet={data.pet} />}
@@ -100,7 +100,7 @@ export default function Report() {
             </div>
           </div>
         )}
-      </div>
+      </div></div>
       {data && <ShareDialog card={share ? cardFor.match(data.my_pet, data.pet) : null} open={share} onClose={() => setShare(false)} name="sniffr-match" />}
     </Frame>
   );

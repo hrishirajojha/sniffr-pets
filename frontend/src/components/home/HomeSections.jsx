@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { http, deviceId, packParam } from "../../lib/api";
 import { localDate, niceDate, getHooks } from "../../lib/hooks";
 import { PetFrame } from "../PetFrame";
 import { JarArt } from "../TreatJar";
 import { Loading } from "../Kit";
+import { LazyBg } from "../Backs";
 import { ShareDialog, cardFor } from "../share/StoryCard";
 import "../art.css";
 
@@ -13,20 +14,7 @@ const BADGES = [["first-sniff", "First sniff"], ["first-match", "First match"], 
 const cap = (s = "") => s.charAt(0).toUpperCase() + s.slice(1);
 const line = (p) => [p.name, p.breed || p.species, p.near || p.area || p.distance].filter(Boolean).join(" · ");
 
-// faint props scattered over a section: fixed positions from a seed, drawn once, no motion
-const PROPS = ["prop-paw-stamp", "prop-bone", "prop-heart"];
-const Scatter = ({ seed, n = 12 }) => {
-  const items = useMemo(() => {
-    let v = seed;
-    const r = () => (v = (v * 16807) % 2147483647) / 2147483647;
-    return Array.from({ length: n }, (_, i) => ({ art: PROPS[i % 3], x: ((i % 4) * 25 + r() * 19).toFixed(1), y: (Math.floor(i / 4) * (100 / Math.ceil(n / 4)) + r() * 22).toFixed(1), s: Math.round(24 + r() * 24), rot: Math.round(r() * 360) }));
-  }, [seed, n]);
-  return (
-    <div aria-hidden="true" data-testid="section-props" className="absolute inset-0 overflow-hidden pointer-events-none">
-      {items.map((p, i) => <img key={i} src={`/art/${p.art}.png`} alt="" style={{ position: "absolute", left: `${p.x}%`, top: `${p.y}%`, width: p.s, opacity: 0.1, transform: `rotate(${p.rot}deg)` }} />)}
-    </div>
-  );
-};
+const FLOATS = [["float-dachshund", { left: -70, top: "6%", width: 250, transform: "rotate(-24deg)" }], ["float-cat", { right: -80, top: "34%", width: 260, transform: "rotate(22deg)" }], ["float-golden", { left: "30%", bottom: -110, width: 230, transform: "rotate(168deg)" }]];
 
 const PetOfDay = () => {
   const [pet, setPet] = useState(null);
@@ -34,8 +22,11 @@ const PetOfDay = () => {
   const nav = useNavigate();
   useEffect(() => { http.get("/potd", { params: { date: localDate() } }).then((r) => setPet(r.data.pet)).catch(() => {}); }, []);
   return (
-    <section data-testid="home-potd" className="section relative overflow-hidden" style={{ backgroundColor: "var(--blush)" }}>
-      <Scatter seed={7} n={12} />
+    <section data-testid="home-potd" className="section relative overflow-hidden" style={{ backgroundColor: "#F4D3B2" }}>
+      <LazyBg src="/art/bg-starry-swirl.webp" size="900px 900px" testId="potd-swirl" />
+      <div aria-hidden="true" data-testid="potd-floaters" className="absolute inset-0 overflow-hidden pointer-events-none">
+        {FLOATS.map(([n, st], i) => <img key={n} src={`/art/${n}.webp`} alt="" loading="lazy" className={i === 2 ? "hidden md:block" : "max-md:!w-[150px]"} style={{ position: "absolute", height: "auto", ...st }} />)}
+      </div>
       <div className="wrap relative z-[1] grid md:grid-cols-12 gap-14 md:gap-8 items-center">
         <div className="md:col-span-7 flex flex-col items-center md:items-start md:pl-[8%]">
           {pet ? (
@@ -48,9 +39,9 @@ const PetOfDay = () => {
               <div className="relative"><PetFrame pet={pet} size="xl" testId="potd-frame" style={{ "--pf-w": "100%" }} /></div>
             </div>
           ) : <Loading />}
-          {pet && <p data-testid="potd-caption" className="caption mt-14 relative">{line(pet)}</p>}
+          {pet && <p data-testid="potd-caption" className="caption mt-14 relative paper-panel px-4 py-1.5">{line(pet)}</p>}
         </div>
-        <div className="md:col-span-5">
+        <div data-testid="potd-panel" className="md:col-span-5 paper-panel p-6 md:p-9">
           <p className="kicker" data-testid="potd-kicker">Pet of the day · {niceDate()}</p>
           <h2 className="t-h2 mt-4" data-testid="potd-title">Meet <em>{pet?.name || "…"}</em></h2>
           {pet && (
@@ -121,9 +112,9 @@ const How = () => (
 const JarAndBook = () => {
   const h = getHooks();
   return (
-    <section data-testid="home-jar" className="section relative overflow-hidden" style={{ backgroundColor: "var(--butter)" }}>
-      <Scatter seed={23} n={12} />
-      <div className="wrap relative z-[1] grid md:grid-cols-12 gap-12 md:gap-8 items-center">
+    <section data-testid="home-jar" className="section relative overflow-hidden" style={{ backgroundColor: "#F4F1EA" }}>
+      <LazyBg src="/art/pattern-golden-autumn.webp" size="600px 600px" testId="jar-autumn" />
+      <div className="wrap relative z-[1]"><div data-testid="jar-panel" className="paper-panel p-6 md:p-12 grid md:grid-cols-12 gap-12 md:gap-8 items-center">
         <div className="md:col-span-4 flex items-center gap-6">
           <JarArt treats={h.treats} size={220} />
           <p className="f-display text-[24px] leading-[1.15] max-w-[220px]">One treat for every day you come back. Don't let the jar go empty.</p>
@@ -135,7 +126,7 @@ const JarAndBook = () => {
             {BADGES.map(([k, name]) => <div key={k} className="flex flex-col items-center gap-2 text-center"><img src={`/art/badge-${k}.png`} alt="" className="w-full max-w-[96px]" /><span className="caption !text-[16px]">{name}</span></div>)}
           </div>
         </div>
-      </div>
+      </div></div>
     </section>
   );
 };

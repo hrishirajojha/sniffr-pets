@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "@/lib/toast";
 import Frame from "../components/Frame";
 import { KraftCard } from "../components/Patterns";
+import { Ledge } from "../components/Backs";
 import { PetFrame, THEMES } from "../components/PetFrame";
 import { StepProgress, Tag, Peek } from "../components/Kit";
 import { ShareDialog, cardFor } from "../components/share/StoryCard";
@@ -84,6 +85,7 @@ export default function Create() {
   return (
     <Frame wide>
       <div data-testid="profile-creator-container" className="mx-auto w-full max-w-[720px] px-4 py-10 md:py-16">
+        <div className="relative"><Ledge art="ledge-dog-lying" e={0.68} className="kraft-ledge" />
         <KraftCard testId="create-card">
           <StepProgress step={step + 1} />
           <p className="kicker text-center mt-6">Step {step + 1} of 6</p>
@@ -150,7 +152,7 @@ export default function Create() {
             {step > 0 ? <button type="button" data-testid="create-back-btn" className="btn-text" onClick={() => setStep(step - 1)}><ArrowLeft size={14} />back</button> : <span />}
             {step < 5 && (ok ? <button type="button" data-testid="create-next-btn" className="btn btn-red btn-lg" onClick={() => setStep(step + 1)}><Peek pet="golden" />next</button> : <p data-testid="create-next-hint" className="caption">{NEED[step] || "One more thing before the next step."}</p>)}
           </div>
-        </KraftCard>
+        </KraftCard></div>
       </div>
       <div data-testid="create-critters" aria-hidden="true" className="relative z-[1] mt-10 h-[104px] md:h-[118px] overflow-hidden flex items-start justify-around px-2 pointer-events-none">
         {["critter-dachshund-peek", "critter-tabby-cat-sitting", "critter-corgi-lying", "critter-bunny-sitting", "critter-poodle-sitting"].map((c) => <img key={c} src={`/art/${c}.png`} alt="" className="h-[120px] md:h-[150px] w-auto max-w-[19%] object-contain object-top" />)}

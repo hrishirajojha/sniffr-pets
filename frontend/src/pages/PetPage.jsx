@@ -211,8 +211,8 @@ export default function PetPage() {
   ];
   const motto = pet && (pet.motto || (pet.bio || "").split("\n")[0]);
   return (
-    <Frame wide bg={!pet ? null : pet.is_owner ? "butter" : ["mauve", "taupe"].includes(THEMES[themeOf(pet) - 1].key) ? `color-mix(in srgb, ${themeColor(themeOf(pet))} 50%, var(--paper))` : themeColor(themeOf(pet))}>
-      <div data-testid="pet-page" className="wrap pt-8 md:pt-14 pb-10">
+    <Frame wide>
+      <div data-testid="pet-page" className="wrap pt-8 md:pt-14 pb-10"><div className="paper-panel p-5 md:p-10">
         {missing && <EmptyState testId="pet-missing" line="This pet ran off. No profile here." action="see who's near you" onAction={() => nav("/swipe")} />}
         {!pet && !missing && <div className="py-24 flex justify-center"><Loading /></div>}
         {pet && (
@@ -233,7 +233,7 @@ export default function PetPage() {
             <ShareDialog card={share ? cardFor.pet(pet) : null} open={share} onClose={() => setShare(false)} name={`sniffr-${pet.name}`} />
           </>
         )}
-      </div>
+      </div></div>
     </Frame>
   );
 }

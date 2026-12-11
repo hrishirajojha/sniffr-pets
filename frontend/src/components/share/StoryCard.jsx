@@ -37,7 +37,7 @@ export const StoryCard = forwardRef(({ card }, ref) => {
   const [p1, p2] = card.photos || [];
   return (
     <div ref={ref} data-testid="story-card" style={{ position: "relative", width: 1080, height: 1920, overflow: "hidden", background: "#F6F0E4", color: "#1F1B16", fontFamily: "'Instrument Serif', serif" }}>
-      <div style={{ position: "absolute", left: 0, top: 0, width: 432, height: 552, backgroundImage: `url(${A("pattern-watercolour-swirl")})`, backgroundSize: "600px 600px" }} />
+      <div style={{ position: "absolute", left: 0, top: 0, width: 432, height: 552, backgroundImage: `url(${card.tile ? `/art/${card.tile}.webp` : A("pattern-watercolour-swirl")})`, backgroundSize: "600px 600px" }} />
       <div style={{ position: "absolute", left: 432, top: 0, width: 648, height: 1067, ...st }} />
       <img src={A("critter-dachshund-lying")} alt="" style={{ position: "absolute", left: 40, top: 552 - 196, width: 330 }} />
       <Photo src={p1} style={{ left: 468, top: 150, width: 576, height: 360 }}>
@@ -50,7 +50,7 @@ export const StoryCard = forwardRef(({ card }, ref) => {
       </div>
       <img src={A(card.critter || "critter-corgi-lying")} alt="" style={{ position: "absolute", left: 520, top: 610, width: 470, maxHeight: 420, objectFit: "contain" }} />
       <div style={{ position: "absolute", left: 0, top: 1067, width: 600, height: 773, background: c }} />
-      <div style={{ position: "absolute", left: 600, top: 1067, width: 480, height: 773, background: "#F2CFD6" }}>
+      <div style={{ position: "absolute", left: 600, top: 1067, width: 480, height: 773, background: "#F2CFD6", backgroundImage: card.tile ? `url(/art/${card.tile}.webp)` : undefined, backgroundSize: "600px 600px" }}>
         {[[30, 40, -18], [330, 90, 20], [60, 560, 12], [360, 620, -14], [200, 330, 30]].map(([x, y, r], i) => <img key={i} src={A("prop-paw-stamp")} alt="" style={{ position: "absolute", left: x, top: y, width: 90, opacity: 0.1, transform: `rotate(${r}deg)` }} />)}
       </div>
       {p2 ? <Photo src={p2} style={{ left: 36, top: 1103, width: 540, height: 701 }} />
@@ -97,7 +97,7 @@ export const cardFor = {
   match: (a, b) => ({ theme: themeOf(a), photos: [ph(a), ph(b)], quote: [a.name, "×", b.name, "sniffed"], critter: "badge-first-match", info: { kicker: "it's a match", rows: [[a.name, quirk(a)], [b.name, quirk(b)]] } }),
   playdate: (a, b, d, confirmed) => ({ theme: themeOf(a), photos: [ph(a), ph(b)], quote: [a.name, "+", b.name, "playdate"].map((s) => String(s || "").slice(0, 16)), stamp: confirmed ? "confirmed" : null, critter: "badge-first-playdate",
     info: { kicker: "playdate", small: true, prop: "prop-leash", rows: [["Park", d.park], ["Day", d.day], ["Time", d.time]] } }),
-  potd: (p) => ({ theme: themeOf(p), photos: [ph(p), null], big: big(p, "critter-poodle-sitting"), quote: ["Pet of", "the day", today()], badge: "badge-pet-of-the-day" }),
+  potd: (p) => ({ theme: themeOf(p), photos: [ph(p), null], big: big(p, "critter-poodle-sitting"), quote: ["Pet of", "the day", today()], badge: "badge-pet-of-the-day", tile: "bg-starry-swirl" }),
   badge: (p, b) => ({ theme: themeOf(p), photos: [ph(p), null], big: big(p), quote: [p.name, "earned", ...quoteLines(`'${b.name}'`, 2)], badge: b.art, critter: "critter-poodle-sitting" }),
 };
 
