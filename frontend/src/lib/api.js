@@ -16,7 +16,7 @@ export const deviceId = () => {
 export const getActivePet = () => {
   try { return JSON.parse(localStorage.getItem("sniffr_active_pet") || "null"); } catch { return null; }
 };
-export const setActivePet = (pet) => localStorage.setItem("sniffr_active_pet", JSON.stringify(pet));
+export const setActivePet = (pet) => { localStorage.setItem("sniffr_active_pet", JSON.stringify(pet)); window.dispatchEvent(new Event("sniffr:pet")); };
 
 export const imgSrc = (u) => (u && u.startsWith("/api") ? `${BACKEND}${u}` : u);
 export const petLink = (id) => `${window.location.origin}/pet/${id}`;

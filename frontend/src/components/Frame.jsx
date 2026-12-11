@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { NavLink, Link, useNavigate, useLocation } from "react-router-dom";
 import { UserButton } from "@clerk/react";
 import { ArrowLeft } from "lucide-react";
-import { EMERGENT_URL, getActivePet, ev } from "../lib/api";
+import { EMERGENT_URL, ev } from "../lib/api";
+import { useActivePet } from "../lib/session";
 import { useSignedIn } from "../lib/session";
 import { Paw } from "./Doodles";
 import { TreatJar } from "./TreatJar";
@@ -93,7 +94,7 @@ const useSolidAfterHero = (on) => {
 };
 
 export const DesktopNav = ({ overlay = false, extra = null, solid: solidProp }) => {
-  const me = getActivePet();
+  const me = useActivePet();
   const own = useSolidAfterHero(overlay && solidProp === undefined);
   const solid = solidProp ?? own;
   const [open, setOpen] = useState(false);

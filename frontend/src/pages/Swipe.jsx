@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { createPortal } from "react-dom";
 import { AnimatePresence } from "framer-motion";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import Frame, { useWidth } from "../components/Frame";
 import { TopCard, UnderCard, SwipeButtons } from "../components/SwipeDeck";
 import { MatchScreen } from "../components/MatchScreen";

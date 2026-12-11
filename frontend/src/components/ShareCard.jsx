@@ -1,6 +1,6 @@
 import { forwardRef, useEffect, useRef, useState } from "react";
 import { toPng } from "html-to-image";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { Download, Link2 } from "lucide-react";
 import { Sticker } from "./Sticker";
 import { Heart } from "./Doodles";

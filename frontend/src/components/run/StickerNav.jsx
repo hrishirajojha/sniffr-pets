@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { NavLink } from "react-router-dom";
 import { UserButton } from "@clerk/react";
-import { getActivePet } from "../../lib/api";
+import { useActivePet } from "../../lib/session";
 import { useSignedIn } from "../../lib/session";
 
 const Badge = ({ to, label, icon, tone = "cream", testId, onGo }) => (
@@ -13,7 +13,7 @@ const Badge = ({ to, label, icon, tone = "cream", testId, onGo }) => (
 );
 
 const Badges = ({ onGo }) => {
-  const me = getActivePet();
+  const me = useActivePet();
   const { loaded, signedIn } = useSignedIn();
   return (
     <>

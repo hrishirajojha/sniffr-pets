@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { createPortal } from "react-dom";
 import { AnimatePresence } from "framer-motion";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import Frame from "../components/Frame";
 import { PetFrame } from "../components/PetFrame";
 import { SwipeButtons } from "../components/SwipeDeck";

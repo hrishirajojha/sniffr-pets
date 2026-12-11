@@ -5,7 +5,7 @@ export const RUN_TRAIL = [
   [4.75, 61], [4.88, 65], [5.00, 68], [5.12, 70], [5.25, 75], [5.38, 80],
   [5.50, 85], [5.62, 88], [5.75, 94], [5.88, 100],
 ];
-const VW = 1920, VH = 1080, TAIL_Y = .52, PAW_DELAY = .3, HOLD = 3, SPEEDS = [1, .5, .25];
+const VW = 1920, VH = 1080, TAIL_Y = .52, PAW_DELAY = .3, HOLD = 1, SPEEDS = [1, .5, .25];
 
 const lerpTable = (rows, v, from, to) => {
   if (v <= rows[0][from]) return rows[0][to];
@@ -22,13 +22,15 @@ const clamp = (v) => Math.max(0, Math.min(1, v));
 const eo = (u) => 1 - (1 - u) ** 3;
 const eio = (u) => (u < .5 ? 4 * u * u * u : 1 - (-2 * u + 2) ** 3 / 2);
 
-export function createRun(root, { reduced, debug }) {
+export const INTRO_SEEN = "sniffr_intro_seen";
+
+export function createRun(root, { reduced, debug, onReady }) {
   const q = (s) => root.querySelector(s), qa = (s) => [...root.querySelectorAll(s)];
   const runV = q('[data-rh="run"]'), plays = qa('[data-rh="play"]'), h1 = q(".rh-h1");
   const letterEls = qa("[data-rh-l]"), pawEl = q('[data-rh="paw"]');
   const L = letterEls.map((el) => ({ el, pop: -1, out: -1 }));
   const dbg = debug && { line: q('[data-rh="dbg-line"]'), txt: q('[data-rh="dbg-txt"]'), ticks: qa('[data-rh="dbg-tick"]'), speed: q('[data-rh="dbg-speed"]') };
-  const S = { W: 0, H: 0, ox: 0, vw: 1, wy: 0, lx: [], pct: [], times: [], pawT: 9, phase: "run", next: 0, paw: -1, holdT: -1, cur: null, prev: -1, timer: 0, speed: 0 };
+  const S = { W: 0, H: 0, ox: 0, vw: 1, wy: 0, lx: [], pct: [], times: [], pawT: 9, phase: "run", next: 0, paw: -1, readyT: -1, cur: null, prev: -1, timer: 0, speed: 0 };
   let raf = 0, last = 0, visible = true, onscreen = true;
 
   const offX = (el) => { let x = 0; while (el && el !== root) { x += el.offsetLeft; el = el.offsetParent; } return x; };
@@ -48,7 +50,13 @@ export function createRun(root, { reduced, debug }) {
     if (dbg) dbg.ticks.forEach((el, i) => { el.style.left = `${S.lx[i]}px`; el.textContent = `${S.pct[i].toFixed(1)}% → ${S.times[i].toFixed(2)}s`; });
   };
 
-  const ready = () => root.classList.add("is-done");
+  const ready = () => {
+    S.readyT = -1;
+    if (root.classList.contains("is-done")) return;
+    root.classList.add("is-done");
+    try { sessionStorage.setItem(INTRO_SEEN, "1"); } catch { /* private mode */ }
+    onReady?.();
+  };
   const pop = (i) => { L[i].pop = 0; L[i].out = -1; };
   const landPaw = () => { S.paw = 0; };
 
@@ -69,7 +77,6 @@ export function createRun(root, { reduced, debug }) {
     plays.forEach((v) => { if (v.preload !== "auto") { v.preload = "auto"; v.load(); } });
     nextClip(wait);
   };
-  const toHold = () => { S.phase = "hold"; S.holdT = HOLD; root.dataset.scene = "hold"; };
 
   const settle = () => {
     L.forEach((l) => { l.pop = 1; l.out = -1; });
@@ -80,7 +87,7 @@ export function createRun(root, { reduced, debug }) {
     settle(); if (S.paw < 0) landPaw(); toPlay(4000);
   };
   const startRun = () => {
-    stopClip(); S.phase = "run"; S.next = 0; S.paw = -1; root.dataset.scene = "run";
+    stopClip(); S.phase = "run"; S.next = 0; S.paw = -1; root.dataset.scene = "run"; runV.classList.add("is-on");
     L.forEach((l) => { if (l.out < 0) l.pop = -1; });
     runV.currentTime = 0; runV.playbackRate = SPEEDS[S.speed]; runV.muted = true;
     runV.play().catch(() => { if (S.phase === "run") finish(); });
@@ -95,9 +102,9 @@ export function createRun(root, { reduced, debug }) {
     if (S.phase === "run" && runV) {
       const t = runV.currentTime;
       while (S.next < 6 && t >= S.times[S.next]) pop(S.next++);
-      if (S.paw < 0 && S.next === 6 && t >= S.pawT) landPaw();
+      if (S.paw < 0 && S.next === 6 && t >= S.pawT) { landPaw(); S.readyT = HOLD; }
     }
-    if (S.phase === "hold") { S.holdT -= dt; if (S.holdT <= 0) toPlay(1500); }
+    if (S.readyT > 0) { S.readyT -= dt; if (S.readyT <= 0) ready(); }
     for (const l of L) {
       if (l.pop >= 0 && l.pop < 1) l.pop = Math.min(1, l.pop + dt / .45);
       if (l.out > -1) { l.out += dt / .25; if (l.out >= 1) { l.out = -1; l.pop = -1; } }
@@ -121,7 +128,7 @@ export function createRun(root, { reduced, debug }) {
       const t = runV.currentTime, pc = trailPct(t), x = S.ox + S.vw * pc / 100;
       dbg.line.style.transform = `translate3d(${x.toFixed(1)}px,0,0)`;
       dbg.line.style.opacity = t >= RUN_TRAIL[0][0] && t <= RUN_TRAIL[RUN_TRAIL.length - 1][0] ? 1 : .25;
-      dbg.txt.textContent = `run ${t.toFixed(2)}s · trail ${pc.toFixed(1)}% · popped ${Math.min(S.next, 6)}/6 · dot @${S.pawT.toFixed(2)}s · phase ${S.phase}${S.phase === "hold" ? ` ${S.holdT.toFixed(1)}s` : ""}${S.cur ? ` (${root.dataset.scene})` : ""} · word y ${Math.round(S.wy)}px (52% of video) · video ${Math.round(S.vw)}px, offset ${Math.round(S.ox)}px`;
+      dbg.txt.textContent = `run ${t.toFixed(2)}s · trail ${pc.toFixed(1)}% · popped ${Math.min(S.next, 6)}/6 · dot @${S.pawT.toFixed(2)}s · phase ${S.phase}${S.readyT > 0 ? ` · stickers in ${S.readyT.toFixed(1)}s` : ""}${S.cur ? ` (${root.dataset.scene})` : ""} · word y ${Math.round(S.wy)}px (52% of video) · video ${Math.round(S.vw)}px, offset ${Math.round(S.ox)}px`;
     }
   };
 
@@ -152,10 +159,14 @@ export function createRun(root, { reduced, debug }) {
     if (S.phase === "run") { finish(); return; }
     if (S.phase === "play" && e.target.closest('[data-rh="word"]')) replay();
   };
-  const onRunEnd = () => { if (S.phase !== "run") return; while (S.next < 6) pop(S.next++); if (S.paw < 0) landPaw(); toHold(); };
+  const onRunEnd = () => { if (S.phase !== "run") return; while (S.next < 6) pop(S.next++); if (S.paw < 0) landPaw(); toPlay(1500); };
 
   measure();
-  if (reduced || !runV) { settle(); S.paw = 1; ready(); render(); } else { render(); startRun(); }
+  let seen = false;
+  try { seen = sessionStorage.getItem(INTRO_SEEN) === "1"; } catch { /* private mode */ }
+  if (reduced || !runV) { settle(); S.paw = 1; ready(); render(); }
+  else if (seen) { settle(); S.paw = 1; runV.classList.remove("is-on"); toPlay(600); render(); }
+  else { render(); startRun(); }
   runV?.addEventListener("ended", onRunEnd);
   plays.forEach((v) => v.addEventListener("ended", onClipEnd));
   root.addEventListener("click", onClick);

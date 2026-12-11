@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ping } from "../lib/hooks";
 import { PawSpinner } from "../components/PetBits";
 import { useParams, useNavigate } from "react-router-dom";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { ArrowLeft, MoreVertical, Send, ImagePlus } from "lucide-react";
 import Frame, { useBack } from "../components/Frame";
 import { Sticker } from "../components/Sticker";

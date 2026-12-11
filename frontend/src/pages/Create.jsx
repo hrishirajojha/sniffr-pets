@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import Frame from "../components/Frame";
 import { KraftCard } from "../components/Patterns";
 import { PetFrame, THEMES } from "../components/PetFrame";

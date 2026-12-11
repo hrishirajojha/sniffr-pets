@@ -1,6 +1,6 @@
 import { forwardRef, useRef, useState } from "react";
 import { toPng } from "html-to-image";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { Modal } from "../Modal";
 import { WordmarkText } from "../Frame";
 import { THEMES, themeOf, CropImg } from "../PetFrame";

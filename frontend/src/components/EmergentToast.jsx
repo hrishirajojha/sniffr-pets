@@ -1,4 +1,4 @@
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { EMERGENT_URL, ev } from "../lib/api";
 
 export const maybeEmergentToast = (count) => {

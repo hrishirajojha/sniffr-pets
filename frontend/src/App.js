@@ -1,6 +1,6 @@
 import "@/App.css";
-import { lazy, Suspense, useEffect } from "react";
-import { BrowserRouter, Routes, Route, useSearchParams } from "react-router-dom";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { BrowserRouter, Routes, Route, useSearchParams, useLocation } from "react-router-dom";
 import { Toaster } from "sonner";
 import { MotionConfig } from "framer-motion";
 import { SignIn, SignUp } from "@clerk/react";
@@ -44,6 +44,28 @@ const DemoBoot = () => {
   return null;
 };
 
+// bottom-centre toasts that never sit on the hero stickers or the swipe buttons
+const Toasts = () => {
+  const { pathname } = useLocation();
+  const [off, setOff] = useState(24);
+  useEffect(() => {
+    const calc = () => {
+      const H = window.innerHeight, base = window.innerWidth < 768 ? 16 : 24;
+      let o = base;
+      const acts = document.querySelector("[data-testid='swipe-actions']")?.getBoundingClientRect();
+      if (acts && acts.bottom > 0 && H - acts.bottom < base + 64) o = Math.max(o, H - acts.top + 8);
+      const stk = document.querySelector("[data-testid='rh-ctas']")?.getBoundingClientRect();
+      if (stk && stk.bottom > 0 && stk.top < H && H - stk.bottom < base + 64) o = Math.max(o, H - stk.top + 12);
+      setOff(Math.round(o));
+    };
+    calc();
+    const t = setInterval(calc, 400);
+    window.addEventListener("resize", calc);
+    return () => { clearInterval(t); window.removeEventListener("resize", calc); };
+  }, [pathname]);
+  return <Toaster position="bottom-center" offset={{ bottom: off }} mobileOffset={{ bottom: off, left: 16, right: 16 }} duration={3000} toastOptions={{ className: "toast-kraft", style: { fontFamily: "Geist, sans-serif", fontWeight: 500, color: "var(--ink)", border: "1px solid var(--rule)", borderRadius: 6, boxShadow: "none", background: "var(--kraft)" } }} style={{ zIndex: 200 }} />;
+};
+
 const Wait = () => <Frame><div className="h-full" /></Frame>;
 
 function App() {
@@ -75,7 +97,7 @@ function App() {
         </Suspense>
       </ClerkAuthProvider>
       </MotionConfig>
-      <Toaster position="top-center" duration={3000} toastOptions={{ className: "toast-kraft", style: { fontFamily: "Geist, sans-serif", fontWeight: 500, color: "var(--ink)", border: "1px solid var(--rule)", borderRadius: 6, boxShadow: "none", background: "var(--kraft)" } }} style={{ zIndex: 200 }} />
+      <Toasts />
     </BrowserRouter>
   );
 }

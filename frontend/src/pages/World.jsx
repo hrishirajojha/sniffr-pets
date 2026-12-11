@@ -1,7 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams, useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { toPng } from "html-to-image";
 import { X, Share2 } from "lucide-react";
 import { PetFrame } from "../components/PetFrame";
@@ -13,6 +13,10 @@ import { Paw } from "../components/Doodles";
 import { PawSpinner, SleepingPet, traitIcon } from "../components/PetBits";
 import { http, deviceId, errMsg, EMERGENT_URL, ev } from "../lib/api";
 import { getArea } from "../lib/theme";
+import { Loading } from "../components/Kit";
+
+const REGION = typeof Intl !== "undefined" && Intl.DisplayNames ? new Intl.DisplayNames(["en"], { type: "region" }) : null;
+const regionName = (cc) => { if (typeof cc !== "string" || !/^[A-Z]{2}$/.test(cc)) return undefined; try { return REGION?.of(cc) || cc; } catch { return cc; } };
 
 const PawRating = ({ value, onRate, disabled }) => (
   <div role="radiogroup" aria-label="rate with paws" className="flex gap-1.5 justify-center">
@@ -243,7 +247,9 @@ export default function World() {
   const later = useRef(null);
   useEffect(() => () => clearTimeout(later.current), []);
   const [boxRef, box] = useBox();
-  const names = Object.fromEntries(Object.entries(feats).map(([k, f]) => [k, f.properties.NAME]));
+  // full country names from the first paint: the map file's names once loaded, the browser's own list before that
+  const names = useMemo(() => new Proxy(Object.fromEntries(Object.entries(feats).map(([k, f]) => [k, f.properties.NAME])), { get: (t, k) => t[k] || regionName(k) }), [feats]);
+  const [globeUp, setGlobeUp] = useState(false);
   useEffect(() => {
     http.get("/world/countries").then((r) => setStats(r.data)).catch(() => setStats([]));
     http.get("/world/leaderboard").then((r) => setBoard(r.data)).catch(() => setBoard({ countries: [] }));
@@ -297,7 +303,8 @@ export default function World() {
           {/* pins live inside this box, so they always keep >=24px from the subtitle */}
           <div ref={boxRef} data-testid="world-globe-area" className={`relative overflow-hidden mt-6 ${desk ? "flex-1 min-h-0" : still ? "" : "h-[46vh] min-h-[300px]"}`}>
             {still ? <StillGlobe stats={stats} features={geoList} onPick={pick} names={names} />
-              : box.w > 0 && box.h > 0 && <WorldGlobe stats={stats} onPick={pick} selected={country?.cc} globeRef={globeRef} width={box.w} height={box.h} />}
+              : box.w > 0 && box.h > 0 && <WorldGlobe stats={stats} onPick={pick} selected={country?.cc} globeRef={globeRef} width={box.w} height={box.h} onReady={() => setGlobeUp(true)} />}
+            {!((still || globeUp) && stats && Object.keys(feats).length) && <div data-testid="world-globe-loading" className="absolute inset-0 z-[5] flex items-center justify-center bg-[var(--paper)]"><Loading /></div>}
           </div>
         </div>
         {desk ? (

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { UserButton } from "@clerk/react";
 import Frame, { Wordmark } from "../components/Frame";
 import { Sticker } from "../components/Sticker";

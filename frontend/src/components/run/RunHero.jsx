@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef } from "react";
 import { Paw } from "../Doodles";
 import { EMERGENT_URL, ev } from "../../lib/api";
-import { createRun } from "./engine";
+import { createRun, INTRO_SEEN } from "./engine";
+import { holdToasts } from "../../lib/toast";
+import { useActivePet } from "../../lib/session";
 import { StickerCta } from "./StickerCta";
 import { StickerNav } from "./StickerNav";
 import "./run.css";
@@ -60,14 +62,22 @@ export const RunHero = () => {
   const root = useRef(null);
   const reduced = useMemo(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches, []);
   const debug = useMemo(() => new URLSearchParams(window.location.search).get("debug") === "1", []);
-  useEffect(() => createRun(root.current, { reduced, debug }), [reduced, debug]);
+  const me = useActivePet();
+  useEffect(() => {
+    let seen = reduced;
+    try { seen = seen || sessionStorage.getItem(INTRO_SEEN) === "1"; } catch { /* private mode */ }
+    if (!seen) holdToasts(true);
+    const release = setTimeout(() => holdToasts(false), 20000);
+    const off = createRun(root.current, { reduced, debug, onReady: () => holdToasts(false) });
+    return () => { clearTimeout(release); holdToasts(false); off(); };
+  }, [reduced, debug]);
   const down = () => document.getElementById("landing-near-you-anchor")?.scrollIntoView({ behavior: "smooth" });
   return (
     <section ref={root} className="rh" data-testid="rh-hero" data-reduced={reduced ? "true" : "false"} aria-label="sniffr">
       <Media reduced={reduced} />
       <Word />
       <div className="rh-ctas" data-testid="rh-ctas">
-        <StickerCta to="/create" label={["make my", "pet's profile"]} art="/stickers/sticker-bone-dog.png" kind="bone" testId="rh-cta-create" />
+        <StickerCta to={me ? `/pet/${me.id}` : "/create"} label={["make my", "pet's profile"]} art="/stickers/sticker-bone-dog.png" kind="bone" testId="rh-cta-create" />
         <StickerCta to="/swipe" label={["find pets", "near me"]} art="/stickers/sticker-fish-cat.png" kind="fish" testId="rh-cta-near" />
       </div>
       <div className="rh-nav"><StickerNav /></div>

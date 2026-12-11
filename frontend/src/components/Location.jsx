@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Modal } from "./Modal";
 import { MapPin, Search } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { askArea, locateBy } from "../lib/theme";
 import { errMsg } from "../lib/api";
 import { PawSpinner } from "./PetBits";

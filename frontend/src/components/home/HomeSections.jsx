@@ -119,7 +119,7 @@ const Countries = () => {
   return (
     <section data-testid="home-countries" className="py-24 md:py-28" style={{ background: "var(--park)", color: "var(--paper)" }}>
       <div className="wrap grid md:grid-cols-12 gap-10 md:gap-8">
-        <div className="md:col-span-5">
+        <div className="md:col-span-5 md:sticky md:top-[120px] md:self-start">
           <p className="kicker">World</p>
           <h2 className="t-h2 mt-4 !text-[var(--paper)]">The cutest <em>countries</em> this week</h2>
           <Link to="/world" data-testid="home-spin-globe-btn" className="btn mt-8">spin the globe</Link>

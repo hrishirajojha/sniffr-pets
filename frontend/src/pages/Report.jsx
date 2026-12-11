@@ -5,7 +5,7 @@ import Frame, { BackButton } from "../components/Frame";
 import { PetFrame } from "../components/PetFrame";
 import { EmptyState, Loading } from "../components/Kit";
 import { ShareDialog, cardFor } from "../components/share/StoryCard";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { http, api, deviceId, errMsg, packParam, ev } from "../lib/api";
 
 const BARS = [["zoomies_sync", "Zoomies sync"], ["nap_compatibility", "Nap compatibility"], ["snack_sharing", "Snack-sharing willingness"], ["chaos_level", "Chaos level"]];

@@ -123,7 +123,7 @@ const pinEl = (d, g, onPick) => {
   return wrap;
 };
 
-export const WorldGlobe = ({ stats, onPick, selected, globeRef, width, height }) => {
+export const WorldGlobe = ({ stats, onPick, selected, globeRef, width, height, onReady }) => {
   const dark = useTheme() === "dark";
   const [geo, setGeo] = useState([]);
   const [hover, setHover] = useState(null);
@@ -162,7 +162,7 @@ export const WorldGlobe = ({ stats, onPick, selected, globeRef, width, height })
     if (soft) box.current?.setAttribute("data-beads", "low");
     const forceGlow = /[?&]glow=1/.test(window.location.search);
     build(soft ? 6000 : MOBILE ? 12000 : 40000, soft && !forceGlow ? 0 : MOBILE || soft ? 450 : 1400);
-    setReady(true);
+    setReady(true); onReady?.();
     // low-end probe: if a frame costs too much, drop to 6k beads and no glow
     const probe = setTimeout(() => {
       const t0 = performance.now();

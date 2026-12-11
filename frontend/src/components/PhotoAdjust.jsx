@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { PetFrame } from "./PetFrame";
 import { http, deviceId, imgSrc, errMsg } from "../lib/api";
 import { normCrop, layout, fromPos, zoomAt, rotateCrop, loadImage, autoCrop, DEFAULT_CROP } from "../lib/crop";

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@clerk/react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { http, deviceId, setAuth, api, getActivePet, setActivePet, isDemo } from "./api";
 import { startRt, stopRt, onRt } from "./rt";
 import { mergeHooks, ping } from "./hooks";
@@ -23,7 +23,8 @@ export function SessionSync() {
       const old = localStorage.getItem("sniffr_device");
       localStorage.setItem("sniffr_device", data.owner_id);
       mergeHooks(old, data.owner_id).then(() => ping());
-      if (!getActivePet() && data.pets?.length) setActivePet(short(data.pets[0]));
+      const mine = data.pets || [], cur = getActivePet();
+      if (mine.length && !mine.some((p) => p.id === cur?.id)) setActivePet(short(mine[0]));
       return data;
     })();
     setAuth(() => getToken(), ready.catch(() => null));
@@ -37,6 +38,17 @@ export function SessionSync() {
     }).catch(() => {});
   }, [isLoaded, isSignedIn, getToken]);
   return null;
+}
+
+// the pet this human is using; "my pet" and the bone sticker go to its page, or to /create when there is none
+export function useActivePet() {
+  const [pet, setPet] = useState(getActivePet());
+  useEffect(() => {
+    const sync = () => setPet(getActivePet());
+    window.addEventListener("sniffr:pet", sync);
+    return () => window.removeEventListener("sniffr:pet", sync);
+  }, []);
+  return pet;
 }
 
 export function useSignedIn() {
