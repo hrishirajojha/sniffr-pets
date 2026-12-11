@@ -174,7 +174,7 @@ export function createRun(root, { reduced, debug }) {
     if (dbg && e.target.closest('[data-rh="dbg-speed"]')) {
       S.speed = (S.speed + 1) % SPEEDS.length; runV.playbackRate = SPEEDS[S.speed]; dbg.speed.textContent = `speed ${SPEEDS[S.speed]}×`; return;
     }
-    if (e.target.closest(".rh-bones, .rh-tags, .rh-cue, .rh-emergent")) return;
+    if (e.target.closest(".rh-ctas, .rh-nav, .rh-cue, .rh-emergent")) return;
     if (S.phase === "run") { finish(); return; }
     if (S.phase === "play" && e.target.closest('[data-rh="word"]')) replay();
   };

@@ -178,3 +178,8 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 - "i" now uses the real Sniffr Display "i" glyph (font has no "ı"); its dot is clipped at .277em, paw (#D27E60) sits where the dot was.
 - Photo biscuits removed. Bone.jsx: flat SVG terracotta bones (300×104 / 250×88), clay 3D on hover/focus (12 stacked edge layers, mouse tilt, highlight), fixed 8° tilt on touch, one SVG-mask bite top-right + squash, navigate after 0.25s.
 - TagNav.jsx: hero-only 3D dog-tag nav (cream tags + terracotta sign in, ring, swing on hover, clink, active pressed); mobile = paw button dropping the tags. Desktop top bar hidden while hero is on screen. Mobile bottom tab bar kept.
+
+## 2026-12-11 (c) — die-cut sticker set
+- Bone.jsx/TagNav.jsx deleted. New StickerCta.jsx (bone-dog + fish-cat stickers, real Sniffr Display text 21→19px auto-fit, peel-lift + head pop on hover, CSS radial-mask bite top-right + squash, navigate 0.25s) and StickerNav.jsx (5 die-cut badges with overlapping icon stickers; mobile = paw sticker opening a stack).
+- Stickers generated on chroma green, keyed to transparent, quantised (<100KB) in /frontend/public/stickers/.
+- Mobile CTA width 220px (260 overflowed the tab bar); mobile "made with emergent" moved top-left.

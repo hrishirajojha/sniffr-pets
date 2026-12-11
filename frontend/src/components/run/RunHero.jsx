@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef } from "react";
 import { Paw } from "../Doodles";
 import { EMERGENT_URL, ev } from "../../lib/api";
 import { createRun } from "./engine";
-import { Bone } from "./Bone";
-import { TagNav } from "./TagNav";
+import { StickerCta } from "./StickerCta";
+import { StickerNav } from "./StickerNav";
 import "./run.css";
 
 const LETTERS = ["s", "n", "i", "f", "f", "r"];
@@ -70,11 +70,11 @@ export const RunHero = () => {
       <div className="rh-fx" aria-hidden="true">
         {Array.from({ length: 30 }, (_, i) => <i key={i} className="rh-wisp" style={{ width: 8 + (i % 4) * 2, height: 4 + (i % 3) }} />)}
       </div>
-      <div className="rh-bones" data-testid="rh-bones">
-        <Bone to="/create" label="make my pet's profile" testId="rh-cta-create" />
-        <Bone to="/swipe" label="find pets near me" testId="rh-cta-near" />
+      <div className="rh-ctas" data-testid="rh-ctas">
+        <StickerCta to="/create" label="make my pet's profile" art="/stickers/sticker-bone-dog.png" kind="bone" testId="rh-cta-create" />
+        <StickerCta to="/swipe" label="find pets near me" art="/stickers/sticker-fish-cat.png" kind="fish" testId="rh-cta-near" />
       </div>
-      <div className="rh-tags"><TagNav /></div>
+      <div className="rh-nav"><StickerNav /></div>
       {debug && !reduced && <Debug />}
       <button type="button" data-testid="rh-scroll-cue" aria-label="scroll down to the rest of the page" className="rh-cue" onClick={down}><span aria-hidden="true">↓</span></button>
       <a data-testid="rh-emergent-link" href={EMERGENT_URL} target="_blank" rel="noopener noreferrer" onClick={() => ev("emergent_clicked")} className="rh-emergent">made with emergent ↗</a>
