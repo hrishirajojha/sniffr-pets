@@ -155,7 +155,7 @@ export default function Swipe() {
       <div data-testid="near-you-page" className="h-full flex flex-col wrap !px-4 md:!px-8">
         <header data-testid="near-you-header" className="shrink-0 pt-3 lg:pt-8 pb-2 -mx-4 px-4 md:-mx-8 md:px-8 bg-[color-mix(in_srgb,var(--paper)_90%,transparent)] lg:bg-transparent">
           <p className="kicker flex items-center gap-3 min-w-0"><span data-testid="near-you-area" className="truncate">Near you · {areaName}</span>
-            <button type="button" data-testid="btn-change-location" onClick={() => setAskLoc(true)} className="shrink-0 bg-transparent border-0 p-0 cursor-pointer underline underline-offset-2 text-[var(--collar)] normal-case tracking-normal text-[13px]">{area ? "change" : "set location"}</button>
+            <button type="button" data-testid="btn-change-location" onClick={() => setAskLoc(true)} className="shrink-0 bg-transparent border-0 p-0 cursor-pointer underline underline-offset-2 text-[var(--collar)] normal-case tracking-normal text-[16px]">{area ? "change" : "set location"}</button>
           </p>
           <h1 data-testid="near-you-title" className="t-h2 !text-[30px] lg:!text-[56px] mt-1 lg:mt-3">Who's <em>sniffing</em> around</h1>
           <div data-testid="deck-filter-row" className="mt-2 lg:mt-5 flex items-center gap-2 overflow-x-auto hide-scroll">

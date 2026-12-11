@@ -2,7 +2,7 @@ import { Zap, Soup } from "lucide-react";
 import { Paw } from "./Doodles";
 
 export const PawSpinner = ({ size = 22, label = "fetching", className = "" }) => (
-  <div data-testid="paw-spinner" role="status" aria-label={label} className={`inline-flex items-center gap-2 text-[15px] text-[var(--ink-2)] ${className}`}>
+  <div data-testid="paw-spinner" role="status" aria-label={label} className={`inline-flex items-center gap-2 text-[16px] text-[var(--ink-2)] ${className}`}>
     <img src="/art/prop-ball.png" alt="" style={{ width: Math.max(22, size * 1.3), height: Math.max(22, size * 1.3) }} className="object-contain" />fetching…
   </div>
 );
@@ -22,7 +22,7 @@ export const BoneTag = ({ text }) => (
   </span>
 );
 
-const Zzz = () => <span className="text-[9px] font-black leading-none">zzz</span>;
+const Zzz = () => <span className="text-[16px] font-black leading-none">zzz</span>;
 export const traitIcon = (t = "") => {
   const s = t.toLowerCase();
   if (/nap|sleep|cuddle|lazy|couch/.test(s)) return <Zzz />;

@@ -12,7 +12,7 @@ import { EdgePets } from "./Patterns";
 export const Footer = () => (
   <div className="relative z-[50] shrink-0 text-center py-1.5">
     <a data-testid="footer-made-with-emergent" href={EMERGENT_URL} target="_blank" rel="noopener noreferrer" onClick={() => ev("emergent_clicked")}
-      className="text-[12px] text-[var(--ink-2)] hover:underline">made with emergent</a>
+      className="text-[16px] text-[var(--ink-2)] hover:underline">made with emergent</a>
   </div>
 );
 
@@ -36,7 +36,7 @@ export const SiteFooter = ({ heads = true }) => (
   </footer>
 );
 
-const petTab = (me) => (me ? `/pet/${me.id}` : "/create");
+const petTab = (me) => (me ? `/pet/${me.id}` : "/my-pet");
 
 export const WordmarkText = ({ className = "" }) => (
   <span className={`f-wm lowercase inline-flex items-baseline text-[var(--text)] ${className}`} style={{ letterSpacing: "-0.03em" }}>
@@ -78,7 +78,7 @@ const Account = () => {
   const { loaded, signedIn } = useSignedIn();
   if (!loaded) return <span className="w-9" />;
   return signedIn ? <span data-testid="topnav-profile" className="inline-flex"><UserButton /></span>
-    : <Link to="/sign-in" data-testid="topnav-sign-in" className="btn btn-red !min-h-[40px] !py-1 !px-4 !text-[15px] whitespace-nowrap">sign in</Link>;
+    : <Link to="/sign-in" data-testid="topnav-sign-in" className="btn btn-red !min-h-[40px] !py-1 !px-4 !text-[16px] whitespace-nowrap">sign in</Link>;
 };
 
 const useSolidAfterHero = (on) => {

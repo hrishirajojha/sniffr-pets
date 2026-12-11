@@ -26,16 +26,16 @@ const Front = ({ pet, onMore }) => (
 const Back = ({ pet }) => (
   <div className="absolute inset-0 card-paper rounded-[32px] p-6 flex flex-col overflow-hidden"
     style={{ backfaceVisibility: "hidden", transform: "rotateY(180deg)" }}>
-    <div className="f-mono text-[10px] text-[var(--text-muted)]">{pet.name}'s answers</div>
+    <div className="f-mono text-[16px] text-[var(--text-muted)]">{pet.name}'s answers</div>
     <div className="flex-1 flex flex-col justify-center gap-5">
       {(pet.prompts || []).map((p) => (
         <div key={p.q}>
-          <div className="inline-block text-[12px] font-extrabold bg-[var(--peach)] rounded-full px-3 py-1">{p.q}</div>
+          <div className="inline-block text-[16px] font-extrabold bg-[var(--peach)] rounded-full px-3 py-1">{p.q}</div>
           <div className="f-marker text-[25px] leading-[30px] mt-1">{p.a}</div>
         </div>
       ))}
     </div>
-    <div className="self-start bg-[var(--mint)] text-xs font-extrabold px-3 py-1.5 -rotate-3 rounded-full">
+    <div className="self-start bg-[var(--mint)] text-[16px] font-extrabold px-3 py-1.5 -rotate-3 rounded-full">
       looking for: {pet.looking_for}
     </div>
   </div>

@@ -76,7 +76,7 @@ const CountryPanel = ({ country, focusId, onClose, onDone }) => {
         <h2 className="f-display f-hero text-[28px]">pets of {country.name}</h2>
         <button data-testid="country-panel-close" aria-label="close" onClick={onClose} className="min-tap rounded-full flex items-center justify-center hover:bg-[var(--surface-2)]"><X size={20} /></button>
       </div>
-      <p className="text-[12px] font-bold text-[var(--text-muted)]">rate them for fun. matches and chats stay local.</p>
+      <p className="text-[16px] font-bold text-[var(--text-muted)]">rate them for fun. matches and chats stay local.</p>
       {!pets ? <div className="py-16 flex justify-center"><PawSpinner /></div> : !pets.length ? (
         <div data-testid="country-empty" className="py-10 flex flex-col items-center text-center">
           <SleepingPet size={140} />
@@ -87,8 +87,8 @@ const CountryPanel = ({ country, focusId, onClose, onDone }) => {
           <SleepingPet size={130} />
           <p className="f-display text-[22px] mt-3">{allRated || !skipped ? `you've rated every pet in ${country.name}` : `that's everyone in ${country.name}`}</p>
           <div className="flex flex-wrap gap-2 justify-center mt-4">
-            <button data-testid="btn-try-another-country" onClick={() => onDone("globe")} className="btn btn-red text-sm">try another country</button>
-            <button data-testid="btn-see-leaderboard" onClick={() => onDone("board")} className="btn btn-paper text-sm">see the leaderboard</button>
+            <button data-testid="btn-try-another-country" onClick={() => onDone("globe")} className="btn btn-red text-[16px]">try another country</button>
+            <button data-testid="btn-see-leaderboard" onClick={() => onDone("board")} className="btn btn-paper text-[16px]">see the leaderboard</button>
           </div>
         </div>
       ) : (
@@ -98,19 +98,19 @@ const CountryPanel = ({ country, focusId, onClose, onDone }) => {
             <div className="flex justify-center"><Sticker pet={pet} size={190} rotate={-3} /></div>
             <div className="flex items-baseline justify-between mt-2">
               <h3 data-testid="country-pet-name" className="f-display f-hero text-[28px]">{pet.name}, <span className="text-[var(--text-muted)] font-medium">{pet.age}</span></h3>
-              <span className="text-[11px] font-black text-[var(--text-muted)]">{pet.species}{pet.demo ? " · demo pet" : ""}</span>
+              <span className="text-[16px] font-black text-[var(--text-muted)]">{pet.species}{pet.demo ? " · demo pet" : ""}</span>
             </div>
-            <p className="text-[14px] font-bold whitespace-pre-line mt-1">{pet.bio}</p>
+            <p className="text-[16px] font-bold whitespace-pre-line mt-1">{pet.bio}</p>
             <div className="flex flex-wrap gap-1 mt-2">{(pet.traits || []).slice(0, 3).map((t) => <span key={t} className="chip text-[10.5px]">{traitIcon(t)}{t}</span>)}</div>
             <div className="mt-4">
               {mine ? <LockedPaws value={mine} /> : <PawRating value={0} onRate={rate} disabled={busy} />}
-              <p data-testid="country-pet-score" className="text-center text-[13px] font-black mt-2 min-h-[20px]">
+              <p data-testid="country-pet-score" className="text-center text-[16px] font-black mt-2 min-h-[20px]">
                 {mine ? `you gave ${mine} paw${mine > 1 ? "s" : ""}${(done?.avg ?? pet.avg) ? ` · avg ${fmt1(done?.avg ?? pet.avg)} from ${done?.ratings ?? pet.ratings} ratings` : ""}` : pet.avg ? `${pet.ratings} ratings so far` : "be the first to rate"}
               </p>
             </div>
             <div className="flex gap-2 mt-3">
-              <button data-testid="btn-send-paw" onClick={paw} className="btn btn-lime flex-1 text-sm"><Paw size={16} />send a paw</button>
-              <button data-testid="btn-skip-pet" onClick={skip} className="btn btn-paper flex-1 text-sm">next pet</button>
+              <button data-testid="btn-send-paw" onClick={paw} className="btn btn-lime flex-1 text-[16px]"><Paw size={16} />send a paw</button>
+              <button data-testid="btn-skip-pet" onClick={skip} className="btn btn-paper flex-1 text-[16px]">next pet</button>
             </div>
           </motion.div>
         </AnimatePresence>
@@ -131,7 +131,7 @@ const fmt1 = (x) => Number(x).toFixed(1);
 const PawTrail = ({ className }) => (
   <div data-testid="country-share-globe-loading" role="status" className={`flex flex-col items-center justify-center gap-2 ${className}`}>
     <div className="flex gap-1.5">{[0, 1, 2, 3].map((k) => <Paw key={k} size={16} className="pawhop text-[var(--coral-ink)]" style={{ animationDelay: `${k * 0.18}s` }} />)}</div>
-    <span className="text-[12px] font-black text-[#7A6A63]">framing the globe…</span>
+    <span className="text-[16px] font-black text-[#7A6A63]">framing the globe…</span>
   </div>
 );
 
@@ -181,12 +181,12 @@ const ShareCountry = ({ row, snap, onClose }) => {
           {snap === undefined ? <PawTrail className={`shrink-0 ${ratio === "916" ? "w-[180px] h-[180px] mt-3" : "w-[110px] h-[110px] mt-1"}`} />
             : snap && <img data-testid="country-share-globe" src={snap} alt={`globe centred on ${name}`} className={`shrink-0 rounded-full ${ratio === "916" ? "w-[180px] h-[180px] mt-3" : "w-[110px] h-[110px] mt-1"} object-cover`} />}
           <div className="flex -space-x-4 mt-2 shrink-0">{(row.top || []).map((p, k) => <Sticker key={p.id} pet={p} size={ratio === "916" ? 86 : 70} rotate={[-8, 4, 10][k]} bounce={false} />)}</div>
-          <p className="text-[12px] font-black mt-auto">cutest score {fmt1(row.score)} · made with emergent</p>
+          <p className="text-[16px] font-black mt-auto">cutest score {fmt1(row.score)} · made with emergent</p>
         </div>
       </div>
       <div className="flex gap-2 mt-4">
-        <button data-testid="btn-country-share-download" onClick={dl} disabled={snap === undefined} className="btn btn-red text-sm flex-1 min-w-0">download</button>
-        <a data-testid="country-share-emergent-link" href={EMERGENT_URL} target="_blank" rel="noopener noreferrer" onClick={() => ev("emergent_clicked")} className="btn btn-paper shrink-0 !px-3.5 text-[12px] whitespace-nowrap">made with emergent ↗</a>
+        <button data-testid="btn-country-share-download" onClick={dl} disabled={snap === undefined} className="btn btn-red text-[16px] flex-1 min-w-0">download</button>
+        <a data-testid="country-share-emergent-link" href={EMERGENT_URL} target="_blank" rel="noopener noreferrer" onClick={() => ev("emergent_clicked")} className="btn btn-paper shrink-0 !px-3.5 text-[16px] whitespace-nowrap">made with emergent ↗</a>
       </div>
     </Modal>
   );
@@ -203,7 +203,7 @@ const Leaderboard = ({ data, names, onShare, onPet }) => (
             <li key={c.cc} data-testid={`leader-row-${c.cc}`} className="flex items-center gap-4 py-3 border-t border-[var(--rule)]">
               <span className="f-display text-[32px] w-8 text-[var(--paw)]">{k + 1}</span>
               {c.top[0] && <PetFrame pet={c.top[0]} size="sm" style={{ "--pf-w": "56px" }} />}
-              <div className="min-w-0 flex-1"><div className="f-display text-[24px] truncate">{SHORT[names[c.cc]] || names[c.cc] || c.cc}</div><div className="caption !text-[14px]">{fmt1(c.score)} paws · {c.ratings} ratings</div></div>
+              <div className="min-w-0 flex-1"><div className="f-display text-[24px] truncate">{SHORT[names[c.cc]] || names[c.cc] || c.cc}</div><div className="caption !text-[16px]">{fmt1(c.score)} paws · {c.ratings} ratings</div></div>
               <button data-testid={`leader-share-${c.cc}`} aria-label={`share ${names[c.cc] || c.cc} card`} onClick={() => onShare({ ...c, name: names[c.cc] || c.cc })} className="btn-text">share</button>
             </li>
           ))}
@@ -211,7 +211,7 @@ const Leaderboard = ({ data, names, onShare, onPet }) => (
         {data.pet_of_week && (
           <button data-testid="pet-of-week" onClick={() => onPet(data.pet_of_week.country, data.pet_of_week.id)} className="mt-6 w-full text-left panel !bg-[var(--butter)] p-4 flex items-center gap-4 cursor-pointer">
             <PetFrame pet={data.pet_of_week} size="sm" style={{ "--pf-w": "72px" }} />
-            <div><div className="kicker">Most-rated pet in the world this week</div><div className="f-display text-[26px] mt-1">{data.pet_of_week.name}</div><div className="caption !text-[14px]">{names[data.pet_of_week.country] || data.pet_of_week.country} · {data.pet_of_week.avg != null ? fmt1(data.pet_of_week.avg) : "–"} paws</div></div>
+            <div><div className="kicker">Most-rated pet in the world this week</div><div className="f-display text-[26px] mt-1">{data.pet_of_week.name}</div><div className="caption !text-[16px]">{names[data.pet_of_week.country] || data.pet_of_week.country} · {data.pet_of_week.avg != null ? fmt1(data.pet_of_week.avg) : "–"} paws</div></div>
           </button>
         )}
       </>

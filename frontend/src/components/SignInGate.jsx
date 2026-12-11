@@ -13,7 +13,7 @@ export const SignInGate = ({ next, onClose, bare = false }) => {
         <p className="t-body mt-4">So your pet, matches and messages follow you to every device. Google or an email link, no passwords.</p>
         <button data-testid="btn-gate-sign-in" onClick={() => nav(`/sign-in?next=${encodeURIComponent(next)}`)} className="btn btn-red mt-8">sign in to chat</button>
         <button data-testid="btn-gate-keep-swiping" onClick={() => (onClose ? onClose() : nav("/swipe"))} className="btn mt-3">keep swiping for now</button>
-        <p className="text-[14px] text-[var(--ink-2)] mt-6">We never show your email or number to other humans.</p>
+        <p className="text-[16px] text-[var(--ink-2)] mt-6">We never show your email or number to other humans.</p>
       </div>
     </div>
   );

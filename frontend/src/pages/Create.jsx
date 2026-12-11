@@ -6,7 +6,8 @@ import { KraftCard } from "../components/Patterns";
 import { PetFrame, THEMES } from "../components/PetFrame";
 import { StepProgress, Tag } from "../components/Kit";
 import { ShareDialog, cardFor } from "../components/share/StoryCard";
-import { http, deviceId, setActivePet, errMsg, imgSrc } from "../lib/api";
+import { http, deviceId, setActivePet, errMsg, imgSrc, isDemo } from "../lib/api";
+import { useSignedIn } from "../lib/session";
 import { getArea } from "../lib/theme";
 import { ping } from "../lib/hooks";
 import { PhotoAdjust, Finding } from "../components/PhotoAdjust";
@@ -14,25 +15,36 @@ import { autoCrop, loadModel } from "../lib/crop";
 
 const QUIRKS = ["scared of the vacuum", "zoomies at 9pm", "steals socks", "loves the vet (weirdo)", "chai-time walker", "professional napper", "barks at the doorbell", "sleeps on your face", "extremely food motivated", "hates baths"];
 const TITLES = [["First, the ", "photo"], ["Get the ", "good", " side"], ["Pick a ", "frame"], ["The ", "basics"], ["The ", "quirks"], ["Ta-", "da"]];
+const DRAFT = "sniffr_draft";
+const draft = () => { try { return JSON.parse(localStorage.getItem(DRAFT) || "null") || {}; } catch { return {}; } };
 const Label = ({ children, text }) => <label className="block"><span className="kicker !text-[var(--ink-2)] block mb-1.5">{text}</span>{children}</label>;
 
 export default function Create() {
   const nav = useNavigate();
   const file = useRef(null);
-  const [step, setStep] = useState(0);
-  const [photo, setPhoto] = useState(null);
-  const [auto, setAuto] = useState(null);
-  const [crop, setCrop] = useState(null);
+  const d0 = useRef(draft()).current;
+  const { loaded, signedIn } = useSignedIn();
+  // sign in comes first; whatever was typed stays in this browser and is restored afterwards
+  useEffect(() => { if (loaded && !signedIn && !isDemo()) nav("/sign-in?next=/create", { replace: true }); }, [loaded, signedIn, nav]);
+  const [step, setStep] = useState(d0.step || 0);
+  const [photo, setPhoto] = useState(d0.photo || null);
+  const [auto, setAuto] = useState(d0.auto || null);
+  const [crop, setCrop] = useState(d0.crop || null);
   const job = useRef(0);
   useEffect(() => { loadModel().catch(() => {}); }, []);
-  const [frame, setFrame] = useState(() => 1 + Math.floor(Math.random() * 9));
-  const [f, setF] = useState({ name: "", species: "dog", breed: "", age: "", area: getArea()?.area || "" });
-  const [quirks, setQuirks] = useState([]);
+  const [frame, setFrame] = useState(() => d0.frame || 1 + Math.floor(Math.random() * 9));
+  const [f, setF] = useState(d0.f || { name: "", species: "dog", breed: "", age: "", area: getArea()?.area || "" });
+  const [quirks, setQuirks] = useState(d0.quirks || []);
   const [custom, setCustom] = useState("");
-  const [motto, setMotto] = useState("");
+  const [motto, setMotto] = useState(d0.motto || "");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(null);
   const [card, setCard] = useState(false);
+  useEffect(() => {
+    if (saved) { localStorage.removeItem(DRAFT); return; }
+    const p = photo?.url ? { preview: imgSrc(photo.url), url: photo.url, upload_id: photo.upload_id } : null;
+    localStorage.setItem(DRAFT, JSON.stringify({ step: p ? step : 0, photo: p, auto: p && auto, crop: p && crop, frame, f, quirks, motto }));
+  }, [step, photo, auto, crop, frame, f, quirks, motto, saved]);
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value }));
 
   const pick = async (fl) => {
@@ -79,8 +91,8 @@ export default function Create() {
                 <button type="button" data-testid="photo-drop-zone" onClick={() => file.current.click()} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); pick(e.dataTransfer.files[0]); }}
                   className="flex-1 w-full min-h-[260px] rounded-[6px] border-2 border-dashed border-[var(--ink-2)] bg-transparent cursor-pointer flex flex-col items-center justify-center gap-2 p-6 text-center">
                   {photo ? <img src={photo.preview} alt="your pet" className="max-h-[240px] rounded-[4px] object-contain" style={{ opacity: photo.uploading ? 0.5 : 1 }} />
-                    : <><span className="t-h3">Drop your floof here</span><span className="text-[15px] text-[var(--ink-2)]">or tap to pick a photo</span></>}
-                  {photo && (photo.uploading || !crop) && <span data-testid="finding-angle-inline" className="flex items-center gap-2 text-[15px] text-[var(--ink-2)]"><img src="/art/prop-ball.png" alt="" className="w-6 h-6 object-contain" />finding the cutest angle…</span>}
+                    : <><span className="t-h3">Drop your floof here</span><span className="text-[16px] text-[var(--ink-2)]">or tap to pick a photo</span></>}
+                  {photo && (photo.uploading || !crop) && <span data-testid="finding-angle-inline" className="flex items-center gap-2 text-[16px] text-[var(--ink-2)]"><img src="/art/prop-ball.png" alt="" className="w-6 h-6 object-contain" />finding the cutest angle…</span>}
                 </button>
                 <img src="/art/critter-golden-sitting.png" alt="" className="w-[150px] object-contain" />
                 <input ref={file} data-testid="photo-file-input" type="file" accept="image/*" className="hidden" onChange={(e) => pick(e.target.files[0])} />

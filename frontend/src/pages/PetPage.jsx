@@ -24,13 +24,13 @@ const Facts = ({ rows }) => (
   <dl data-testid="pet-facts" className="mt-6 border-t border-[var(--rule)]">
     {rows.map(([k, v, id]) => (
       <div key={k} className="flex items-baseline justify-between gap-6 py-2.5 border-b border-[var(--rule)]">
-        <dt className="text-[15px] text-[var(--ink-2)]">{k}</dt><dd data-testid={id} className="text-[15px] font-medium text-right">{v}</dd>
+        <dt className="text-[16px] text-[var(--ink-2)]">{k}</dt><dd data-testid={id} className="text-[16px] font-medium text-right">{v}</dd>
       </div>
     ))}
   </dl>
 );
 
-const Field = ({ label, children }) => <label className="block"><span className="text-[14px] font-medium text-[var(--ink-2)]">{label}</span>{children}</label>;
+const Field = ({ label, children }) => <label className="block"><span className="text-[16px] font-medium text-[var(--ink-2)]">{label}</span>{children}</label>;
 
 const EditSheet = ({ pet, open, onClose, onSaved }) => {
   const [f, setF] = useState(null);
@@ -112,7 +112,7 @@ const OwnerActions = ({ pet, onPet, onShare }) => {
         <div className="mt-3 flex items-center gap-4">
           {photo2 && <img data-testid="second-photo-thumb" src={imgSrc(photo2)} alt="" className="w-[72px] h-[72px] object-cover shrink-0 border border-[var(--rule)]" />}
           <div>
-            <p className="caption !text-[14px]">{photo2 ? "Shown on your meet-my-pet card." : "Add one more shot for your meet-my-pet card."}</p>
+            <p className="caption !text-[16px]">{photo2 ? "Shown on your meet-my-pet card." : "Add one more shot for your meet-my-pet card."}</p>
             <div className="flex flex-wrap items-center gap-x-6">
               <button type="button" data-testid="second-photo-btn" disabled={busy2} onClick={() => fileRef.current?.click()} className="btn-text">{busy2 ? "fetching…" : photo2 ? "change photo" : "add a second photo"}</button>
               {photo2 && <button type="button" data-testid="second-photo-remove" disabled={busy2} onClick={() => setSecond({ photo2: "" }, "Second photo removed.")} className="btn-text">remove</button>}
@@ -123,14 +123,14 @@ const OwnerActions = ({ pet, onPet, onShare }) => {
       </div>
       <div className="mt-6 pt-5 border-t border-[var(--rule)]">
         <p className="kicker">Fan club link</p>
-        <p data-testid="pet-share-link" className="text-[14px] text-[var(--ink-2)] mt-2 truncate">{link}</p>
+        <p data-testid="pet-share-link" className="text-[16px] text-[var(--ink-2)] mt-2 truncate">{link}</p>
         <div className="flex flex-wrap items-center gap-x-6">
           <button type="button" data-testid="btn-copy-pet-link" onClick={copy} className="btn-text">copy link</button>
           <Link to="/create" data-testid="btn-add-another-pet" className="btn-text inline-flex items-center">add another pet</Link>
         </div>
         <div data-testid="pet-profile-settings" className="mt-3 flex items-center gap-3">
           <Tag on={showDist} data-testid="toggle-show-distance" role="switch" aria-checked={showDist} onClick={toggleDist}>show my distance: {showDist ? "on" : "off"}</Tag>
-          <span className="caption !text-[14px]">Others only see a rough bucket like "~2 km".</span>
+          <span className="caption !text-[16px]">Others only see a rough bucket like "~2 km".</span>
         </div>
       </div>
       {adjust && <AdjustOverlay pet={pet} onClose={() => setAdjust(false)} onSaved={saved} />}

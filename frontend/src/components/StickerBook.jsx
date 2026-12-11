@@ -19,7 +19,7 @@ export const StickerBook = ({ pet, own = false }) => {
           return (
             <button key={b.key} type="button" data-testid={`badge-${b.key}`} data-unlocked={on} disabled={!on || !own} onClick={() => setShare(b)} className="flex flex-col items-center gap-2 text-center bg-transparent border-0 p-0 cursor-pointer disabled:cursor-default">
               <img src={`/art/${b.art}.png`} alt="" className="w-full max-w-[110px]" style={on ? undefined : { opacity: 0.25, filter: "grayscale(1)" }} />
-              <span className="caption !text-[14px]">{b.name}</span>
+              <span className="caption !text-[16px]">{b.name}</span>
             </button>
           );
         })}

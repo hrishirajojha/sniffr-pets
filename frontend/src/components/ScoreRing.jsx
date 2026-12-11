@@ -8,7 +8,7 @@ export const ScoreRing = ({ value = 0, size = 200, testId, label = "compatible" 
       </svg>
       <div className="text-center">
         <div className="f-display tabular-nums leading-none" style={{ fontSize: size * 0.28 }}>{v}<span style={{ fontSize: size * 0.12 }}>%</span></div>
-        <div className="text-[12px] font-medium text-[var(--text-muted)] mt-1">{label}</div>
+        <div className="text-[16px] font-medium text-[var(--text-muted)] mt-1">{label}</div>
       </div>
     </div>
   );

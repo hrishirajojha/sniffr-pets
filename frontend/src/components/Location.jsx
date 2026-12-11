@@ -37,10 +37,10 @@ export const LocationCard = ({ open, onDone, onClose }) => {
     <Modal open={open} onClose={onClose} title="find pets near you" testId="location-permission-card" variant="center" className="px-6 pt-6 pb-5 text-center">
       <DogPin />
       <h2 className="f-display f-hero text-[28px] mt-2">find pets near you for playdates?</h2>
-      <p className="text-[13px] font-bold text-[var(--text-muted)] mt-2">we only keep a rough ~1 km area. nobody ever sees your exact spot or address.</p>
+      <p className="text-[16px] font-bold text-[var(--text-muted)] mt-2">we only keep a rough ~1 km area. nobody ever sees your exact spot or address.</p>
       <div className="flex flex-col gap-2.5 mt-5">
         <button data-testid="btn-location-use-gps" onClick={() => run(askArea)} disabled={busy} className="btn btn-red w-full"><MapPin size={18} />use my location</button>
-        {blocked && <p data-testid="location-blocked-note" role="status" className="text-[13px] font-extrabold text-[var(--coral-ink)]">location is blocked in your browser settings. type your area instead</p>}
+        {blocked && <p data-testid="location-blocked-note" role="status" className="text-[16px] font-extrabold text-[var(--coral-ink)]">location is blocked in your browser settings. type your area instead</p>}
         {!typing ? (
           <button data-testid="btn-location-type-city" onClick={() => setTyping(true)} disabled={busy} className="btn btn-paper w-full">type my city / pincode instead</button>
         ) : (
@@ -51,7 +51,7 @@ export const LocationCard = ({ open, onDone, onClose }) => {
         )}
       </div>
       {busy && <div className="pt-4 flex justify-center"><PawSpinner label="finding your area" /></div>}
-      <button data-testid="btn-location-skip" onClick={skip} disabled={busy} className="min-h-[44px] mt-2 text-[13px] font-extrabold text-[var(--text-muted)] underline underline-offset-4">not now</button>
+      <button data-testid="btn-location-skip" onClick={skip} disabled={busy} className="min-h-[44px] mt-2 text-[16px] font-extrabold text-[var(--text-muted)] underline underline-offset-4">not now</button>
     </Modal>
   );
 };

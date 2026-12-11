@@ -40,13 +40,13 @@ const Row = ({ m, onOpen, active }) => (
     <div className="flex-1 min-w-0">
       <div className="flex items-baseline gap-2">
         <span data-testid="inbox-pet-name" className="f-display text-[26px] leading-none truncate">{m.pet.name}</span>
-        {m.overall != null && <span className="caption !text-[14px] shrink-0">{m.overall}% match</span>}
-        {m.demo && <span className="text-[11px] text-[var(--ink-2)] shrink-0">demo pet</span>}
+        {m.overall != null && <span className="caption !text-[16px] shrink-0">{m.overall}% match</span>}
+        {m.demo && <span className="text-[16px] text-[var(--ink-2)] shrink-0">demo pet</span>}
       </div>
-      <p className={`text-[15px] truncate mt-1 ${m.unread ? "font-medium text-[var(--ink)]" : "text-[var(--ink-2)]"}`}>{m.last_message}</p>
+      <p className={`text-[16px] truncate mt-1 ${m.unread ? "font-medium text-[var(--ink)]" : "text-[var(--ink-2)]"}`}>{m.last_message}</p>
     </div>
     <div className="flex flex-col items-end gap-2 shrink-0">
-      <span className="caption !text-[14px]">{ago(m.last_at)}</span>
+      <span className="caption !text-[16px]">{ago(m.last_at)}</span>
       {m.unread > 0 && <span data-testid={`unread-dot-${m.id}`} className="w-2.5 h-2.5 rounded-full bg-[var(--paw)]" aria-label={`${m.unread} unread`} />}
     </div>
   </Go>

@@ -36,7 +36,7 @@ export const StoryCard = forwardRef(({ card }, ref) => {
   const fs = Math.min(104, Math.floor(372 / (Math.max(...q.map((l) => l.length), 4) * 0.66)));
   const [p1, p2] = card.photos || [];
   return (
-    <div ref={ref} data-testid="story-card" style={{ position: "relative", width: 1080, height: 1920, overflow: "hidden", background: "#F6F0E4", color: "#1F1B16", fontFamily: "Geist, sans-serif" }}>
+    <div ref={ref} data-testid="story-card" style={{ position: "relative", width: 1080, height: 1920, overflow: "hidden", background: "#F6F0E4", color: "#1F1B16", fontFamily: "'Instrument Serif', serif" }}>
       <div style={{ position: "absolute", left: 0, top: 0, width: 432, height: 552, backgroundImage: `url(${A("pattern-watercolour-swirl")})`, backgroundSize: "600px 600px" }} />
       <div style={{ position: "absolute", left: 432, top: 0, width: 648, height: 1067, ...st }} />
       <img src={A("critter-dachshund-lying")} alt="" style={{ position: "absolute", left: 40, top: 552 - 196, width: 330 }} />

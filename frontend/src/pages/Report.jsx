@@ -12,7 +12,7 @@ const BARS = [["zoomies_sync", "Zoomies sync"], ["nap_compatibility", "Nap compa
 
 const Bar = ({ label, value }) => (
   <div data-testid={`report-bar-${label.split(" ")[0].toLowerCase()}`} className="py-3 border-b border-[var(--rule)]">
-    <div className="flex justify-between items-baseline"><span className="text-[15px]">{label}</span><span className="f-display text-[24px] leading-none">{value}</span></div>
+    <div className="flex justify-between items-baseline"><span className="text-[16px]">{label}</span><span className="f-display text-[24px] leading-none">{value}</span></div>
     <div className="h-[6px] mt-2 bg-[var(--rule)]"><div className="h-full bg-[var(--paw)]" style={{ width: `${Math.max(value, 4)}%` }} /></div>
   </div>
 );

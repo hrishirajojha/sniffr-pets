@@ -62,7 +62,7 @@ export const PlaydateSheet = ({ open, onClose, mid, onPosted, replace = null }) 
       <p data-testid="playdate-tip" className="caption">{PLAYDATE_TIP}</p>
       {!area ? (
         <div className="mt-5">
-          <p className="t-body !text-[15px]">Share your rough area so we can find parks between you two.</p>
+          <p className="t-body !text-[16px]">Share your rough area so we can find parks between you two.</p>
           <button type="button" data-testid="playdate-use-location" onClick={() => askArea().then(setArea).catch(() => toast("Set your area from the near you page."))} className="btn btn-red mt-3">use my location</button>
         </div>
       ) : spots === null ? <div className="py-8"><Loading /></div> : (
@@ -79,18 +79,18 @@ export const PlaydateSheet = ({ open, onClose, mid, onPosted, replace = null }) 
                       <img src="/art/prop-paw-stamp.png" alt="" className="w-7 h-7 shrink-0 object-contain" style={{ opacity: on ? 1 : 0.15 }} />
                       <div className="min-w-0 flex-1">
                         <div className="f-display text-[21px] leading-tight truncate">{s.name}</div>
-                        {s.me && <div className="caption !text-[14px]">you: {s.me} · them: {s.them}</div>}
+                        {s.me && <div className="caption !text-[16px]">you: {s.me} · them: {s.them}</div>}
                       </div>
-                      {s.lat != null && <a href={mapsLink(s)} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} data-testid={`playdate-spot-maps-${i}`} className="btn-text inline-flex items-center !text-[13px] shrink-0">open in maps</a>}
+                      {s.lat != null && <a href={mapsLink(s)} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} data-testid={`playdate-spot-maps-${i}`} className="btn-text inline-flex items-center !text-[16px] shrink-0">open in maps</a>}
                     </div>
                   </li>
                 );
               })}
             </ul>
           )}
-          {slow && !spots.length && <p data-testid="playdate-slow" className="t-body !text-[15px] mt-2">Parks are slow to load right now. Type one below; the list fills in if it arrives.</p>}
+          {slow && !spots.length && <p data-testid="playdate-slow" className="t-body !text-[16px] mt-2">Parks are slow to load right now. Type one below; the list fills in if it arrives.</p>}
           <label className="block mt-4">
-            <span className="text-[14px] font-medium text-[var(--ink-2)]">{spots.length ? "or type a park name" : "type a park name"}</span>
+            <span className="text-[16px] font-medium text-[var(--ink-2)]">{spots.length ? "or type a park name" : "type a park name"}</span>
             <input data-testid="playdate-custom-park" className="field mt-1 w-full" value={typed} maxLength={60} placeholder="e.g. Cubbon Park" onChange={(e) => setTyped(e.target.value)} />
           </label>
           <p className="kicker mt-5">Day</p>

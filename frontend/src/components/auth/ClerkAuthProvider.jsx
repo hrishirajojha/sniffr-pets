@@ -13,14 +13,15 @@ const appearanceFor = (theme) => {
   return {
     elements: {
       formFieldInput: { border: `2px solid ${t.border}`, borderRadius: "20px", minHeight: "44px", caretColor: t.text },
-      formButtonPrimary: { minHeight: "44px", borderRadius: "999px", color: t.onAccent },
-      socialButtonsBlockButton: { minHeight: "44px", borderRadius: "999px", color: t.text, borderColor: t.border },
+      formButtonPrimary: { minHeight: "48px", borderRadius: "999px", color: t.onAccent, fontFamily: "'Sniffr Display', sans-serif", fontWeight: 700, fontSize: "17px", textTransform: "none" },
+      socialButtonsBlockButton: { minHeight: "48px", borderRadius: "999px", color: t.text, borderColor: t.border },
+      socialButtonsBlockButtonText: { fontFamily: "'Sniffr Display', sans-serif", fontWeight: 700, fontSize: "17px" },
       footer: { background: t.surface }, footerActionText: { color: t.muted }, footerActionLink: { color: theme === "dark" ? "#FF9A85" : "#B9452F" },
     },
     variables: {
       colorPrimary: "#FF8A73", colorPrimaryForeground: t.onAccent, colorBackground: t.surface, colorForeground: t.text, colorText: t.text,
       colorMutedForeground: t.muted, colorTextSecondary: t.muted, colorInput: t.surface2, colorInputBackground: t.surface2, colorInputForeground: t.text, colorInputText: t.text,
-      colorBorder: t.border, colorDanger: t.danger, colorNeutral: t.text, colorShimmer: "transparent", fontFamily: "'Geist', sans-serif", borderRadius: "20px",
+      colorBorder: t.border, colorDanger: t.danger, colorNeutral: t.text, colorShimmer: "transparent", fontFamily: "'Instrument Serif', serif", fontSize: "18px", borderRadius: "20px",
     },
   };
 };
@@ -55,6 +56,7 @@ export default function ClerkAuthProvider({ children }) {
       publishableKey={config.publishable_key}
       proxyUrl={config.proxy_url || undefined}
       appearance={appearanceFor(theme)}
+      localization={{ formButtonPrimary: "email me a link", socialButtonsBlockButton: "continue with {{provider|titleize}}" }}
       routerPush={(to) => navigate(to)}
       routerReplace={(to) => navigate(to, { replace: true })}
       signInUrl="/sign-in"

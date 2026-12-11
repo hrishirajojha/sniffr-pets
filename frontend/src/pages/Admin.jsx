@@ -16,20 +16,20 @@ const ReportCard = ({ r, onAct }) => (
     <div className="flex items-center gap-3">
       {r.pet && <Sticker pet={r.pet} size={52} bounce={false} />}
       <div className="flex-1 min-w-0">
-        <div className="font-extrabold">{r.pet?.name || "unknown pet"} <span className="f-mono text-[10px] text-[var(--text-muted)]">owner: {r.pet?.owner_name || "?"}</span></div>
-        <div className="f-mono text-[10px] text-[var(--text-muted)]">reported by {r.reporter_name || r.reporter_pet || "someone"} · {new Date(r.created_at).toLocaleString()}</div>
+        <div className="font-extrabold">{r.pet?.name || "unknown pet"} <span className="f-mono text-[16px] text-[var(--text-muted)]">owner: {r.pet?.owner_name || "?"}</span></div>
+        <div className="f-mono text-[16px] text-[var(--text-muted)]">reported by {r.reporter_name || r.reporter_pet || "someone"} · {new Date(r.created_at).toLocaleString()}</div>
       </div>
-      <span data-testid={`admin-report-status-${r.id}`} className={`f-mono text-[10px] px-2 py-0.5 rounded-full border-[1.5px] border-[var(--edge)] ${r.status === "auto-hidden" ? "bg-[var(--accent)] text-[var(--text)]" : "bg-[var(--surface)]"}`}>{r.status}</span>
+      <span data-testid={`admin-report-status-${r.id}`} className={`f-mono text-[16px] px-2 py-0.5 rounded-full border-[1.5px] border-[var(--edge)] ${r.status === "auto-hidden" ? "bg-[var(--accent)] text-[var(--text)]" : "bg-[var(--surface)]"}`}>{r.status}</span>
     </div>
-    <div className="mt-2 text-sm"><b>{r.reason}</b>{r.note ? ` — ${r.note}` : ""}</div>
-    <details className="mt-2"><summary className="f-mono text-[11px] cursor-pointer">last {r.messages.length} messages</summary>
+    <div className="mt-2 text-[16px]"><b>{r.reason}</b>{r.note ? ` — ${r.note}` : ""}</div>
+    <details className="mt-2"><summary className="f-mono text-[16px] cursor-pointer">last {r.messages.length} messages</summary>
       <div className="mt-2 space-y-1 max-h-48 overflow-y-auto">
-        {r.messages.map((m) => <div key={m.id} className="f-mono text-[11px]"><b>{m.side}:</b> {m.kind === "photo" ? "[photo]" : m.text}</div>)}
+        {r.messages.map((m) => <div key={m.id} className="f-mono text-[16px]"><b>{m.side}:</b> {m.kind === "photo" ? "[photo]" : m.text}</div>)}
       </div>
     </details>
     {["open", "auto-hidden"].includes(r.status) && (
       <div className="grid grid-cols-4 gap-1.5 mt-3">
-        {ACTIONS.map(([a, c]) => <button key={a} data-testid={`admin-action-${a}-${r.id}`} onClick={() => onAct(r, a)} className={`btn ${c} text-xs px-2 py-2`}>{a}</button>)}
+        {ACTIONS.map(([a, c]) => <button key={a} data-testid={`admin-action-${a}-${r.id}`} onClick={() => onAct(r, a)} className={`btn ${c} text-[16px] px-2 py-2`}>{a}</button>)}
       </div>
     )}
   </div>
@@ -46,7 +46,7 @@ const Analytics = ({ rows }) => {
     <div className="space-y-3">
       {days.map(([d, counts]) => (
         <div key={d} data-testid={`admin-analytics-day-${d}`} className="card-paper p-3">
-          <div className="f-mono text-[11px] font-medium">{d}</div>
+          <div className="f-mono text-[16px] font-medium">{d}</div>
           <div className="grid grid-cols-2 gap-x-3 mt-1">
             {Object.entries(counts).sort().map(([k, n]) => <div key={k} className="flex justify-between text-[12.5px] border-b border-dashed border-[var(--border)] py-0.5"><span>{k.replace(/_/g, " ")}</span><b>{n}</b></div>)}
           </div>
@@ -92,14 +92,14 @@ export default function Admin() {
           {TABS.map((t) => <button key={t} data-testid={`admin-tab-${t}`} onClick={() => { if (t !== tab) { setData(null); setTab(t); } }} className={`pill min-h-[44px] ${tab === t ? "pill-on" : ""}`}>{t}</button>)}
         </div>
         <div className="mt-4 space-y-3">
-          {!data && <p className="f-mono text-xs">loading…</p>}
+          {!data && <p className="f-mono text-[16px]">loading…</p>}
           {data && tab === "reports" && (data.length ? data.map((r) => <ReportCard key={r.id} r={r} onAct={act} />) : <p className="f-marker text-xl">no reports. everyone's being a good boy.</p>)}
-          {data && tab === "blocks" && (data.length ? data.map((b) => <div key={b.id} className="card-paper p-3 text-sm"><b>{b.pet_name}</b>'s human was blocked · <span className="f-mono text-[11px]">{new Date(b.created_at).toLocaleString()}</span></div>) : <p className="f-marker text-xl">no blocks yet.</p>)}
+          {data && tab === "blocks" && (data.length ? data.map((b) => <div key={b.id} className="card-paper p-3 text-[16px]"><b>{b.pet_name}</b>'s human was blocked · <span className="f-mono text-[16px]">{new Date(b.created_at).toLocaleString()}</span></div>) : <p className="f-marker text-xl">no blocks yet.</p>)}
           {data && tab === "analytics" && <Analytics rows={data} />}
           {data && tab === "people" && (data.users || []).map((u) => (
             <div key={u.user_id} data-testid={`admin-user-${u.user_id}`} className="card-paper p-3 flex items-center justify-between gap-2">
-              <span className="text-sm font-bold truncate">{u.email || u.user_id}{u.banned ? " · banned" : ""}</span>
-              <select aria-label="role" value={u.role} onChange={(e) => setUserRole(u, e.target.value)} className="field w-auto py-1.5 text-sm">
+              <span className="text-[16px] font-bold truncate">{u.email || u.user_id}{u.banned ? " · banned" : ""}</span>
+              <select aria-label="role" value={u.role} onChange={(e) => setUserRole(u, e.target.value)} className="field w-auto py-1.5 text-[16px]">
                 {(data.roles || []).map((r) => <option key={r} value={r}>{r}</option>)}
               </select>
             </div>

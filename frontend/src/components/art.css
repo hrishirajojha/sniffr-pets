@@ -13,7 +13,7 @@
   transform: translate(clamp(100cqw - var(--bw) * var(--z), 50cqw - var(--fx) * var(--bw) * var(--z), 0px), clamp(100cqh - var(--bh) * var(--z), 42cqh - var(--fy) * var(--bh) * var(--z), 0px)) scale(var(--z)); }
 .pf-crop img { position: absolute; left: 50%; top: 50%; max-width: none; display: block; user-select: none; -webkit-user-drag: none; }
 .pf-guide { position: absolute; left: 30%; top: 22%; width: 40%; aspect-ratio: 5 / 6; border: 1px dashed rgba(31,27,22,.3); border-radius: 50%; z-index: 1; pointer-events: none; display: flex; align-items: flex-end; justify-content: center; }
-.pf-guide i { font: 400 12px 'Geist', sans-serif; font-style: normal; color: var(--ink); background: rgba(246,240,228,.8); padding: 1px 6px; border-radius: 3px; transform: translateY(130%); white-space: nowrap; }
+.pf-guide i { font: 400 16px 'Instrument Serif', serif; font-style: normal; color: var(--ink); background: rgba(246,240,228,.8); padding: 1px 6px; border-radius: 3px; transform: translateY(130%); white-space: nowrap; }
 .zoom-slider { -webkit-appearance: none; appearance: none; height: 28px; background: transparent; cursor: pointer; }
 .zoom-slider::-webkit-slider-runnable-track { height: 2px; background: var(--rule); }
 .zoom-slider::-moz-range-track { height: 2px; background: var(--rule); }

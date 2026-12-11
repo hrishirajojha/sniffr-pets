@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { NavLink } from "react-router-dom";
 import { UserButton } from "@clerk/react";
-import { useActivePet } from "../../lib/session";
 import { useSignedIn } from "../../lib/session";
 
 const Badge = ({ to, label, icon, tone = "cream", testId, onGo }) => (
@@ -13,14 +12,13 @@ const Badge = ({ to, label, icon, tone = "cream", testId, onGo }) => (
 );
 
 const Badges = ({ onGo }) => {
-  const me = useActivePet();
   const { loaded, signedIn } = useSignedIn();
   return (
     <>
       <Badge to="/swipe" label="near you" icon="icon-paw" testId="snav-near-you" onGo={onGo} />
       <Badge to="/world" label="world" icon="icon-collar" testId="snav-world" onGo={onGo} />
       <Badge to="/inbox" label="matches" icon="icon-heart-paw" testId="snav-matches" onGo={onGo} />
-      <Badge to={me ? `/pet/${me.id}` : "/create"} label="my pet" icon="icon-dog-face" testId="snav-my-pet" onGo={onGo} />
+      <Badge to="/my-pet" label="my pet" icon="icon-dog-face" testId="snav-my-pet" onGo={onGo} />
       {loaded && (signedIn
         ? <span data-testid="snav-profile" className="sbadge-user"><UserButton /></span>
         : <Badge to="/sign-in" label="sign in" icon="icon-bone-small" tone="coral" testId="snav-sign-in" onGo={onGo} />)}

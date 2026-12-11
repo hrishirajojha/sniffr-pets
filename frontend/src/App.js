@@ -1,11 +1,11 @@
 import "@/App.css";
 import { lazy, Suspense, useEffect, useState } from "react";
-import { BrowserRouter, Routes, Route, useSearchParams, useLocation } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Link, useSearchParams, useLocation, useNavigate } from "react-router-dom";
 import { Toaster } from "sonner";
 import { MotionConfig } from "framer-motion";
 import { SignIn, SignUp } from "@clerk/react";
 import ClerkAuthProvider from "./components/auth/ClerkAuthProvider";
-import { SessionSync } from "./lib/session";
+import { SessionSync, useSignedIn, whenLinked } from "./lib/session";
 import { http, deviceId, isDemo, setActivePet, getActivePet } from "./lib/api";
 import Frame from "./components/Frame";
 import Landing from "./pages/Landing";
@@ -19,21 +19,47 @@ const Top = lazy(() => import("./pages/Top"));
 const World = lazy(() => import("./pages/World"));
 const Chat = lazy(() => import("./pages/Thread"));
 const Admin = lazy(() => import("./pages/Admin"));
-const FontTest = lazy(() => import("./pages/FontTest"));
 const Kit = lazy(() => import("./pages/Kit"));
 
 const AuthPage = ({ mode }) => {
   const [q] = useSearchParams();
   const next = q.get("next") || "/inbox";
+  const pet = ["/my-pet", "/create"].includes(next);
   return (
-    <Frame>
-      <div data-testid="auth-page" className="min-h-full flex flex-col items-center justify-center px-2 py-6">
-        <p className="t-h3 text-center mb-6 px-6">Save your pet, matches and chats on <em>every</em> device</p>
-        {mode === "in" ? <SignIn routing="path" path="/sign-in" signUpUrl="/sign-up" withSignUp fallbackRedirectUrl={next} />
-          : <SignUp routing="path" path="/sign-up" signInUrl="/sign-in" fallbackRedirectUrl={next} />}
+    <div data-testid="auth-page" className="fixed inset-0 z-[90] overflow-y-auto grain fade-in" style={{ backgroundColor: "var(--paper)" }}>
+      <div className="min-h-full flex flex-col items-center justify-center px-4 py-10 text-center">
+        <h2 data-testid="auth-title" className="t-h2 max-w-[640px]">{pet ? <>Sign in to <em>save</em> your pet</> : <>Sign in to <em>keep</em> your pack</>}</h2>
+        <p data-testid="auth-subline" className="t-body mt-4 mb-8">{pet ? "So your pet's profile, matches and treats stay safe on every device." : "So your pet, matches and chats follow you to every device."}</p>
+        {mode === "in" ? <SignIn routing="path" path="/sign-in" signUpUrl={`/sign-up?next=${encodeURIComponent(next)}`} withSignUp fallbackRedirectUrl={next} />
+          : <SignUp routing="path" path="/sign-up" signInUrl={`/sign-in?next=${encodeURIComponent(next)}`} fallbackRedirectUrl={next} />}
+        <Link to="/" data-testid="auth-not-now" className="btn-text inline-flex items-center mt-6">not now</Link>
       </div>
-    </Frame>
+    </div>
   );
+};
+
+// "my pet" and the bone sticker land here: sign in first, then your own pet page, or step 1 if you have no pet yet
+const MyPet = () => {
+  const { loaded, signedIn } = useSignedIn();
+  const nav = useNavigate();
+  useEffect(() => {
+    if (!loaded) return undefined;
+    if (!signedIn) {
+      const me = isDemo() && getActivePet();
+      nav(me ? `/pet/${me.id}` : "/sign-in?next=/my-pet", { replace: true });
+      return undefined;
+    }
+    let off = false;
+    (async () => {
+      for (let i = 0; i < 50 && !whenLinked(); i++) await new Promise((r) => setTimeout(r, 100));
+      await whenLinked();
+      if (off) return;
+      const me = getActivePet();
+      nav(me ? `/pet/${me.id}` : "/create", { replace: true });
+    })();
+    return () => { off = true; };
+  }, [loaded, signedIn, nav]);
+  return <Wait />;
 };
 
 const DemoBoot = () => {
@@ -63,7 +89,7 @@ const Toasts = () => {
     window.addEventListener("resize", calc);
     return () => { clearInterval(t); window.removeEventListener("resize", calc); };
   }, [pathname]);
-  return <Toaster position="bottom-center" offset={{ bottom: off }} mobileOffset={{ bottom: off, left: 16, right: 16 }} duration={3000} toastOptions={{ className: "toast-kraft", style: { fontFamily: "Geist, sans-serif", fontWeight: 500, color: "var(--ink)", border: "1px solid var(--rule)", borderRadius: 6, boxShadow: "none", background: "var(--kraft)" } }} style={{ zIndex: 200 }} />;
+  return <Toaster position="bottom-center" offset={{ bottom: off }} mobileOffset={{ bottom: off, left: 16, right: 16 }} duration={3000} toastOptions={{ className: "toast-kraft", style: { fontFamily: "'Instrument Serif', serif", fontWeight: 500, color: "var(--ink)", border: "1px solid var(--rule)", borderRadius: 6, boxShadow: "none", background: "var(--kraft)" } }} style={{ zIndex: 200 }} />;
 };
 
 const Wait = () => <Frame><div className="h-full" /></Frame>;
@@ -80,6 +106,7 @@ function App() {
             <Route path="/" element={<Landing />} />
             <Route path="/swipe" element={<Swipe />} />
             <Route path="/create" element={<Create />} />
+            <Route path="/my-pet" element={<MyPet />} />
             <Route path="/inbox" element={<Inbox />} />
             <Route path="/matches" element={<Inbox />} />
             <Route path="/match/:id" element={<Report />} />
@@ -88,7 +115,6 @@ function App() {
             <Route path="/top" element={<Top />} />
             <Route path="/world" element={<World />} />
             <Route path="/admin" element={<Admin />} />
-            <Route path="/font-test" element={<FontTest />} />
             <Route path="/kit" element={<Kit />} />
             <Route path="/sign-in/*" element={<AuthPage mode="in" />} />
             <Route path="/sign-up/*" element={<AuthPage mode="up" />} />

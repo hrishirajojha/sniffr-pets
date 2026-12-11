@@ -19,7 +19,7 @@ export const MostSniffed = () => {
               <Link to={`/pet/${p.id}`} data-testid={`near-you-pet-${p.id}`} className="flex items-center gap-3 py-2.5 min-h-[44px]">
                 <span className="f-display text-[28px] w-6 text-[var(--paw)]">{i + 1}</span>
                 <PetFrame pet={p} size="sm" style={{ "--pf-w": "52px" }} />
-                <span className="min-w-0"><span className="f-display text-[22px] block truncate">{p.name}</span><span className="caption !text-[14px]">{p.weekly_sniffs} sniffs</span></span>
+                <span className="min-w-0"><span className="f-display text-[22px] block truncate">{p.name}</span><span className="caption !text-[16px]">{p.weekly_sniffs} sniffs</span></span>
               </Link>
             </li>
           ))}
@@ -57,14 +57,14 @@ export const ParksCol = () => {
       <div className="mt-4">
         {!area ? (
           <div data-testid="parks-need-location">
-            <p className="t-body !text-[15px]">Share your rough area to see parks near you.</p>
+            <p className="t-body !text-[16px]">Share your rough area to see parks near you.</p>
             <button type="button" data-testid="parks-use-location" onClick={ask} disabled={asking} className="btn mt-3">{asking ? "fetching…" : "use my location"}</button>
           </div>
         ) : parks === null ? <Loading />
           : failed ? (
-            <div data-testid="parks-failed"><p className="t-body !text-[15px]">Parks are napping. Try again in a bit.</p>
+            <div data-testid="parks-failed"><p className="t-body !text-[16px]">Parks are napping. Try again in a bit.</p>
               <button type="button" data-testid="parks-retry" onClick={() => setTries((t) => t + 1)} className="btn mt-3">retry</button></div>
-          ) : !parks.length ? <p data-testid="parks-empty" className="t-body !text-[15px]">No parks found nearby right now.</p> : (
+          ) : !parks.length ? <p data-testid="parks-empty" className="t-body !text-[16px]">No parks found nearby right now.</p> : (
             <div data-testid="parks-list">
               <ul>
                 {parks.map((p) => (
@@ -74,14 +74,14 @@ export const ParksCol = () => {
                       {p.dog_park && <span data-testid="dog-park-badge" className="kicker shrink-0">dog park</span>}
                     </div>
                     <div className="flex items-center justify-between gap-3">
-                      <span className="caption !text-[14px] truncate">{p.distance} · {p.vibe}</span>
+                      <span className="caption !text-[16px] truncate">{p.distance} · {p.vibe}</span>
                       <a data-testid="park-open-maps" href={`https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lon}#map=17/${p.lat}/${p.lon}`} target="_blank" rel="noopener noreferrer"
-                        aria-label={`open ${p.name} in maps`} className="btn-text shrink-0 inline-flex items-center !text-[13px]">open in maps</a>
+                        aria-label={`open ${p.name} in maps`} className="btn-text shrink-0 inline-flex items-center !text-[16px]">open in maps</a>
                     </div>
                   </li>
                 ))}
               </ul>
-              <p data-testid="osm-credit" className="text-[11px] text-[var(--ink-2)] mt-2">park data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="underline">OpenStreetMap contributors</a></p>
+              <p data-testid="osm-credit" className="text-[16px] text-[var(--ink-2)] mt-2">park data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="underline">OpenStreetMap contributors</a></p>
             </div>
           )}
       </div>

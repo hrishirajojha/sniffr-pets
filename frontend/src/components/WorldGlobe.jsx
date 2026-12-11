@@ -269,7 +269,7 @@ export const StillGlobe = ({ stats, features, onPick, names }) => {
       <img src={`/world/globe_still_${dark ? "dark" : "light"}.webp`} alt="beaded world globe" className="globe-still" />
       <ul data-testid="world-still-list" className="flex-1 w-full max-h-full overflow-y-auto hide-scroll grid grid-cols-2 gap-2 content-start">
         {rows.map((s) => byCc[s.cc] && (
-          <li key={s.cc}><button data-testid={`world-still-${s.cc}`} onClick={() => onPick(byCc[s.cc])} className="w-full min-h-[44px] text-left px-3 py-2 rounded-2xl bg-[var(--surface)] text-[13px] font-extrabold hover:bg-[var(--surface-2)]">
+          <li key={s.cc}><button data-testid={`world-still-${s.cc}`} onClick={() => onPick(byCc[s.cc])} className="w-full min-h-[44px] text-left px-3 py-2 rounded-2xl bg-[var(--surface)] text-[16px] font-extrabold hover:bg-[var(--surface-2)]">
             {names?.[s.cc] || byCc[s.cc].properties.NAME}<span className="block text-[11.5px] font-bold text-[var(--text-muted)]">{s.pets} pets</span></button></li>
         ))}
       </ul>

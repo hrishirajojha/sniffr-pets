@@ -1,6 +1,6 @@
 /* ===== homepage hero: filmed meadow run, "sniffr" falls off the dogs' tails ===== */
 .rh { --nav-b: 0px; --wy: 52%; --wh: 200px;
-  position: relative; width: 100%; height: 100vh; height: 100svh; min-height: 520px; overflow: hidden; isolation: isolate; background: #9DB86E; font-family: 'Geist', sans-serif; }
+  position: relative; width: 100%; height: 100vh; height: 100svh; min-height: 520px; overflow: hidden; isolation: isolate; background: #9DB86E; font-family: 'Instrument Serif', serif; }
 .rh-media { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
 .rh-plate, .rh-vid { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; display: block; }
 .rh-vid { opacity: 0; }
@@ -23,13 +23,24 @@
 .stk-fish { --ink: #6E3F35; }
 .rh.is-done .stk { pointer-events: auto; visibility: visible; }
 .stk:focus-visible { outline: 2px solid #FFF8EC; outline-offset: 4px; border-radius: 28px; }
-.stk-img { --r: calc(var(--w) * .6 * .065); position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; user-select: none; }
-.stk-bone.is-bit .stk-img { -webkit-mask-image: radial-gradient(circle at 85.5% 20.5%, transparent var(--r), #000 calc(var(--r) + .5px)), radial-gradient(circle at 89.5% 24.5%, transparent var(--r), #000 calc(var(--r) + .5px)), radial-gradient(circle at 92% 31%, transparent var(--r), #000 calc(var(--r) + .5px)); mask-image: radial-gradient(circle at 85.5% 20.5%, transparent var(--r), #000 calc(var(--r) + .5px)), radial-gradient(circle at 89.5% 24.5%, transparent var(--r), #000 calc(var(--r) + .5px)), radial-gradient(circle at 92% 31%, transparent var(--r), #000 calc(var(--r) + .5px)); mask-composite: intersect; }
-.stk-fish.is-bit .stk-img { -webkit-mask-image: radial-gradient(circle at 90% 31.5%, transparent var(--r), #000 calc(var(--r) + .5px)), radial-gradient(circle at 93% 35.5%, transparent var(--r), #000 calc(var(--r) + .5px)), radial-gradient(circle at 95% 41%, transparent var(--r), #000 calc(var(--r) + .5px)); mask-image: radial-gradient(circle at 90% 31.5%, transparent var(--r), #000 calc(var(--r) + .5px)), radial-gradient(circle at 93% 35.5%, transparent var(--r), #000 calc(var(--r) + .5px)), radial-gradient(circle at 95% 41%, transparent var(--r), #000 calc(var(--r) + .5px)); mask-composite: intersect; }
-.stk-box { position: absolute; display: flex; align-items: center; justify-content: center; padding: 0 2%; box-sizing: border-box; }
-.stk-bone .stk-box { left: 17%; right: 17%; top: 55%; bottom: 20%; }
-.stk-fish .stk-box { left: 10%; right: 31%; top: 50%; bottom: 18%; }
-.stk-text { display: block; text-align: center; font: 800 18px/1.1 'Sniffr Display', sans-serif; letter-spacing: 0; text-transform: lowercase; color: var(--ink); white-space: nowrap; }
+.stk-img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; user-select: none; }
+.stk-body { position: absolute; inset: 0; display: block; }
+.stk-bite { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.stk-box { position: absolute; display: flex; align-items: center; justify-content: center; text-align: center; line-height: 1; padding: 0; box-sizing: border-box; }
+.stk-bone .stk-box { left: 22%; right: 22%; top: 49%; bottom: 27%; }
+.stk-fish .stk-box { left: 17%; right: 26%; top: 50.5%; bottom: 21.5%; }
+.stk-text { display: block; text-align: center; font: 800 18px/1 'Sniffr Display', sans-serif; letter-spacing: 0; text-transform: lowercase; color: var(--ink); white-space: nowrap; }
+/* stickers grow in after the intro (bone, then fish); the nav fades in with them */
+@keyframes stkGrow { 0% { opacity: 0; transform: scale(.6); animation-timing-function: cubic-bezier(.22, 1, .36, 1); } 75% { opacity: 1; transform: scale(1); } 87.5% { transform: scale(1.02); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes rhFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes stkJolt { 0% { transform: translateX(0) rotate(0) scale(1); } 25% { transform: translateX(-8px) rotate(-5deg) scale(.95); } 50% { transform: translateX(4px) rotate(3deg) scale(1.02); } 75% { transform: translateX(0) rotate(-1.5deg) scale(1); } 100% { transform: translateX(0) rotate(0) scale(1); } }
+.rh.is-done .stk { animation: stkGrow .6s linear both; }
+.rh.is-done .stk-fish { animation-delay: .15s; }
+.rh.is-done .stk.is-bit { animation: stkJolt .4s ease-out both; }
+.rh-nav { visibility: hidden; }
+.rh.is-done .rh-nav { visibility: visible; animation: rhFade .4s ease both; }
+.rh.is-instant .stk, .rh.is-instant .rh-nav { animation: none; }
+@media (prefers-reduced-motion: reduce) { .rh.is-done .stk, .rh.is-done .stk.is-bit, .rh.is-done .rh-nav { animation: none; } }
 .m-only { display: none; }
 
 /* sticker-badge nav (hero only): static */
@@ -50,7 +61,7 @@
 .snav-paw:focus-visible { outline: 2px solid #FFF8EC; outline-offset: 3px; border-radius: 50%; }
 .snav-drop { position: absolute; right: 4px; top: 60px; display: flex; flex-direction: column; align-items: flex-end; gap: 14px; }
 
-.rh-emergent { position: absolute; z-index: 6; right: 14px; bottom: 10px; padding: 5px 10px; border-radius: 999px; background: rgba(0, 0, 0, .28); color: #fff; font: 500 11px/1 'Geist', sans-serif; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.rh-emergent { position: absolute; z-index: 6; right: 14px; bottom: 10px; padding: 5px 10px; border-radius: 999px; background: rgba(0, 0, 0, .28); color: #fff; font: 400 16px/1 'Instrument Serif', serif; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
 .rh-emergent:hover { background: rgba(0, 0, 0, .4); }
 .rh-cue { position: absolute; z-index: 6; left: 50%; bottom: 10px; translate: -50% 0; width: 30px; height: 30px; border-radius: 999px; display: grid; place-items: center; background: rgba(0, 0, 0, .28); color: #fff; font-size: 13px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
 .rh-emergent:focus-visible, .rh-cue:focus-visible { outline: 2px solid #FFF8EC; outline-offset: 3px; }
@@ -70,9 +81,9 @@
   .rh-h1 { font-size: 20vw; }
   .rh-ctas { flex-direction: row; justify-content: center; align-items: flex-end; gap: 10px; top: calc(var(--wy) + var(--wh) / 2 + 20px); }
   .stk { --w: calc((100vw - 32px - 10px) / 2); }
-  .stk-text { font-size: 13px; line-height: 1.1; white-space: nowrap; }
+  .stk-text { font-size: 13px; line-height: 1; white-space: nowrap; }
   .m-only { display: inline; }
-  .rh-emergent { top: auto; left: 50%; right: auto; bottom: calc(16px + env(safe-area-inset-bottom)); translate: -50% 0; font-size: 11px; white-space: nowrap; }
+  .rh-emergent { top: auto; left: 50%; right: auto; bottom: calc(16px + env(safe-area-inset-bottom)); translate: -50% 0; white-space: nowrap; }
   .rh-nav { top: calc(10px + env(safe-area-inset-top)); right: 12px; }
   .snav { display: none; }
   .snav-m { display: block; position: relative; }

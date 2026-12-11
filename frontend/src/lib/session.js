@@ -7,13 +7,17 @@ import { mergeHooks, ping } from "./hooks";
 
 const short = (p) => ({ id: p.id, name: p.name, photo_url: p.photo_url, species: p.species, crop: p.crop, frame: p.frame });
 
+let linkP = null;
+// resolves once this device is linked to the signed-in human (null while signed out)
+export const whenLinked = () => linkP;
+
 // Links this device to the signed-in human and keeps the realtime socket alive.
 export function SessionSync() {
   const { isLoaded, isSignedIn, getToken } = useAuth();
   useEffect(() => {
     if (!isLoaded) return;
     if (!isSignedIn) {
-      setAuth(null);
+      setAuth(null); linkP = null;
       if (isDemo()) startRt(); else stopRt();
       return;
     }
@@ -27,7 +31,8 @@ export function SessionSync() {
       if (mine.length && !mine.some((p) => p.id === cur?.id)) setActivePet(short(mine[0]));
       return data;
     })();
-    setAuth(() => getToken(), ready.catch(() => null));
+    linkP = ready.catch(() => null);
+    setAuth(() => getToken(), linkP);
     ready.then(async () => {
       startRt();
       const { data: me } = await api.get("/me");

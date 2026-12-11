@@ -43,7 +43,7 @@ const popupNode = (p, go) => {
   const el = document.createElement("div");
   el.className = "text-center";
   el.dataset.testid = `map-pet-popup-${p.id}`;
-  el.innerHTML = `<div class="f-display text-[18px]">${esc(p.name)}</div><div class="text-[12px] font-bold">${esc(p.species)}${p.near ? ` · ${esc(p.near)}` : ""}${p.is_seed ? " · demo pet" : ""}</div><a href="/pet/${esc(p.id)}" class="text-[12px] font-black underline">view profile</a>`;
+  el.innerHTML = `<div class="f-display text-[18px]">${esc(p.name)}</div><div class="text-[16px] font-bold">${esc(p.species)}${p.near ? ` · ${esc(p.near)}` : ""}${p.is_seed ? " · demo pet" : ""}</div><a href="/pet/${esc(p.id)}" class="text-[16px] font-black underline">view profile</a>`;
   el.querySelector("a").addEventListener("click", (e) => { e.preventDefault(); go(`/pet/${p.id}`); });
   return el;
 };
@@ -104,7 +104,7 @@ export const MapView = ({ area }) => {
   const pets = data?.pets || [];
   const spots = places.filter((x) => ["cafe", "pet_spot"].includes(x.kind)).length;
   const t = theme === "dark" ? "dark" : "light";
-  const chip = "absolute left-1/2 -translate-x-1/2 top-3 z-[1000] max-w-[calc(100%-120px)] flex items-center gap-2 bg-[var(--surface)] rounded-full shadow-soft text-[12px] font-black whitespace-nowrap";
+  const chip = "absolute left-1/2 -translate-x-1/2 top-3 z-[1000] max-w-[calc(100%-120px)] flex items-center gap-2 bg-[var(--surface)] rounded-full shadow-soft text-[16px] font-black whitespace-nowrap";
   return (
     <div data-testid="pet-map-view" className={`map-shell relative h-full min-h-[440px] rounded-[30px] shadow-soft map-${t}`}>
       <MapContainer center={[area.lat, area.lon]} zoom={zoom} scrollWheelZoom={false} className="h-full w-full" attributionControl>
@@ -116,7 +116,7 @@ export const MapView = ({ area }) => {
         <PetCluster pets={pets} />
         {places.filter((pl) => !["cafe", "pet_spot"].includes(pl.kind) || spots >= 2).map((pl) => (
           <Marker key={`p-${pl.name}`} position={[pl.lat, pl.lon]} icon={placeIcon(pl.kind)} zIndexOffset={-1000}>
-            <Popup><div className="text-[13px] font-black">{pl.name}</div><div className="text-[11px] font-bold">{pl.kind === "cafe" ? "pet-friendly café" : pl.kind === "pet_spot" ? "pet spot" : pl.kind === "dog_park" ? "dog park" : "park"} · {pl.distance}</div></Popup>
+            <Popup><div className="text-[16px] font-black">{pl.name}</div><div className="text-[16px] font-bold">{pl.kind === "cafe" ? "pet-friendly café" : pl.kind === "pet_spot" ? "pet spot" : pl.kind === "dog_park" ? "dog park" : "park"} · {pl.distance}</div></Popup>
           </Marker>
         ))}
       </MapContainer>
@@ -129,10 +129,10 @@ export const MapView = ({ area }) => {
       {pstate === "failed" && (
         <div data-testid="map-places-failed" role="status" className={`${chip} pl-4 pr-1.5 py-1.5`}>
           <span className="truncate">parks are napping</span>
-          <button data-testid="map-places-retry" onClick={() => setPtry((n) => n + 1)} className="pill min-h-[36px] text-[12px] bg-[var(--peach)]">retry</button>
+          <button data-testid="map-places-retry" onClick={() => setPtry((n) => n + 1)} className="pill min-h-[36px] text-[16px] bg-[var(--peach)]">retry</button>
         </div>
       )}
-      <div data-testid="map-privacy-note" className="absolute left-3 bottom-7 z-[1000] max-w-[calc(100%-24px)] text-[11px] font-black bg-[var(--surface)] rounded-full px-3 py-1.5 shadow-soft">bubbles are fuzzy ~500 m areas, never exact spots</div>
+      <div data-testid="map-privacy-note" className="absolute left-3 bottom-7 z-[1000] max-w-[calc(100%-24px)] text-[16px] font-black bg-[var(--surface)] rounded-full px-3 py-1.5 shadow-soft">bubbles are fuzzy ~500 m areas, never exact spots</div>
     </div>
   );
 };

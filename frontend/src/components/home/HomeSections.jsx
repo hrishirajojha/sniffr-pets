@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { http, deviceId, packParam } from "../../lib/api";
 import { localDate, niceDate, getHooks } from "../../lib/hooks";
@@ -13,17 +13,42 @@ const BADGES = [["first-sniff", "First sniff"], ["first-match", "First match"], 
 const cap = (s = "") => s.charAt(0).toUpperCase() + s.slice(1);
 const line = (p) => [p.name, p.breed || p.species, p.near || p.area || p.distance].filter(Boolean).join(" · ");
 
+// faint props scattered over a section: fixed positions from a seed, drawn once, no motion
+const PROPS = ["prop-paw-stamp", "prop-bone", "prop-heart"];
+const Scatter = ({ seed, n = 12 }) => {
+  const items = useMemo(() => {
+    let v = seed;
+    const r = () => (v = (v * 16807) % 2147483647) / 2147483647;
+    return Array.from({ length: n }, (_, i) => ({ art: PROPS[i % 3], x: ((i % 4) * 25 + r() * 19).toFixed(1), y: (Math.floor(i / 4) * (100 / Math.ceil(n / 4)) + r() * 22).toFixed(1), s: Math.round(24 + r() * 24), rot: Math.round(r() * 360) }));
+  }, [seed, n]);
+  return (
+    <div aria-hidden="true" data-testid="section-props" className="absolute inset-0 overflow-hidden pointer-events-none">
+      {items.map((p, i) => <img key={i} src={`/art/${p.art}.png`} alt="" style={{ position: "absolute", left: `${p.x}%`, top: `${p.y}%`, width: p.s, opacity: 0.1, transform: `rotate(${p.rot}deg)` }} />)}
+    </div>
+  );
+};
+
 const PetOfDay = () => {
   const [pet, setPet] = useState(null);
   const [share, setShare] = useState(false);
   const nav = useNavigate();
   useEffect(() => { http.get("/potd", { params: { date: localDate() } }).then((r) => setPet(r.data.pet)).catch(() => {}); }, []);
   return (
-    <section data-testid="home-potd" className="section">
-      <div className="wrap grid md:grid-cols-12 gap-10 md:gap-8 items-center">
+    <section data-testid="home-potd" className="section relative overflow-hidden" style={{ backgroundColor: "var(--blush)" }}>
+      <Scatter seed={7} n={12} />
+      <div className="wrap relative z-[1] grid md:grid-cols-12 gap-14 md:gap-8 items-center">
         <div className="md:col-span-7 flex flex-col items-center md:items-start md:pl-[8%]">
-          {pet ? <PetFrame pet={pet} size="xl" testId="potd-frame" /> : <Loading />}
-          {pet && <p data-testid="potd-caption" className="caption mt-5">{line(pet)}</p>}
+          {pet ? (
+            <div className="relative w-[min(420px,80%)] md:w-[420px] my-[6%]">
+              <div aria-hidden="true" data-testid="potd-notepad" className="absolute" style={{ inset: "-10%", transform: "rotate(-3deg)" }}>
+                <div className="absolute inset-0" style={{ transform: "translate(9px, 9px)", background: "var(--paper-2)", border: "1px solid var(--rule)", borderRadius: 6 }} />
+                <div className="absolute inset-0" style={{ transform: "translate(4px, 5px)", background: "var(--paper-2)", border: "1px solid var(--rule)", borderRadius: 6 }} />
+                <div className="absolute inset-0 grain" style={{ backgroundColor: "var(--paper)", border: "1px solid var(--rule)", borderRadius: 6 }} />
+              </div>
+              <div className="relative"><PetFrame pet={pet} size="xl" testId="potd-frame" style={{ "--pf-w": "100%" }} /></div>
+            </div>
+          ) : <Loading />}
+          {pet && <p data-testid="potd-caption" className="caption mt-14 relative">{line(pet)}</p>}
         </div>
         <div className="md:col-span-5">
           <p className="kicker" data-testid="potd-kicker">Pet of the day · {niceDate()}</p>
@@ -31,7 +56,7 @@ const PetOfDay = () => {
           {pet && (
             <>
               <p className="t-body mt-5 whitespace-pre-line">{cap(pet.bio)}</p>
-              <dl className="mt-7 border-t border-[var(--rule)] text-[15px]">
+              <dl className="mt-7 border-t border-[var(--rule)] text-[16px]">
                 {[["Breed", cap(pet.breed || pet.species)], ["Age", `${pet.age} yrs`], ["Favourite park", pet.area || "The nearest patch of grass"]].map(([k, v]) => (
                   <div key={k} className="flex justify-between gap-6 py-3 border-b border-[var(--rule)]"><dt className="text-[var(--ink-2)]">{k}</dt><dd className="text-right">{v}</dd></div>
                 ))}
@@ -53,18 +78,19 @@ const AtThePark = () => {
   const [pets, setPets] = useState(null);
   useEffect(() => { http.get("/deck", { params: { device_id: deviceId(), ...packParam() } }).then((r) => setPets(r.data.slice(0, 3))).catch(() => setPets([])); }, []);
   const Item = ({ p, size }) => (
-    <Link to={`/pet/${p.id}`} data-testid={`park-pet-${p.id}`} className="flex flex-col items-start gap-3 min-w-0 max-w-full"><PetFrame pet={p} size={size} /><span className="caption">{line(p)}</span></Link>
+    <Link to={`/pet/${p.id}`} data-testid={`park-pet-${p.id}`} className="flex flex-col-reverse items-start gap-3 min-w-0 max-w-full"><PetFrame pet={p} size={size} /><span className="caption !text-[var(--ink)]">{line(p)}</span></Link>
   );
   return (
-    <section data-testid="home-park" className="section border-t border-[var(--rule)] grain" style={{ backgroundColor: "var(--paper-2)" }}>
-      <div className="wrap grid md:grid-cols-12 gap-10 md:gap-8">
+    <section data-testid="home-park" className="relative overflow-hidden" style={{ backgroundColor: "var(--sage)" }}>
+      <img src="/art/park-strip.png" alt="" data-testid="park-strip" className="absolute left-0 bottom-0 w-full h-auto pointer-events-none select-none" />
+      <div className="wrap relative z-[1] grid md:grid-cols-12 gap-10 md:gap-8 items-center pt-16 md:pt-28" style={{ paddingBottom: "12.5vw" }}>
         <div className="md:col-span-5">
           <p className="kicker">Near you</p>
           <h2 className="t-h2 mt-4">Who's at the <em>park</em> this week</h2>
           <p className="t-body mt-5">Real pets, a short walk away. Sniff the ones you like and see who sniffs back.</p>
           <Link to="/swipe" data-testid="home-see-near-btn" className="btn btn-red mt-8">see who's near you</Link>
         </div>
-        <div className="md:col-span-7 flex flex-wrap md:flex-nowrap gap-8 items-start md:justify-end">
+        <div className="md:col-span-7 flex flex-wrap md:flex-nowrap gap-8 items-end md:justify-end">
           {!pets ? <Loading /> : pets[0] && <><Item p={pets[0]} size="lg" /><div className="grid grid-cols-2 md:grid-cols-1 gap-6 md:gap-8 w-full md:w-auto">{pets.slice(1).map((p) => <Item key={p.id} p={p} size="md" />)}</div></>}
         </div>
       </div>
@@ -95,8 +121,9 @@ const How = () => (
 const JarAndBook = () => {
   const h = getHooks();
   return (
-    <section data-testid="home-jar" className="section">
-      <div className="wrap grid md:grid-cols-12 gap-12 md:gap-8 items-center">
+    <section data-testid="home-jar" className="section relative overflow-hidden" style={{ backgroundColor: "var(--butter)" }}>
+      <Scatter seed={23} n={12} />
+      <div className="wrap relative z-[1] grid md:grid-cols-12 gap-12 md:gap-8 items-center">
         <div className="md:col-span-4 flex items-center gap-6">
           <JarArt treats={Math.max(h.treats, 12)} size={220} />
           <p className="f-display text-[24px] leading-[1.15] max-w-[220px]">One treat for every day you come back. Don't let the jar go empty.</p>
@@ -105,7 +132,7 @@ const JarAndBook = () => {
           <p className="kicker">Sticker book</p>
           <h2 className="t-h2 mt-4">Collect <em>stickers</em> for your pet</h2>
           <div data-testid="home-badges" className="mt-8 grid grid-cols-4 md:grid-cols-8 gap-4">
-            {BADGES.map(([k, name]) => <div key={k} className="flex flex-col items-center gap-2 text-center"><img src={`/art/badge-${k}.png`} alt="" className="w-full max-w-[96px]" /><span className="caption !text-[14px]">{name}</span></div>)}
+            {BADGES.map(([k, name]) => <div key={k} className="flex flex-col items-center gap-2 text-center"><img src={`/art/badge-${k}.png`} alt="" className="w-full max-w-[96px]" /><span className="caption !text-[16px]">{name}</span></div>)}
           </div>
         </div>
       </div>
@@ -128,7 +155,7 @@ const Countries = () => {
           {(rows || []).map((c, i) => (
             <li key={c.cc} data-testid={`home-country-${c.cc}`} className="flex items-center gap-5 py-4 border-b border-[rgba(246,240,228,.2)]">
               <span className="f-display text-[56px] leading-none w-12">{i + 1}</span>
-              <span className="flex-1"><span className="t-h3 !text-[var(--paper)] block">{c.name || NAMES[c.cc] || c.cc}</span><span className="text-[15px] opacity-80">{c.score} paws · {c.ratings} ratings</span></span>
+              <span className="flex-1"><span className="t-h3 !text-[var(--paper)] block">{c.name || NAMES[c.cc] || c.cc}</span><span className="text-[16px] opacity-80">{c.score} paws · {c.ratings} ratings</span></span>
               {c.top?.[0] && <PetFrame pet={c.top[0]} size="sm" />}
             </li>
           ))}

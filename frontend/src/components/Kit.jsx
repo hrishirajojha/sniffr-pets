@@ -14,7 +14,7 @@ export const EmptyState = ({ art = "critter-white-cat-sleeping", line, action, o
 );
 
 export const Loading = ({ className = "" }) => (
-  <div data-testid="loading" role="status" className={`inline-flex items-center gap-2 text-[15px] text-[var(--ink-2)] ${className}`}>
+  <div data-testid="loading" role="status" className={`inline-flex items-center gap-2 text-[16px] text-[var(--ink-2)] ${className}`}>
     <img src="/art/prop-ball.png" alt="" className="w-7 h-7 object-contain" />fetching…
   </div>
 );

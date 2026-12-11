@@ -106,6 +106,12 @@ def jobs():
                 "NO dark outline around the animal, solid black rounded nose, two small solid black dot eyes, one simple thick black 'w'-shaped mouth stroke, loose marker strokes for fur. "
                 f"The animal's head is LARGE: about 38% of the sticker's height (as large as in the first image or larger). It peeks over {where}, with BOTH chubby front paws resting over the edge. "
                 "Keep a white die-cut border around the animal too. Keep the flat pure blue #0000FF background. Do not copy the animals of the second image.", f"/app/design/old169-{n}.png", None)
+    j["park-strip"] = ("A very wide panoramic horizontal illustration strip, drawn " + STYLE.split("exactly ")[1].split("Transparent")[0] +
+        "The scene is ONE continuous sunny park edge seen from the side, running edge to edge from the far left to the far right of the canvas, sitting on one straight flat baseline: "
+        "a row of rounded lollipop trees in muted sage and olive greens with short brown trunks, one wooden park bench, one old-fashioned lamp post, many small grass tufts along the baseline, one yellow-green tennis ball on the ground, "
+        "and exactly THREE small pets spaced well apart: a tan dog sniffing the ground, a grey tabby cat sitting, and a caramel dog running. The pets are small compared with the trees. "
+        "The whole scene is a LOW, THIN band: it occupies only the middle third of the canvas height, with flat pure blue #0000FF above AND below it (it will be removed). No sky, no clouds, no sun, no ground fill below the baseline, no hills, no text. "
+        "Wide 21:9 landscape image. Do not use blue anywhere in the scene. No outlines, no gradients, flat muted warm colours with dry-brush crayon texture.", None, "21:9")
     j["icon-dog-face"] = (STYLE + "FACE ONLY: the head of a caramel-and-white dog with floppy ears, front-facing, with a thick pure white die-cut sticker border around the silhouette. " + BG, None, "1:1")
     return j
 

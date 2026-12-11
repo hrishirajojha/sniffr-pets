@@ -35,7 +35,7 @@ export const TreatJar = () => {
       {open && (
         <div data-testid="treat-jar-panel" className="panel fade-in absolute right-0 top-[52px] w-[280px] p-5 flex items-center gap-4 z-[70]">
           <JarArt treats={t.treats} size={120} />
-          <p data-testid="treat-jar-text" className="text-[15px] leading-snug text-[var(--ink)]">{t.streak > 0 ? `${t.streak}-day streak. Come back tomorrow for treat ${t.treats + 1}.` : "The jar is waiting. Sniff, chat or edit a profile today for a treat."}</p>
+          <p data-testid="treat-jar-text" className="text-[16px] leading-snug text-[var(--ink)]">{t.streak > 0 ? `${t.streak}-day streak. Come back tomorrow for treat ${t.treats + 1}.` : "The jar is waiting. Sniff, chat or edit a profile today for a treat."}</p>
         </div>
       )}
     </div>

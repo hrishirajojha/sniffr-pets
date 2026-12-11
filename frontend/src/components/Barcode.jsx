@@ -10,8 +10,8 @@ export const Barcode = ({ id = "", className = "" }) => {
         {bars.map((w, i) => <span key={i} style={{ width: w, height: i % 7 === 0 ? 24 : 20 }} className="bg-[var(--text)] block" />)}
       </div>
       <div className="leading-none">
-        <div className="f-mono text-[9px] text-[var(--text-muted)]">pet id</div>
-        <div className="f-mono text-[10px] font-bold">{code}</div>
+        <div className="f-mono text-[16px] text-[var(--text-muted)]">pet id</div>
+        <div className="f-mono text-[16px] font-bold">{code}</div>
       </div>
     </div>
   );

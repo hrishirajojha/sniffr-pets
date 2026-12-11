@@ -37,13 +37,13 @@ const Header = ({ data, onMenu, onBack }) => {
   const rep = data.match.report;
   return (
     <div className="flex items-center gap-2 sm:gap-3 px-3 py-2.5 bg-[var(--paper)] border-b border-[var(--rule)]">
-      <button data-testid="btn-chat-back" aria-label="back" onClick={onBack} className="min-h-[44px] min-w-[44px] justify-center sm:pl-1.5 sm:pr-2.5 rounded-full inline-flex items-center gap-0.5 text-[13px] font-extrabold hover:bg-[var(--surface)]"><ArrowLeft size={18} /><span className="hidden sm:inline">back</span></button>
+      <button data-testid="btn-chat-back" aria-label="back" onClick={onBack} className="min-h-[44px] min-w-[44px] justify-center sm:pl-1.5 sm:pr-2.5 rounded-full inline-flex items-center gap-0.5 text-[16px] font-extrabold hover:bg-[var(--surface)]"><ArrowLeft size={18} /><span className="hidden sm:inline">back</span></button>
       <Sticker pet={data.pet} size={window.innerWidth < 640 ? 36 : 42} bounce={false} rotate={-4} />
       <div className="flex-1 min-w-0">
         <div data-testid="chat-pet-name" className="f-display text-[22px] sm:text-[26px] leading-none truncate">{data.pet.name}</div>
-        <div data-testid="chat-owner-line" className="f-mono text-[10px] leading-tight text-[var(--text-muted)]">{data.match.demo ? "demo pet · replies by AI" : `chatting with ${data.other_owner_name}`}</div>
+        <div data-testid="chat-owner-line" className="f-mono text-[16px] leading-tight text-[var(--text-muted)]">{data.match.demo ? "demo pet · replies by AI" : `chatting with ${data.other_owner_name}`}</div>
       </div>
-      <button data-testid="chat-compat-pill" onClick={() => nav(`/match/${data.match.id}`)} aria-label="open compatibility report" className="btn btn-lime !min-h-[44px] !px-2.5 sm:!px-3 !py-0 text-[13px] shrink-0">
+      <button data-testid="chat-compat-pill" onClick={() => nav(`/match/${data.match.id}`)} aria-label="open compatibility report" className="btn btn-lime !min-h-[44px] !px-2.5 sm:!px-3 !py-0 text-[16px] shrink-0">
         {rep ? `${rep.overall}%` : "?%"}
       </button>
       <button data-testid="chat-menu-button" aria-label="chat options" onClick={onMenu} className="min-tap rounded-full flex items-center justify-center hover:bg-[var(--surface)]"><MoreVertical size={20} /></button>
@@ -60,11 +60,11 @@ const Composer = ({ pet, pre, onSend, chips, onChip, text, setText, asPet, setAs
           <button key={c} data-testid={`icebreaker-chip-${i}`} onClick={() => onChip(c)} className="chip shrink-0 min-h-[36px] px-3.5 text-[12.5px]">{c}</button>
         ))}
       </div>
-      {pre !== null && text === pre && <div data-testid="prewritten-tag" className="f-mono text-[10px] mb-1"><span className="bg-[var(--butter)] rounded-full px-2.5 py-0.5 font-extrabold">sends as {pet.name.toLowerCase()} · edit to make it yours</span></div>}
+      {pre !== null && text === pre && <div data-testid="prewritten-tag" className="f-mono text-[16px] mb-1"><span className="bg-[var(--butter)] rounded-full px-2.5 py-0.5 font-extrabold">sends as {pet.name.toLowerCase()} · edit to make it yours</span></div>}
       <div className="flex items-center gap-1.5">
         <button data-testid="btn-chat-photo" aria-label="send a photo of your pet" onClick={() => file.current.click()} className="min-tap rounded-full flex items-center justify-center hover:bg-[var(--surface)]"><ImagePlus size={21} /></button>
         <input ref={file} type="file" accept="image/*" className="hidden" data-testid="chat-photo-input" onChange={(e) => { if (e.target.files[0]) onPhoto(e.target.files[0]); e.target.value = ""; }} />
-        <input data-testid="chat-input" aria-label="message" className="field flex-1 py-2.5 text-[14px] rounded-full" placeholder={asPet ? `say it, ${pet.name.toLowerCase()} translates` : "say hi…"}
+        <input data-testid="chat-input" aria-label="message" className="field flex-1 py-2.5 text-[16px] rounded-full" placeholder={asPet ? `say it, ${pet.name.toLowerCase()} translates` : "say hi…"}
           value={text} maxLength={500} onChange={(e) => { setText(e.target.value); onTyping(); }} onKeyDown={(e) => e.key === "Enter" && onSend()} />
         <button data-testid="btn-chat-send" aria-label="send" disabled={busy || !text.trim()} onClick={onSend} className="btn btn-red !p-0 w-12 h-12 !min-h-0 shrink-0"><Send size={18} /></button>
       </div>
@@ -76,7 +76,7 @@ const Composer = ({ pet, pre, onSend, chips, onChip, text, setText, asPet, setAs
               <Sticker pet={pet} size={24} bounce={false} blob={false} />
             </span>
           </button>
-          <span className="text-[12px] font-extrabold">speak as {pet.name.toLowerCase()}</span>
+          <span className="text-[16px] font-extrabold">speak as {pet.name.toLowerCase()}</span>
         </label>
       )}
     </div>
@@ -190,10 +190,10 @@ export default function Thread({ embedId, onClose }) {
           </div>
           {msgs.map((m) => m.kind === "date" ? <DateCard key={m.id} msg={m} mine={!!m.place && m.side === data.my_side} onAnswer={onDate} onShare={setShareMsg} busy={busy} />
             : <Bubble key={m.id} msg={m} mine={m.side === data.my_side} isLastMine={m.id === lastMineId} onReact={onReact} />)}
-          {typingUntil > Date.now() && <div data-testid="chat-typing-indicator" className="flex items-center gap-2"><span className="bg-[var(--surface)] shadow-soft rounded-full px-3 py-2 flex gap-1">{[0, 1, 2].map((k) => <Paw key={k} size={13} className="text-[var(--paw)]" />)}</span><span className="text-[11px] font-bold text-[var(--text-muted)]">{data.pet.name.toLowerCase()}'s human is typing…</span></div>}
+          {typingUntil > Date.now() && <div data-testid="chat-typing-indicator" className="flex items-center gap-2"><span className="bg-[var(--surface)] shadow-soft rounded-full px-3 py-2 flex gap-1">{[0, 1, 2].map((k) => <Paw key={k} size={13} className="text-[var(--paw)]" />)}</span><span className="text-[16px] font-bold text-[var(--text-muted)]">{data.pet.name.toLowerCase()}'s human is typing…</span></div>}
           <div ref={end} />
         </div>
-        {data.match.status && data.match.status !== "active" ? <p className="text-center f-mono text-xs py-4 border-t">this chat is closed</p> : (
+        {data.match.status && data.match.status !== "active" ? <p className="text-center f-mono text-[16px] py-4 border-t">this chat is closed</p> : (
           <Composer pet={data.my_pet} pre={pre} onSend={send} chips={chips} onChip={onChip} text={text} setText={setText}
             asPet={asPet} setAsPet={setAsPet} onPhoto={onPhoto} busy={busy} onTyping={onTyping} />
         )}
@@ -207,7 +207,7 @@ export default function Thread({ embedId, onClose }) {
       </Sheet>
       <ReportSheet open={reportOpen} onClose={() => setReportOpen(false)} onSubmit={report} />
       <Sheet open={blockOpen} onClose={() => setBlockOpen(false)} title={`block ${data.pet.name}'s human?`} testId="block-sheet">
-        <p className="text-sm font-medium">they'll disappear from your deck, matches and chats, and can never message you again.</p>
+        <p className="text-[16px] font-medium">they'll disappear from your deck, matches and chats, and can never message you again.</p>
         <button data-testid="btn-confirm-block" onClick={() => act("block", "blocked.")} className="btn btn-red w-full mt-4">block</button>
       </Sheet>
       <ShareDialog open={!!shareMsg} onClose={() => setShareMsg(null)} name="sniffr-playdate"

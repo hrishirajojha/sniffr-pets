@@ -164,8 +164,8 @@ export function createRun(root, { reduced, debug, onReady }) {
   measure();
   let seen = false;
   try { seen = sessionStorage.getItem(INTRO_SEEN) === "1"; } catch { /* private mode */ }
-  if (reduced || !runV) { settle(); S.paw = 1; ready(); render(); }
-  else if (seen) { settle(); S.paw = 1; runV.classList.remove("is-on"); toPlay(600); render(); }
+  if (reduced || !runV) { root.classList.add("is-instant"); settle(); S.paw = 1; ready(); render(); }
+  else if (seen) { root.classList.add("is-instant"); settle(); S.paw = 1; runV.classList.remove("is-on"); toPlay(600); render(); }
   else { render(); startRun(); }
   runV?.addEventListener("ended", onRunEnd);
   plays.forEach((v) => v.addEventListener("ended", onClipEnd));

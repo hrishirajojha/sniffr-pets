@@ -16,7 +16,7 @@ const ReactBar = ({ onPick }) => (
 
 const Stamp = () => (
   <div data-testid="playdate-confirmed-stamp" className="absolute right-3 top-3 w-[84px] h-[84px] rounded-full bg-[var(--paper)] border border-[var(--rule)] flex flex-col items-center justify-center" style={{ transform: "rotate(-10deg)" }}>
-    <img src="/art/prop-paw-stamp.png" alt="" className="w-9 h-9 object-contain" /><span className="kicker !text-[10px] !text-[#6B3A1F]">confirmed</span>
+    <img src="/art/prop-paw-stamp.png" alt="" className="w-9 h-9 object-contain" /><span className="kicker !text-[16px] !text-[#6B3A1F]">confirmed</span>
   </div>
 );
 
@@ -26,13 +26,13 @@ const Invite = ({ msg, onAnswer, onShare, busy, title, where, children, mine }) 
     <p className="kicker">{title}</p>
     <p data-testid="playdate-card-park" className="f-display text-[28px] leading-[1.05] mt-2 pr-24">{where}</p>
     {children}
-    <p data-testid="date-safety-tip" className="caption !text-[14px] mt-3">{PLAYDATE_TIP}</p>
-    {msg.status === "proposed" && mine ? <p data-testid="playdate-waiting" className="text-[15px] mt-3">Sent. Waiting for their answer.</p> : msg.status === "proposed" ? (
+    <p data-testid="date-safety-tip" className="caption !text-[16px] mt-3">{PLAYDATE_TIP}</p>
+    {msg.status === "proposed" && mine ? <p data-testid="playdate-waiting" className="text-[16px] mt-3">Sent. Waiting for their answer.</p> : msg.status === "proposed" ? (
       <div className="flex flex-wrap gap-2 mt-4">
         <button type="button" data-testid="btn-date-yes" disabled={busy} onClick={() => onAnswer(msg, "yes")} className="btn btn-red">we're in</button>
         <button type="button" data-testid="btn-date-another" disabled={busy} onClick={() => onAnswer(msg, "another")} className="btn">another day</button>
       </div>
-    ) : <p className="text-[15px] mt-3">{msg.status === "accepted" ? "It's a playdate." : "Swapped for another plan."}</p>}
+    ) : <p className="text-[16px] mt-3">{msg.status === "accepted" ? "It's a playdate." : "Swapped for another plan."}</p>}
     {onShare && msg.status !== "declined" && <button type="button" data-testid="btn-playdate-card" onClick={() => onShare(msg)} className="btn-text mt-2">{msg.status === "accepted" ? "make our playdate card" : "make the invite card"}</button>}
   </div>
 );
@@ -40,7 +40,7 @@ const Invite = ({ msg, onAnswer, onShare, busy, title, where, children, mine }) 
 export const DateCard = ({ msg, onAnswer, onShare, busy, mine }) => msg.place ? (
   <Invite mine={mine} msg={msg} onAnswer={onAnswer} onShare={onShare} busy={busy} title="Playdate invite" where={msg.place.name}>
     <div className="flex flex-wrap gap-1.5 mt-3"><span className="tag">{msg.day}</span><span className="tag">{msg.time}</span>{msg.place.me && <span className="tag">you: {msg.place.me}</span>}</div>
-    {msg.place.lat != null && <a href={mapsLink(msg.place)} target="_blank" rel="noopener noreferrer" data-testid="playdate-card-maps" className="btn-text inline-flex items-center !text-[14px] mt-1">open in maps</a>}
+    {msg.place.lat != null && <a href={mapsLink(msg.place)} target="_blank" rel="noopener noreferrer" data-testid="playdate-card-maps" className="btn-text inline-flex items-center !text-[16px] mt-1">open in maps</a>}
   </Invite>
 ) : <Invite mine={mine} msg={msg} onAnswer={onAnswer} busy={busy} title="Suggested first date" where={msg.text} />;
 
@@ -63,7 +63,7 @@ export const Bubble = ({ msg, mine, isLastMine, onReact }) => {
       {bar && <button className="fixed inset-0 z-0 cursor-default" aria-label="close reactions" onClick={() => setBar(false)} />}
       <div className="flex items-center gap-1.5 mt-0.5 px-1">
         {reacts.map((k, i) => { const Icon = REACTS[k]; return Icon ? <Icon key={i} size={15} filled className="text-[var(--coral-ink)]" /> : null; })}
-        <span className="text-[10px] font-bold text-[var(--text-muted)]">{time(msg.created_at)}{isLastMine ? ` · ${msg.seen_at ? "seen" : "sent"}` : ""}</span>
+        <span className="text-[16px] font-bold text-[var(--text-muted)]">{time(msg.created_at)}{isLastMine ? ` · ${msg.seen_at ? "seen" : "sent"}` : ""}</span>
       </div>
     </div>
   );
