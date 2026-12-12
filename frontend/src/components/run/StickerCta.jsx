@@ -69,6 +69,7 @@ export const StickerCta = ({ to, label, art, kind, testId }) => {
       const min = mobile ? 11 : 12;
       el.style.fontSize = `${size}px`;
       while (size > min && el.scrollWidth > b.clientWidth) { size -= 1; el.style.fontSize = `${size}px`; }
+      size += 1; el.style.fontSize = `${size}px`;
       el.dataset.size = String(size);
     };
     fit();

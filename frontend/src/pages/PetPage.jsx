@@ -35,13 +35,19 @@ const Field = ({ label, children }) => <label className="block"><span className=
 const EditSheet = ({ pet, open, onClose, onSaved }) => {
   const [f, setF] = useState(null);
   const [busy, setBusy] = useState(false);
-  useEffect(() => { if (open) setF({ name: pet.name, breed: pet.breed || "", age: String(pet.age ?? ""), area: pet.area || "", fav_park: pet.fav_park || "", motto: pet.motto || "", q: [0, 1, 2].map((i) => (pet.traits || [])[i] || "") }); }, [open, pet]);
+  const [errs, setErrs] = useState({});
+  useEffect(() => { if (open) setErrs({}); if (open) setF({ name: pet.name, breed: pet.breed || "", age: String(pet.age ?? ""), area: pet.area || "", fav_park: pet.fav_park || "", motto: pet.motto || "", q: [0, 1, 2].map((i) => (pet.traits || [])[i] || "") }); }, [open, pet]);
   if (!f) return null;
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const save = async () => {
     const traits = f.q.map((x) => x.trim()).filter(Boolean);
     if (new Set(traits.map((t) => t.toLowerCase())).size !== traits.length) return toast("Each quirk can only be picked once.");
-    if (!f.name.trim() || f.age === "" || Number.isNaN(Number(f.age))) return toast("Name and age are needed.");
+    const e = {};
+    if (!f.name.trim()) e.name = "Your pet needs a name";
+    if (f.age === "" || Number.isNaN(Number(f.age))) e.age = "Your pet needs an age";
+    setErrs(e);
+    const k = Object.keys(e)[0];
+    if (k) return document.querySelector(`[data-testid="edit-${k}"]`)?.focus();
     setBusy(true);
     try {
       const { data } = await http.post(`/pets/${pet.id}/settings`, { device_id: deviceId(), name: f.name.trim(), breed: f.breed, age: Number(f.age), area: f.area, fav_park: f.fav_park, motto: f.motto, traits });
@@ -52,13 +58,13 @@ const EditSheet = ({ pet, open, onClose, onSaved }) => {
   return (
     <Sheet open={open} onClose={onClose} title="Edit profile" testId="edit-profile-sheet">
       <div className="grid sm:grid-cols-2 gap-4">
-        <Field label="Name"><input data-testid="edit-name" className="field mt-1 w-full" maxLength={40} value={f.name} onChange={set("name")} /></Field>
-        <Field label="Breed"><input data-testid="edit-breed" className="field mt-1 w-full" maxLength={60} value={f.breed} onChange={set("breed")} /></Field>
-        <Field label="Age (years)"><input data-testid="edit-age" className="field mt-1 w-full" inputMode="decimal" value={f.age} onChange={set("age")} /></Field>
-        <Field label="Area"><input data-testid="edit-area" className="field mt-1 w-full" maxLength={80} value={f.area} onChange={set("area")} /></Field>
-        <Field label="Favourite park"><input data-testid="edit-fav-park" className="field mt-1 w-full" maxLength={60} value={f.fav_park} onChange={set("fav_park")} /></Field>
-        <Field label="Motto"><input data-testid="edit-motto" className="field mt-1 w-full" maxLength={80} value={f.motto} onChange={set("motto")} /></Field>
-        {f.q.map((v, i) => <Field key={i} label={`Quirk ${i + 1}`}><input data-testid={`edit-quirk-${i}`} className="field mt-1 w-full" maxLength={40} value={v} onChange={(e) => setF({ ...f, q: f.q.map((x, k) => (k === i ? e.target.value : x)) })} /></Field>)}
+        <Field label="Name"><input data-testid="edit-name" className="field mt-1 w-full" maxLength={40} placeholder="e.g. Biscuit" aria-invalid={!!errs.name} value={f.name} onChange={set("name")} />{errs.name && <p role="alert" data-testid="edit-error-name" className="field-err">{errs.name}</p>}</Field>
+        <Field label="Breed"><input data-testid="edit-breed" className="field mt-1 w-full" maxLength={60} placeholder="e.g. indie, golden retriever" value={f.breed} onChange={set("breed")} /></Field>
+        <Field label="Age (years)"><input data-testid="edit-age" className="field mt-1 w-full" inputMode="decimal" placeholder="e.g. 3" aria-invalid={!!errs.age} value={f.age} onChange={set("age")} />{errs.age && <p role="alert" data-testid="edit-error-age" className="field-err">{errs.age}</p>}</Field>
+        <Field label="Area"><input data-testid="edit-area" className="field mt-1 w-full" maxLength={80} placeholder="e.g. Indiranagar" value={f.area} onChange={set("area")} /></Field>
+        <Field label="Favourite park"><input data-testid="edit-fav-park" className="field mt-1 w-full" maxLength={60} placeholder="e.g. Cubbon Park" value={f.fav_park} onChange={set("fav_park")} /></Field>
+        <Field label="Motto"><input data-testid="edit-motto" className="field mt-1 w-full" maxLength={80} placeholder="e.g. zoomies at 9pm sharp" value={f.motto} onChange={set("motto")} /></Field>
+        {f.q.map((v, i) => <Field key={i} label={`Quirk ${i + 1}`}><input data-testid={`edit-quirk-${i}`} className="field mt-1 w-full" maxLength={40} placeholder="e.g. steals socks" value={v} onChange={(e) => setF({ ...f, q: f.q.map((x, k) => (k === i ? e.target.value : x)) })} /></Field>)}
       </div>
       <div className="mt-6 flex gap-3">
         <button type="button" data-testid="edit-save-btn" disabled={busy} onClick={save} className="btn btn-red">{busy ? "fetching…" : "save"}</button>

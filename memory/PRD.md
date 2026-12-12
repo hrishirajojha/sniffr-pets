@@ -286,3 +286,9 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 - Height-driven type in `.app-shell` (t-h1/t-h2/t-h3 clamp with vh). `.scroll-panel` = inner list scrolling with thin scrollbar + bottom fade.
 - Create: one wide kraft card, 45% visual / 55% fields, buttons pinned (data-testid create-actions). Near you: header in one row, small swipe buttons under 880px height. Messenger: App.js `Messenger` -> Inbox with Pane={Chat} on >=1024px (320px list + chat), phones keep list -> chat. Pet page: frame + two sub-columns + compact sticker row (+ compact "more pets" when height >= 860). Top 10: 2×5 grid. Report: three columns.
 - fit_check.py also saves screenshots to public/review (delete before publish) and needs /tmp/pet.jpg (any pet photo).
+
+## Form placeholders + inline errors (Dec 2026) — self-checked with /app/design/ph_check.py (computed styles + screenshots); no testing agent run
+- All inputs start empty; placeholders begin "e.g." (chat: "say hi…"). Global CSS: placeholder Instrument Serif italic 18px rgba(59,42,32,.35), transparent on focus; typed text #1F1B16 18px. Clerk email placeholder set via localization + `.cl-formFieldInput::placeholder`.
+- Create: "next" is always the normal primary sticker; `next()` validates, shows `.field-err` (#A32D2D, data-testid error-name/error-age/error-photo) and focuses the field. Area shows "detected nearby · change if wrong" only while it equals the located area. Edit sheet shows the same inline errors (edit-error-name/age) instead of a toast.
+- Hero CTA labels (visual edits): `.stk-text` nudged up 0.35em, fitted font size +1px.
+- GOTCHA: writing files into frontend/public during a Playwright run makes the dev server reload the page. Save screenshots to /tmp and copy afterwards.

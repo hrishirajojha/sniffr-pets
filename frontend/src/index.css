@@ -29,7 +29,7 @@ body {
 }
 ::selection { background: var(--butter); color: var(--text-on-accent); }
 input, textarea, select { color: var(--text); caret-color: var(--text); }
-::placeholder { color: var(--placeholder); opacity: 1; }
+::placeholder { color: rgba(59,42,32,.35); opacity: 1; }
 input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:focus, textarea:-webkit-autofill, select:-webkit-autofill {
   -webkit-text-fill-color: var(--text); caret-color: var(--text); box-shadow: 0 0 0 1000px var(--surface-2) inset; transition: background-color 9999s ease-out 0s;
 }
@@ -177,7 +177,12 @@ button.chip, button.pill, button.tag { cursor: pointer; }
 /* ---------- fields ---------- */
 .field { width: 100%; min-height: 48px; background: #FFF8EC; border: 2px solid #E8D9C4; border-radius: 16px; padding: 0 16px; font: 400 18px 'Instrument Serif', serif; outline: none; color: var(--ink); transition: border-color .15s ease; }
 textarea.field { padding: 10px 16px; }
-.field::placeholder { color: var(--ink-2); }
+.field { color: #1F1B16; }
+input::placeholder, textarea::placeholder, .cl-formFieldInput::placeholder { font: italic 400 18px 'Instrument Serif', serif !important; color: rgba(59,42,32,.35) !important; opacity: 1; }
+input:focus::placeholder, textarea:focus::placeholder, .cl-formFieldInput:focus::placeholder { color: transparent !important; }
+.field[aria-invalid="true"] { border-color: #A32D2D; }
+.field-err { margin-top: 6px; font: 400 16px/1.25 'Instrument Serif', serif; color: #A32D2D; text-align: left; }
+.field-note { margin-top: 6px; font: italic 400 15px/1.25 'Instrument Serif', serif; color: var(--ink-2); text-align: left; }
 .field:focus { border-color: #D27E60; }
 .field:focus-visible, textarea:focus-visible { border-radius: 16px; }
 

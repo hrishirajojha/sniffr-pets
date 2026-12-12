@@ -26,7 +26,7 @@ const ReportSheet = ({ open, onClose, onSubmit }) => {
       <div className="flex flex-wrap gap-2">
         {REASONS.map((r) => <button key={r} data-testid={`report-reason-${r.replace(/ /g, "-")}`} onClick={() => setReason(r)} className={`pill ${reason === r ? "pill-on" : ""}`}>{r}</button>)}
       </div>
-      <textarea data-testid="report-note-input" aria-label="note" className="field mt-3 h-20 resize-none" maxLength={500} placeholder="anything else? (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
+      <textarea data-testid="report-note-input" aria-label="note" className="field mt-3 h-20 resize-none" maxLength={500} placeholder="e.g. rude messages (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
       {reason ? <button data-testid="btn-submit-report" onClick={() => onSubmit(reason, note)} className="btn-text btn-danger mt-4"><Flag size={14} />send report</button> : <p className="caption mt-3">Pick a reason to send the report.</p>}
     </Sheet>
   );
@@ -64,7 +64,7 @@ const Composer = ({ pet, pre, onSend, chips, onChip, text, setText, asPet, setAs
       <div className="flex items-center gap-1.5">
         <button data-testid="btn-chat-photo" aria-label="send a photo of your pet" onClick={() => file.current.click()} className="min-tap rounded-full flex items-center justify-center hover:bg-[var(--surface)]"><ImagePlus size={21} /></button>
         <input ref={file} type="file" accept="image/*" className="hidden" data-testid="chat-photo-input" onChange={(e) => { if (e.target.files[0]) onPhoto(e.target.files[0]); e.target.value = ""; }} />
-        <input data-testid="chat-input" aria-label="message" className="field flex-1 py-2.5 text-[16px] rounded-full" placeholder={asPet ? `say it, ${pet.name.toLowerCase()} translates` : "say hi…"}
+        <input data-testid="chat-input" aria-label="message" className="field flex-1 !rounded-full" placeholder="say hi…"
           value={text} maxLength={500} onChange={(e) => { setText(e.target.value); onTyping(); }} onKeyDown={(e) => e.key === "Enter" && onSend()} />
         <button data-testid="btn-chat-send" aria-label="send" disabled={busy || !text.trim()} onClick={onSend} className="btn btn-red !p-0 w-12 h-12 !min-h-0 shrink-0"><Send size={18} /></button>
       </div>

@@ -56,7 +56,7 @@ export default function ClerkAuthProvider({ children }) {
       publishableKey={config.publishable_key}
       proxyUrl={config.proxy_url || undefined}
       appearance={appearanceFor(theme)}
-      localization={{ formButtonPrimary: "email me a link", socialButtonsBlockButton: "continue with {{provider|titleize}}" }}
+      localization={{ formFieldInputPlaceholder__emailAddress: "e.g. you@example.com", formButtonPrimary: "email me a link", socialButtonsBlockButton: "continue with {{provider|titleize}}" }}
       routerPush={(to) => navigate(to)}
       routerReplace={(to) => navigate(to, { replace: true })}
       signInUrl="/sign-in"

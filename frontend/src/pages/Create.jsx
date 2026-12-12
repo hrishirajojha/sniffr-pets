@@ -17,11 +17,11 @@ import { autoCrop, loadModel } from "../lib/crop";
 
 const QUIRKS = { dog: ["zoomies at 9pm", "steals socks", "scared of the vacuum", "professional napper"], cat: ["knocks things off tables", "3am zoomies", "sits in boxes", "judges you silently"],
   other: ["professional napper", "snack goblin", "secretly a menace", "loves cuddles"] };
-const NEED = ["Add a photo to go on.", "", "", "A name, species and age are needed to go on.", "Pick at least one quirk to go on.", ""];
 const TITLES = [["First, the ", "photo"], ["Get the ", "good", " side"], ["Pick a ", "frame"], ["The ", "basics"], ["The ", "quirks"], ["Ta-", "da"]];
 const DRAFT = "sniffr_draft";
 const draft = () => { try { return JSON.parse(localStorage.getItem(DRAFT) || "null") || {}; } catch { return {}; } };
 const Label = ({ children, text }) => <label className="block"><span className="kicker !text-[var(--ink-2)] block mb-1.5">{text}</span>{children}</label>;
+const Err = ({ k, errs }) => (errs[k] ? <p role="alert" data-testid={`error-${k}`} className="field-err">{errs[k]}</p> : null);
 
 export default function Create() {
   const nav = useNavigate();
@@ -49,7 +49,21 @@ export default function Create() {
     const p = photo?.url ? { preview: imgSrc(photo.url), url: photo.url, upload_id: photo.upload_id } : null;
     localStorage.setItem(DRAFT, JSON.stringify({ step: p ? step : 0, photo: p, auto: p && auto, crop: p && crop, frame, f, quirks, motto }));
   }, [step, photo, auto, crop, frame, f, quirks, motto, saved]);
-  const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value }));
+  const [errs, setErrs] = useState({});
+  const detected = useRef(getArea()?.area || "").current;
+  const set = (k) => (e) => { setF((s) => ({ ...s, [k]: e.target.value })); setErrs((x) => ({ ...x, [k]: undefined })); };
+  useEffect(() => { setErrs({}); }, [step, photo, crop]);
+  // next never greys out: it says what is missing under the field and puts the cursor there
+  const next = () => {
+    const e = {};
+    if (step === 0 && !photo?.url) e.photo = photo ? "Hang on, the photo is still uploading" : "Your pet needs a photo first";
+    if (step === 1 && !crop) e.photo = "Still finding the cutest angle. One moment";
+    if (step === 3) { if (!f.name.trim()) e.name = "Your pet needs a name"; if (f.age === "" || !(Number(f.age) >= 0)) e.age = "Your pet needs an age"; }
+    const k = Object.keys(e)[0];
+    if (!k) return setStep(step + 1);
+    setErrs(e);
+    document.querySelector(`[data-testid="${k === "photo" ? "photo-drop-zone" : `input-${k}`}"]`)?.focus();
+  };
 
   const pick = async (fl) => {
     if (!fl) return;
@@ -66,7 +80,6 @@ export default function Create() {
   const has = (q) => quirks.some((x) => x.toLowerCase() === q.toLowerCase());
   const toggle = (q) => { if (has(q)) return setQuirks(quirks.filter((x) => x.toLowerCase() !== q.toLowerCase())); if (quirks.length >= 3) return toast("Three quirks max. Tap a picked one to swap it."); setQuirks([...quirks, q]); };
   const addCustom = () => { const q = custom.trim().slice(0, 40); if (!q) return; if (has(q)) return toast("That quirk is already picked."); if (quirks.length >= 3) return toast("Three quirks max."); setQuirks([...quirks, q]); setCustom(""); };
-  const ok = [!!photo?.url, !!crop, true, f.name.trim() && f.age !== "" && Number(f.age) >= 0, true, true][step];
   const pet = { id: saved?.id || "new", name: f.name || "Your pet", photo_url: photo?.url, crop, frame, traits: quirks, motto, bio: motto };
 
   const save = async () => {
@@ -129,14 +142,15 @@ export default function Create() {
               <div className="mt-6 lg:mt-[2.6vh] lg:flex-1 lg:min-h-0 lg:overflow-y-auto hide-scroll">
                 {!desk && (step < 3 || step === 5) && <div className="relative flex flex-col items-center mb-5">{visual}</div>}
                 {step < 3 && desk && <p data-testid="create-step-hint" className="t-body">{HINTS[step]}</p>}
+                {step < 3 && <Err k="photo" errs={errs} />}
                 {step === 3 && (
                   <div className="grid md:grid-cols-2 gap-x-5 gap-y-4">
-                    <Label text="Name"><input data-testid="input-name" className="field" value={f.name} onChange={set("name")} maxLength={40} placeholder="Biscuit" /></Label>
+                    <Label text="Name"><input data-testid="input-name" className="field" value={f.name} onChange={set("name")} maxLength={40} placeholder="e.g. Biscuit" aria-invalid={!!errs.name} /><Err k="name" errs={errs} /></Label>
                     <div><span className="kicker !text-[var(--ink-2)] block mb-1.5">Species</span>
                       <div className="flex gap-2">{["dog", "cat", "other"].map((sp) => <Tag key={sp} on={f.species === sp} data-testid={`species-${sp}`} onClick={() => setF((x) => ({ ...x, species: sp }))}>{sp}</Tag>)}</div></div>
-                    <Label text="Breed"><input data-testid="input-breed" className="field" value={f.breed} onChange={set("breed")} maxLength={60} placeholder="Indie, golden retriever…" /></Label>
-                    <Label text="Age (years)"><input data-testid="input-age" className="field" type="number" min="0" max="40" step="0.5" value={f.age} onChange={set("age")} placeholder="3" /></Label>
-                    <div className="md:col-span-2"><Label text="Area (rough, about 1 km)"><input data-testid="input-area" className="field" value={f.area} onChange={set("area")} maxLength={80} placeholder="Indiranagar" /></Label></div>
+                    <Label text="Breed"><input data-testid="input-breed" className="field" value={f.breed} onChange={set("breed")} maxLength={60} placeholder="e.g. indie, golden retriever" /></Label>
+                    <Label text="Age (years)"><input data-testid="input-age" className="field" type="number" min="0" max="40" step="0.5" value={f.age} onChange={set("age")} placeholder="e.g. 3" aria-invalid={!!errs.age} /><Err k="age" errs={errs} /></Label>
+                    <div className="md:col-span-2"><Label text="Area (rough, about 1 km)"><input data-testid="input-area" className="field" value={f.area} onChange={set("area")} maxLength={80} placeholder="e.g. Indiranagar" />{detected && f.area === detected && <p data-testid="area-detected-note" className="field-note">detected nearby · change if wrong</p>}</Label></div>
                   </div>
                 )}
                 {step === 4 && (
@@ -146,9 +160,9 @@ export default function Create() {
                       {(QUIRKS[f.species] || QUIRKS.other).map((q) => <Tag key={q} on={has(q)} data-testid={`quirk-${q.replace(/[^a-z0-9]+/gi, "-")}`} onClick={() => toggle(q)}>{q}</Tag>)}
                       {quirks.filter((q) => !(QUIRKS[f.species] || QUIRKS.other).some((x) => x.toLowerCase() === q.toLowerCase())).map((q, i) => <Tag key={q} on data-testid={`picked-quirk-${i}`} aria-label={`remove ${q}`} onClick={() => setQuirks(quirks.filter((x) => x !== q))}>{q}</Tag>)}
                     </div>
-                    <div className="lg:grid lg:grid-cols-2 lg:gap-5 lg:items-end"><div className="mt-4 lg:mt-[1.2vh] flex gap-3"><input data-testid="input-custom-quirk" className="field" value={custom} onChange={(e) => setCustom(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addCustom()} maxLength={40} placeholder="Add your own quirk" />
+                    <div className="lg:grid lg:grid-cols-2 lg:gap-5 lg:items-end"><div className="mt-4 lg:mt-[1.2vh] flex gap-3"><input data-testid="input-custom-quirk" className="field" value={custom} onChange={(e) => setCustom(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addCustom()} maxLength={40} placeholder="e.g. steals socks" aria-label="add your own quirk" />
                       <button type="button" data-testid="add-quirk-btn" className="btn-text shrink-0 self-center" onClick={addCustom}><Plus size={14} />add</button></div>
-                    <div className="mt-4 lg:mt-[1.2vh]"><Label text="One-line motto"><input data-testid="input-motto" className="field" value={motto} onChange={(e) => setMotto(e.target.value)} maxLength={80} placeholder="zoomies at 9pm sharp" /></Label></div></div>
+                    <div className="mt-4 lg:mt-[1.2vh]"><Label text="One-line motto"><input data-testid="input-motto" className="field" value={motto} onChange={(e) => setMotto(e.target.value)} maxLength={80} placeholder="e.g. zoomies at 9pm sharp" /></Label></div></div>
                   </div>
                 )}
                 {step === 5 && (
@@ -162,7 +176,7 @@ export default function Create() {
               </div>
               <div data-testid="create-actions" className="shrink-0 mt-8 lg:mt-0 pt-5 flex flex-wrap items-end justify-between gap-3">
                 {step > 0 ? <button type="button" data-testid="create-back-btn" className="btn-text" onClick={() => setStep(step - 1)}><ArrowLeft size={14} />back</button> : <span />}
-                {step < 5 && (ok ? <button type="button" data-testid="create-next-btn" className="btn btn-red btn-lg peek-tight" onClick={() => setStep(step + 1)}><Peek pet="golden" />next</button> : <p data-testid="create-next-hint" className="caption">{NEED[step] || "One more thing before the next step."}</p>)}
+                {step < 5 && <button type="button" data-testid="create-next-btn" className="btn btn-red btn-lg peek-tight" onClick={next}><Peek pet="golden" />next</button>}
                 {step === 5 && (
                   <div className="flex flex-wrap items-end justify-end gap-3">
                     <button type="button" data-testid="make-card-btn" disabled={saving} className="btn" onClick={async () => { if (await save()) setCard(true); }}>make my card</button>
