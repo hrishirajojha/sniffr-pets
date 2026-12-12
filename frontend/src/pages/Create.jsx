@@ -97,7 +97,7 @@ export default function Create() {
 
   const desk = useWidth() >= 1024;
   const line = [f.name, f.breed || f.species, f.area].filter(Boolean).join(" · ");
-  const live = <PetFrame pet={pet} photo={photo?.preview} theme={frame} size="xl" testId={step === 5 ? "create-preview-frame" : "create-live-frame"} style={desk ? { "--pf-w": "min(92cqw, calc(100cqh * 0.76))" } : undefined} />;
+  const live = <PetFrame pet={pet} photo={photo?.preview} theme={frame} size="xl" testId={step === 5 ? "create-preview-frame" : "create-live-frame"} style={{ "--pf-w": desk ? "min(92cqw, calc(100cqh * 0.76))" : "min(100%, 30vh)" }} />;
   const visual = (
     <>
       {step === 0 && (
@@ -167,6 +167,7 @@ export default function Create() {
                 )}
                 {step === 5 && (
                   <div className="text-center lg:text-left">
+                    {!desk && <button type="button" data-testid="create-back-btn-top" className="btn-text mb-4" onClick={() => setStep(4)}><ArrowLeft size={14} />back</button>}
                     <p data-testid="create-final-name" className="f-display text-[40px] lg:text-[clamp(36px,6vh,64px)] leading-none">{f.name}</p>
                     <p className="caption mt-2">{line}</p>
                     {motto && <p className="f-display italic text-[22px] leading-[1.25] mt-3">{motto}</p>}
@@ -174,13 +175,13 @@ export default function Create() {
                   </div>
                 )}
               </div>
-              <div data-testid="create-actions" className="shrink-0 mt-8 lg:mt-0 pt-5 flex flex-wrap items-end justify-between gap-3">
-                {step > 0 ? <button type="button" data-testid="create-back-btn" className="btn-text" onClick={() => setStep(step - 1)}><ArrowLeft size={14} />back</button> : <span />}
+              <div data-testid="create-actions" className="create-bar shrink-0 mt-8 lg:mt-0 pt-5 flex flex-wrap items-end justify-between gap-3">
+                {step > 0 ? <button type="button" data-testid="create-back-btn" className={`btn-text ${step === 5 ? "max-lg:!hidden" : ""}`} onClick={() => setStep(step - 1)}><ArrowLeft size={14} />back</button> : <span />}
                 {step < 5 && <button type="button" data-testid="create-next-btn" className="btn btn-red btn-lg peek-tight" onClick={next}><Peek pet="golden" />next</button>}
                 {step === 5 && (
-                  <div className="flex flex-wrap items-end justify-end gap-3">
-                    <button type="button" data-testid="make-card-btn" disabled={saving} className="btn" onClick={async () => { if (await save()) setCard(true); }}>make my card</button>
-                    <button type="button" data-testid="save-profile-btn" disabled={saving} className="btn btn-red btn-lg peek-tight" onClick={async () => { const d = await save(); if (d) nav(`/pet/${d.id}`); }}><Peek pet="golden" />{saving ? "fetching…" : "save profile"}</button>
+                  <div className="flex lg:flex-wrap items-end justify-end gap-3 max-lg:w-full">
+                    <button type="button" data-testid="make-card-btn" disabled={saving} className="btn max-lg:flex-1 max-lg:!px-2 max-lg:!text-[16px]" onClick={async () => { if (await save()) setCard(true); }}>make my card</button>
+                    <button type="button" data-testid="save-profile-btn" disabled={saving} className="btn btn-red btn-lg peek-tight max-lg:flex-1 max-lg:!px-2 max-lg:!text-[16px]" onClick={async () => { const d = await save(); if (d) nav(`/pet/${d.id}`); }}><Peek pet="golden" />{saving ? "fetching…" : "save profile"}</button>
                   </div>
                 )}
               </div>

@@ -49,11 +49,9 @@
 .snav-m { display: none; }
 .sbadge { --fill: #F8F1E0; --ink: #5A3A28; --dot: #A88468; position: relative; display: inline-flex; align-items: center; justify-content: center; height: 40px; margin-left: 18px; padding: 0 18px 0 22px; border-radius: 999px; background: var(--fill); border: 2px solid #3B2A20; box-shadow: 0 0 0 4px #fff; color: var(--ink); text-decoration: none; cursor: pointer; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .22)); -webkit-tap-highlight-color: transparent; }
 .sbadge::before { content: ""; position: absolute; inset: 3px; border: 1.5px dotted var(--dot); border-radius: 999px; pointer-events: none; }
-.sbadge-coral { --fill: #D27E60; --ink: #FFF8EC; --dot: rgba(255, 248, 236, .6); }
 .sbadge-icon { position: absolute; left: -18px; top: 2px; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .2)); pointer-events: none; }
 .sbadge-label { position: relative; display: block; padding-top: 2px; font: 800 15px/1 'Sniffr Display', sans-serif; letter-spacing: 0; text-transform: lowercase; white-space: nowrap; }
 .sbadge.is-active { --fill: #EFE3CA; }
-.sbadge-coral.is-active { --fill: #C46F52; }
 .sbadge:focus-visible { outline: 2px solid #FFF8EC; outline-offset: 6px; }
 .sbadge-user { display: inline-flex; align-items: center; height: 44px; }
 .snav-paw { width: 48px; height: 48px; padding: 0; border: 0; background: none; cursor: pointer; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .25)); -webkit-tap-highlight-color: transparent; }

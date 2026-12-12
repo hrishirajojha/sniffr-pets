@@ -296,3 +296,9 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 ## Phone menu sheet + fixed nav icon sizes (Dec 2026) — self-checked with Playwright at 390×844, 375×667, 1440 (signed out only); no testing agent run
 - components/NavSheet.jsx: one shared phone menu (portal to body, `.msheet`), used by DesktopNav (testid sniffr-header-nav) and the hero StickerNav (testid hero-sticker-drop). 2×2 `.mstk` badges (mint/butter/blush/lavender, 64px, 32px icon, active = darker + paw stamp) + full-width account sticker (menu-sign-in / menu-account). Toggle buttons carry `data-menu-toggle`; closes on outside tap, paw tap, Escape, navigation; 150ms fade. LINKS/isOn now live in NavSheet.jsx.
 - All nav icons use `img.nav-ico` (32×32, contain, no shrink) on desktop nav, hero nav and the sheet; global guard `img[src*="/stickers/icon-"] { max 48px }`.
+
+## One button colour (Dec 2026) — overrides the style-B button colours. Self-checked with /app/design/btn_check.py (computed fills on every page at 1440 + 390) and fit_check.py (0 failures); no testing agent run
+- `.btn`, `.btn-red`, `.btn-text`: all cream #FFF8EC, label #3B2A20, white die-cut border. `.btn-red`/`.btn-lg` = main action = 56px + optional Peek; nothing else differs. Clerk buttons, nav "sign in" badges (inner + hero), treat jar and map zoom buttons are cream too.
+- Exceptions kept: selected chips (butter + bean paw), active nav badge (blush), round swipe buttons, phone-menu badges (pastel, requested separately), hero bone/fish.
+- MatchScreen: `.match-grid` = four equal 56px buttons, 2×2 on phones, one row of four when the panel is >=700px; "say hi" carries the indie peek.
+- Create on phones: step buttons sit on a sticky paper bar (.create-bar) so the main action is always visible; step 6 moves 'back' above the name.

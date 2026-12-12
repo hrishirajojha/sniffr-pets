@@ -6,6 +6,7 @@ import { PawsReach } from "./Patterns";
 import { ShareDialog, cardFor } from "./share/StoryCard";
 import { useDialogFocus } from "./Modal";
 import { useWidth } from "./Frame";
+import { Peek } from "./Kit";
 
 export const MatchScreen = ({ me, pet, onReport, onClose, onChat }) => {
   const ref = useRef(null);
@@ -27,13 +28,11 @@ export const MatchScreen = ({ me, pet, onReport, onClose, onChat }) => {
           </div>
           <h1 data-testid="match-screen-headline" className={`t-h1 mt-4 ${short ? "md:!text-[52px]" : "md:!text-[72px]"}`}>It's a <em>match</em>!</h1>
           <p className="caption mt-1">{me.name} × {pet.name}</p>
-          <div className="mt-4 flex flex-wrap justify-center gap-3">
-            <button data-testid="btn-say-hi" onClick={onChat} className="btn btn-red">say hi</button>
+          <div data-testid="match-actions" className="match-grid">
+            <button data-testid="btn-say-hi" onClick={onChat} className="btn"><Peek pet="indie" />say hi</button>
             <button data-testid="btn-make-our-card" onClick={() => setCard(true)} className="btn">make our card</button>
-          </div>
-          <div data-testid="match-links" className="mt-1 flex gap-6">
-            <button data-testid="btn-view-compatibility" onClick={onReport} className="btn-text">see report</button>
-            <button data-testid="btn-keep-sniffing" onClick={onClose} className="btn-text">keep swiping</button>
+            <button data-testid="btn-view-compatibility" onClick={onReport} className="btn">see report</button>
+            <button data-testid="btn-keep-sniffing" onClick={onClose} className="btn">keep swiping</button>
           </div>
         </div>
       </div>

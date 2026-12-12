@@ -1,7 +1,7 @@
 import asyncio, sys, subprocess, json
 from playwright.async_api import async_playwright
 URL = open('/app/frontend/.env').read().split('REACT_APP_BACKEND_URL=')[1].split()[0]
-OUT = "/app/frontend/public/review"
+OUT = "/tmp/fitshots"
 SIZES = [(1280, 720), (1366, 768), (1440, 900), (1536, 864), (1920, 1080), (2560, 1440)]
 SHOT = {1366, 1920}
 DEV = "shotdevfit0abcdef0123"

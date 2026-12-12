@@ -22,7 +22,7 @@ const Badges = () => {
       <Badge to="/my-pet" label="my pet" icon="icon-dog-face" testId="snav-my-pet" />
       {loaded && (signedIn
         ? <span data-testid="snav-profile" className="sbadge-user"><UserButton /></span>
-        : <Badge to="/sign-in" label="sign in" icon="icon-bone-small" tone="coral" testId="snav-sign-in" />)}
+        : <Badge to="/sign-in" label="sign in" icon="icon-bone-small" testId="snav-sign-in" />)}
     </>
   );
 };

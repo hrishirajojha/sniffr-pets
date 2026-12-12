@@ -66,7 +66,7 @@ const Composer = ({ pet, pre, onSend, chips, onChip, text, setText, asPet, setAs
         <input ref={file} type="file" accept="image/*" className="hidden" data-testid="chat-photo-input" onChange={(e) => { if (e.target.files[0]) onPhoto(e.target.files[0]); e.target.value = ""; }} />
         <input data-testid="chat-input" aria-label="message" className="field flex-1 !rounded-full" placeholder="say hi…"
           value={text} maxLength={500} onChange={(e) => { setText(e.target.value); onTyping(); }} onKeyDown={(e) => e.key === "Enter" && onSend()} />
-        <button data-testid="btn-chat-send" aria-label="send" disabled={busy || !text.trim()} onClick={onSend} className="btn btn-red !p-0 w-12 h-12 !min-h-0 shrink-0"><Send size={18} /></button>
+        <button data-testid="btn-chat-send" aria-label="send" disabled={busy || !text.trim()} onClick={onSend} className="btn btn-round !w-12 !h-12 shrink-0"><Send size={18} /></button>
       </div>
       {pet.id && (
         <label className="flex items-center gap-2 mt-1.5 cursor-pointer select-none">
