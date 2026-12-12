@@ -302,3 +302,8 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 - Exceptions kept: selected chips (butter + bean paw), active nav badge (blush), round swipe buttons, phone-menu badges (pastel, requested separately), hero bone/fish.
 - MatchScreen: `.match-grid` = four equal 56px buttons, 2×2 on phones, one row of four when the panel is >=700px; "say hi" carries the indie peek.
 - Create on phones: step buttons sit on a sticky paper bar (.create-bar) so the main action is always visible; step 6 moves 'back' above the name.
+
+## Full audit of open requests A–O (Dec 2026) — /app/design/audit.py (hero timing, fonts on every screen, sign-in redirects, petless API, jar, world, match toast)
+- All of A–O confirmed in place. Only fix needed: full country names ("United States", "United Kingdom") on the world list and the homepage countries section (were "USA"/"UK"). Share card title still uses the short name to fit.
+- Open: flappy ownership still unanswered (kept). /review folder kept until the owner approves. NOT deployed.
+- Not exercised headlessly: signed-in "Add your pet to start matching" screen (no test users exist; recreate with backend/tests/clerk_token.py).

@@ -9,7 +9,7 @@ import { LazyBg } from "../Backs";
 import { ShareDialog, cardFor } from "../share/StoryCard";
 import "../art.css";
 
-const NAMES = { IN: "India", US: "USA", GB: "UK", JP: "Japan", BR: "Brazil", FR: "France", AU: "Australia", DE: "Germany", IT: "Italy", ES: "Spain", CA: "Canada", MX: "Mexico" };
+const NAMES = { IN: "India", US: "United States", GB: "United Kingdom", JP: "Japan", BR: "Brazil", FR: "France", AU: "Australia", DE: "Germany", IT: "Italy", ES: "Spain", CA: "Canada", MX: "Mexico" };
 const BADGES = [["first-sniff", "First sniff"], ["first-match", "First match"], ["first-playdate", "First playdate"], ["streak-7", "7-day streak"], ["streak-30", "30-day streak"], ["pet-of-the-day", "Pet of the day"], ["globetrotter", "Globetrotter"], ["park-regular", "Park regular"]];
 const cap = (s = "") => s.charAt(0).toUpperCase() + s.slice(1);
 const line = (p) => [p.name, p.breed || p.species, p.near || p.area || p.distance].filter(Boolean).join(" · ");
@@ -146,7 +146,7 @@ const Countries = () => {
           {(rows || []).map((c, i) => (
             <li key={c.cc} data-testid={`home-country-${c.cc}`} className="flex items-center gap-5 py-4 border-b border-[rgba(246,240,228,.2)]">
               <span className="f-display text-[56px] leading-none w-12">{i + 1}</span>
-              <span className="flex-1"><span className="t-h3 !text-[var(--paper)] block">{c.name || NAMES[c.cc] || c.cc}</span><span className="text-[16px] opacity-80">{c.score} paws · {c.ratings} ratings</span></span>
+              <span className="flex-1"><span className="t-h3 !text-[var(--paper)] block">{NAMES[c.cc] || c.name || c.cc}</span><span className="text-[16px] opacity-80">{c.score} paws · {c.ratings} ratings</span></span>
               {c.top?.[0] && <PetFrame pet={c.top[0]} size="sm" />}
             </li>
           ))}

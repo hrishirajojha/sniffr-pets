@@ -209,7 +209,7 @@ const Leaderboard = ({ data, names, onShare, onPet }) => (
             <li key={c.cc} data-testid={`leader-row-${c.cc}`} className="flex items-center gap-4 py-3 border-t border-[var(--rule)]">
               <span className="f-display text-[32px] w-8 text-[var(--paw)]">{k + 1}</span>
               {c.top[0] && <PetFrame pet={c.top[0]} size="sm" style={{ "--pf-w": "56px" }} />}
-              <div className="min-w-0 flex-1"><div className="f-display text-[24px] truncate">{SHORT[names[c.cc]] || names[c.cc] || c.cc}</div><div className="caption !text-[16px]">{fmt1(c.score)} paws · {c.ratings} ratings</div></div>
+              <div className="min-w-0 flex-1"><div className="f-display text-[24px] truncate">{regionName(c.cc) || names[c.cc] || c.cc}</div><div className="caption !text-[16px]">{fmt1(c.score)} paws · {c.ratings} ratings</div></div>
               <button data-testid={`leader-share-${c.cc}`} aria-label={`share ${names[c.cc] || c.cc} card`} onClick={() => onShare({ ...c, name: names[c.cc] || c.cc })} className="btn-text"><Share2 size={14} />share</button>
             </li>
           ))}
