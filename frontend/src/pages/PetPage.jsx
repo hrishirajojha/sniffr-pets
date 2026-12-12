@@ -109,11 +109,15 @@ const OwnerActions = ({ pet, onPet, onShare, slot }) => {
   const copy = async () => { ev("share_clicked", "copy"); try { await navigator.clipboard.writeText(link); toast("Link copied."); } catch { toast(link); } };
   return (
     <div data-testid="owner-pet-view">
-      {main(<div data-testid="owner-main-actions" className="pet-actions pb-1">
-      <div className="mt-6 flex flex-wrap gap-3">
+      {slot === undefined && <PhoneBar testId="pet-owner-bar">
         <button type="button" data-testid="adjust-photo-btn" className="btn" onClick={() => setAdjust(true)}>adjust photo</button>
         <button type="button" data-testid="edit-profile-btn" className="btn" onClick={() => setEdit(true)}>edit profile</button>
-        </div>
+      </PhoneBar>}
+      {main(<div data-testid="owner-main-actions" className="pet-actions pb-1">
+      {slot !== undefined && <div className="mt-6 flex flex-wrap gap-3">
+        <button type="button" data-testid="adjust-photo-btn" className="btn" onClick={() => setAdjust(true)}>adjust photo</button>
+        <button type="button" data-testid="edit-profile-btn" className="btn" onClick={() => setEdit(true)}>edit profile</button>
+        </div>}
       <div><button type="button" data-testid="pet-share-card-btn" className="btn btn-red" onClick={onShare}><Peek pet="indie" />share card</button></div>
       </div>)}
       <button type="button" data-testid="btn-swipe-as-pet" onClick={() => { setActivePet(active(pet)); nav("/swipe"); }} className="btn mt-4 lg:!mt-0 lg:mb-3">{getActivePet()?.id === pet.id ? `keep swiping as ${pet.name}` : `swipe as ${pet.name}`}</button>
@@ -149,14 +153,17 @@ const OwnerActions = ({ pet, onPet, onShare, slot }) => {
   );
 };
 
+// phones: the main row rides in a small paper bar pinned above the face strip
+const PhoneBar = ({ children, testId }) => createPortal(<div data-testid={testId} className="pet-bar">{children}</div>, document.body);
 const VisitorActions = ({ pet, onShare }) => {
+  const phone = useWidth() < 1024;
   const nav = useNavigate();
   const [result, setResult] = useState(null);
   const { me, match, setMatch, send } = useSwipe();
   const act = async (action) => { setResult({ action }); const d = await send(pet, action); if (d?.already) setResult({ action, already: true }); };
   return (
     <div data-testid="public-pet-container" className="mt-6 pb-1">
-      {!result ? <div className="flex justify-start"><SwipeButtons onAction={act} /></div> : (
+      {!result ? (phone ? <PhoneBar testId="pet-swipe-bar"><SwipeButtons small onAction={act} /></PhoneBar> : <div className="flex justify-start"><SwipeButtons onAction={act} /></div>) : (
         <div data-testid="public-swipe-result" className="panel p-5">
           <p className="f-display text-[28px] leading-tight">{result.already ? "You already voted." : result.action === "pass" ? "Noted. Ouch." : result.action === "treat" ? "Super treat sent." : "Sniff sent."}</p>
           <p className="caption mt-1">{pet.name} will hear about this.</p>
@@ -228,34 +235,36 @@ export default function PetPage() {
   const motto = pet && (pet.motto || (pet.bio || "").split("\n")[0]);
   const desk = useWidth() >= 1024;
   const [slot, setSlot] = useState(null);
+  // big screens: everything scales with the height and sits in the middle
+  const tall = desk && window.innerHeight >= 1000, zoom = tall ? Math.min(1.5, window.innerHeight / 1000) : undefined;
   const more = pet && (
     <>
       <Facts rows={facts} tight={desk} />
-      {(pet.traits || []).length > 0 && <ul data-testid="pet-quirks" className={`labels mt-5 lg:mt-[1.6vh] flex gap-2 ${desk && window.innerHeight < 800 ? "flex-nowrap overflow-x-auto hide-scroll" : "flex-wrap"}`}>{pet.traits.slice(0, 3).map((t) => <li key={t} className="tag">{t}</li>)}</ul>}
+      {(pet.traits || []).length > 0 && <ul data-testid="pet-quirks" style={{ zoom }} className={`labels mt-5 lg:mt-[1.6vh] flex gap-2 ${desk && window.innerHeight < 800 ? "flex-nowrap overflow-x-auto hide-scroll" : "flex-wrap"}`}>{pet.traits.slice(0, 3).map((t) => <li key={t} className="tag">{t}</li>)}</ul>}
     </>
   );
   return (
     <Frame wide>
-      <div data-testid="pet-page" className="wrap pt-8 pb-10 lg:pt-3 lg:pb-1 lg:h-full"><div className="paper-panel p-5 lg:px-5 lg:py-[1.4vh] lg:h-full">
+      <div data-testid="pet-page" className="wrap pt-8 pb-[150px] lg:pt-3 lg:pb-1 lg:h-full"><div className="paper-panel p-5 lg:px-5 lg:py-[1.4vh] lg:h-full">
         {missing && <EmptyState testId="pet-missing" line="This pet ran off. No profile here." action="see who's near you" onAction={() => nav("/swipe")} />}
         {!pet && !missing && <div className="py-24 flex justify-center"><Loading /></div>}
         {pet && (
           <>
-            <div className="grid lg:grid-cols-[auto_minmax(0,1fr)] gap-6 lg:gap-8 items-start lg:items-stretch lg:h-full">
-              <div className="flex justify-center items-center min-h-0"><PetFrame testId="pet-page-frame" pet={pet} size="xl" style={{ "--pf-w": desk ? "clamp(256px, 41.6vh, 496px)" : "min(460px, 100%, 31vh)" }} /></div>
-              <div className="min-w-0 min-h-0 lg:flex lg:flex-col">
-                <div className={`lg:flex-1 lg:min-h-0 lg:overflow-y-auto hide-scroll ${pet.is_owner ? "lg:grid lg:grid-cols-[minmax(0,620px)_minmax(0,1fr)] lg:gap-8" : ""}`}>
-                  <div data-testid="pet-info" className="min-w-0 lg:max-w-[620px]">
+            <div className={`grid lg:grid-cols-[auto_minmax(0,1fr)] gap-6 lg:gap-8 items-start lg:items-stretch lg:h-full ${tall ? "pet-tall lg:!gap-[4vh] lg:justify-center lg:!grid-cols-[auto_minmax(0,max-content)]" : ""}`}>
+              <div className="flex justify-center items-center min-h-0"><PetFrame testId="pet-page-frame" pet={pet} size="xl" style={{ "--pf-w": tall ? "min(calc((100vh - 108px - clamp(70px, 11vh, 120px)) * 0.56), 36vw)" : desk ? "clamp(256px, 41.6vh, 496px)" : "min(460px, 100%, 31vh)" }} /></div>
+              <div className={`min-w-0 min-h-0 lg:flex lg:flex-col ${tall ? "lg:justify-center" : ""}`}>
+                <div className={`${tall ? "" : "lg:flex-1"} lg:min-h-0 lg:overflow-y-auto hide-scroll ${pet.is_owner ? `lg:grid lg:gap-8 ${tall ? "lg:grid-cols-[minmax(0,auto)_240px]" : "lg:grid-cols-[minmax(0,620px)_minmax(0,1fr)]"}` : ""}`}>
+                  <div data-testid="pet-info" className="min-w-0 lg:max-w-[620px]" style={tall ? { maxWidth: "min(46vw, 58vh)" } : undefined}>
                     <p data-testid="pet-kicker" className="kicker">{[pet.near || pet.distance, pet.breed || pet.species, `${pet.age} yrs`].filter(Boolean).join(" · ")}</p>
                     <h1 data-testid="pet-name" className="t-h1 mt-3 lg:mt-0 break-words">{pet.name}</h1>
                     {motto && <p data-testid="pet-motto" className="f-display italic text-[24px] lg:text-[clamp(18px,2.8vh,24px)] leading-[1.25] mt-4 lg:mt-1">{motto}</p>}
                     {more}
-                    {pet.is_owner ? (desk && <div ref={setSlot} />) : <div className="pet-actions"><VisitorActions pet={pet} onShare={() => setShare(true)} /></div>}
+                    {pet.is_owner ? (desk && <div ref={setSlot} style={{ zoom }} />) : <div className="pet-actions" style={{ zoom }}><VisitorActions pet={pet} onShare={() => setShare(true)} /></div>}
                   </div>
                   {pet.is_owner && <div className="min-w-0 pet-actions"><OwnerActions pet={pet} onPet={setPet} onShare={() => setShare(true)} slot={desk ? slot : undefined} /></div>}
                 </div>
-                {desk && <StickerBook pet={pet} own={pet.is_owner} compact />}
-                {desk && window.innerHeight >= 960 && <MorePets pet={pet} compact />}
+                {desk && <div style={{ zoom }}><StickerBook pet={pet} own={pet.is_owner} compact /></div>}
+                {desk && window.innerHeight >= 960 && <div style={{ zoom }}><MorePets pet={pet} compact /></div>}
               </div>
             </div>
             {!desk && <StickerBook pet={pet} own={pet.is_owner} />}
