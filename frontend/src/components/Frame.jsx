@@ -9,6 +9,7 @@ import { Paw } from "./Doodles";
 import { TreatJar } from "./TreatJar";
 import { EdgePets } from "./Patterns";
 import { SceneBack, Ledge } from "./Backs";
+import { NavSheet, LINKS, isOn } from "./NavSheet";
 
 export const Footer = () => (
   <div className="relative z-[50] shrink-0 text-center py-1.5">
@@ -36,8 +37,6 @@ export const SiteFooter = ({ heads = true }) => (
     </div>
   </footer>
 );
-
-const petTab = (me) => (me ? `/pet/${me.id}` : "/my-pet");
 
 export const WordmarkText = ({ className = "" }) => (
   <span className={`f-wm lowercase inline-flex items-baseline text-[var(--text)] ${className}`} style={{ letterSpacing: "-0.03em" }}>
@@ -73,14 +72,10 @@ export const BackButton = ({ onClick, testId = "btn-back", className = "" }) => 
   );
 };
 
-const LINKS = (me) => [["/swipe", "near you", "swipe", "deck", "icon-paw"], ["/world", "world", "world", "world", "icon-collar"], ["/inbox", "matches", "chats", "matches", "icon-heart-paw"], [petTab(me), "my pet", "pet", "create", "icon-dog-face"]];
-const isOn = (id, p, me) => (id === "swipe" ? p.startsWith("/swipe") : id === "world" ? p.startsWith("/world") : id === "chats" ? p.startsWith("/inbox") || p.startsWith("/chat")
-  : p.startsWith("/create") || p.startsWith("/my-pet") || (!!me && p === `/pet/${me.id}`));
-
 // the same die-cut sticker badges as the hero, on every page
 const NavBadge = ({ to, label, icon, on, testId }) => (
   <Link to={to} data-testid={testId} aria-current={on ? "page" : undefined} className={`nbadge${on ? " is-active" : ""}`}>
-    <img className="nb-icon" src={`/stickers/${icon}.png`} alt="" aria-hidden="true" draggable="false" /><span>{label}</span>
+    <img className="nb-icon nav-ico" src={`/stickers/${icon}.png`} alt="" aria-hidden="true" draggable="false" /><span>{label}</span>
     {on && <img className="nb-stamp" data-testid="nav-active-stamp" src="/art/prop-paw-stamp.png" alt="" aria-hidden="true" />}
   </Link>
 );
@@ -112,6 +107,7 @@ export const DesktopNav = ({ overlay = false, extra = null, solid: solidProp }) 
   const own = useSolidAfterHero(overlay && solidProp === undefined);
   const solid = solidProp ?? own;
   const [open, setOpen] = useState(false);
+  const close = useCallback(() => setOpen(false), []);
   const loc = useLocation();
   useEffect(() => setOpen(false), [loc.pathname]);
   const links = LINKS(me);
@@ -126,17 +122,12 @@ export const DesktopNav = ({ overlay = false, extra = null, solid: solidProp }) 
         <div className="ml-auto md:ml-0 lg:w-[220px] flex items-center justify-end gap-3 md:gap-4">
           {extra}<TreatJar />
           <span className="hidden md:inline-flex"><Account /></span>
-          <button type="button" data-testid="mobile-menu-button" aria-label="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}
-            className="md:hidden w-11 h-11 p-0 bg-transparent border-0 cursor-pointer"><img src="/stickers/icon-paw.png" alt="" className="w-full h-full object-contain" /></button>
+          <button type="button" data-menu-toggle data-testid="mobile-menu-button" aria-label={open ? "close menu" : "open menu"} aria-expanded={open} onClick={() => setOpen((o) => !o)}
+            className="md:hidden w-11 h-11 shrink-0 p-0 bg-transparent border-0 cursor-pointer"><img src="/stickers/icon-paw.png" alt="" width="44" height="44" className="w-11 h-11 object-contain" /></button>
         </div>
       </div>
       {!overlay && <><Ledge art="ledge-cat-lying" e={0.5} className="nav-ledge nav-ledge-l" /><Ledge art="ledge-cat-hanging" e={0.05} className="nav-ledge nav-ledge-r" /></>}
-      {open && (
-        <nav data-testid="sniffr-header-nav" aria-label="main mobile" className="nav-sheet md:hidden fade-in">
-          {links.map(([to, label, id, mid, icon]) => <NavBadge key={id} to={to} label={label} icon={icon} on={isOn(id, loc.pathname, me)} testId={`nav-${mid}-button`} />)}
-          <Account />
-        </nav>
-      )}
+      <NavSheet open={open} onClose={close} />
     </header>
   );
 };

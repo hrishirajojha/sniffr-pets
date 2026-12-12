@@ -292,3 +292,7 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 - Create: "next" is always the normal primary sticker; `next()` validates, shows `.field-err` (#A32D2D, data-testid error-name/error-age/error-photo) and focuses the field. Area shows "detected nearby · change if wrong" only while it equals the located area. Edit sheet shows the same inline errors (edit-error-name/age) instead of a toast.
 - Hero CTA labels (visual edits): `.stk-text` nudged up 0.35em, fitted font size +1px.
 - GOTCHA: writing files into frontend/public during a Playwright run makes the dev server reload the page. Save screenshots to /tmp and copy afterwards.
+
+## Phone menu sheet + fixed nav icon sizes (Dec 2026) — self-checked with Playwright at 390×844, 375×667, 1440 (signed out only); no testing agent run
+- components/NavSheet.jsx: one shared phone menu (portal to body, `.msheet`), used by DesktopNav (testid sniffr-header-nav) and the hero StickerNav (testid hero-sticker-drop). 2×2 `.mstk` badges (mint/butter/blush/lavender, 64px, 32px icon, active = darker + paw stamp) + full-width account sticker (menu-sign-in / menu-account). Toggle buttons carry `data-menu-toggle`; closes on outside tap, paw tap, Escape, navigation; 150ms fade. LINKS/isOn now live in NavSheet.jsx.
+- All nav icons use `img.nav-ico` (32×32, contain, no shrink) on desktop nav, hero nav and the sheet; global guard `img[src*="/stickers/icon-"] { max 48px }`.
