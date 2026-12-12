@@ -61,7 +61,7 @@ export default function Report() {
   const desk = useWidth() >= 1024;
   return (
     <Frame wide>
-      <div className="wrap pt-8 pb-10 lg:py-3 lg:h-full"><div className="paper-panel p-5 md:p-10 lg:p-6 lg:h-full lg:overflow-hidden">
+      <div className="wrap pt-8 pb-10 lg:pt-3 lg:pb-1 lg:h-full"><div className="paper-panel p-5 md:p-10 lg:px-6 lg:py-[1.6vh] lg:h-full lg:overflow-hidden">
         {!data && !err && <div className="py-24 flex justify-center"><Loading /></div>}
         {err && <EmptyState testId="report-error" line={err} action="try again" onAction={load} />}
         {data && !rep && !err && <Waiting me={data.my_pet} pet={data.pet} />}

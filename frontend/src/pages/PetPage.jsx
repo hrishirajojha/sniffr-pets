@@ -231,7 +231,7 @@ export default function PetPage() {
   );
   return (
     <Frame wide>
-      <div data-testid="pet-page" className="wrap pt-8 pb-10 lg:py-3 lg:h-full"><div className="paper-panel p-5 lg:p-5 lg:h-full">
+      <div data-testid="pet-page" className="wrap pt-8 pb-10 lg:pt-3 lg:pb-1 lg:h-full"><div className="paper-panel p-5 lg:px-5 lg:py-[1.4vh] lg:h-full">
         {missing && <EmptyState testId="pet-missing" line="This pet ran off. No profile here." action="see who's near you" onAction={() => nav("/swipe")} />}
         {!pet && !missing && <div className="py-24 flex justify-center"><Loading /></div>}
         {pet && (

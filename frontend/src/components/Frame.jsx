@@ -148,7 +148,7 @@ export default function Frame({ children, wide = false, immersive = false, navEx
   const fit = app || (desk && !scroll && !immersive);
   return (
     <div data-testid="page-shell" className={`relative h-[100dvh] w-full overflow-hidden flex flex-col ${immersive ? "" : "app-shell"}`}>
-      <div data-testid="pet-scene" data-tone={kind} className="scene" aria-hidden="true"><SceneBack kind={kind} soft={paws} />{edge && <EdgePets size={130} clear={clear} className="top-[60px] md:top-[84px] opacity-90" />}</div>
+      <div data-testid="pet-scene" data-tone={kind} className="scene" aria-hidden="true"><SceneBack kind={kind} soft={paws} />{edge && <EdgePets size={130} clear={clear} top={clear && desk ? 196 : undefined} className="top-[60px] md:top-[84px] opacity-90" />}</div>
       <DesktopNav overlay={immersive} extra={navExtra} solid={immersive ? solid : undefined} />
       <div id="frame-scroll" className={`relative z-[10] flex-1 min-h-0 overflow-x-hidden hide-scroll flex flex-col ${fit && desk ? "overflow-y-hidden" : "overflow-y-auto"}`}>
         <div className={`w-full mx-auto ${wide ? (immersive ? "" : "max-w-[1440px]") : "max-w-[720px]"} ${fit ? "flex-1 min-h-0" : ""}`} style={fit ? undefined : { flex: "1 0 auto" }}>{children}</div>

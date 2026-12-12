@@ -120,7 +120,7 @@ const pinEl = (d, g, onPick) => {
   return wrap;
 };
 
-export const WorldGlobe = ({ stats, onPick, selected, globeRef, width, height, onReady, top = [] }) => {
+export const WorldGlobe = ({ stats, onPick, selected, globeRef, width, height, onReady, top = [], fit }) => {
   const dark = useTheme() === "dark";
   const [geo, setGeo] = useState([]);
   const [hover, setHover] = useState(null);
@@ -143,9 +143,9 @@ export const WorldGlobe = ({ stats, onPick, selected, globeRef, width, height, o
   // by default the whole globe sits inside the panel with room around it; a zoom by hand is kept
   useEffect(() => {
     if (!ready || zoomed.current || !g()) return;
-    const a = fitAltitude(width, height);
+    const a = fitAltitude(width, height, fit);
     g().pointOfView({ altitude: a }, 0); setAlt(Math.round(a * 4) / 4); bump(600);
-  }, [ready, width, height]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ready, width, height, fit]); // eslint-disable-line react-hooks/exhaustive-deps
   const g = () => globeRef.current;
 
   useEffect(() => {

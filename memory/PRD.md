@@ -307,3 +307,9 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 - All of A–O confirmed in place. Only fix needed: full country names ("United States", "United Kingdom") on the world list and the homepage countries section (were "USA"/"UK"). Share card title still uses the short name to fit.
 - Open: flappy ownership still unanswered (kept). /review folder kept until the owner approves. NOT deployed.
 - Not exercised headlessly: signed-in "Add your pet to start matching" screen (no test users exist; recreate with backend/tests/clerk_token.py).
+
+## Small layout fixes (Dec 2026) — self-checked with /tmp-style Playwright probes + fit_check.py (0 failures at all six laptop sizes); no testing agent run
+- Ledge cats: `.app-shell #frame-scroll { padding-top: 24px }` on every app page; lying cat is 40px (20px tail drop) so content keeps >=16px; hanging cat only shows >=1600px wide, in the free margin beside the 1440px page. Near-you edge pets start below the header on laptops (EdgePets `top` prop) and the top row is dropped there.
+- World (laptops): globe area fills the whole left column, `fit={0.7}` -> diameter = 70% of content height; title card is absolutely placed top-left. bg-pond(.webp, -m) regenerated with NO animals; seven `paddle-*.webp` sprites placed in World.jsx `Paddlers` at 7.5vh tall around the left/top/right edges of the left column (hidden when the column is too narrow). Phones: no paddlers.
+- Create step 1: all step titles use clamp(40px, 6vh, 72px) on laptops; `PhotoTips` shows three real deck pets in mini frames with the three tips.
+- Review screenshots must be written to /tmp then copied (dev server reloads when public/ changes mid-run).

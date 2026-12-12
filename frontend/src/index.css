@@ -255,7 +255,11 @@ button, input, select, textarea { font-family: 'Instrument Serif', serif; letter
 .kraft-ledge { --lh: 64px; right: 5%; z-index: 4; }
 .deck-ledge { --lh: 44px; left: 2px; z-index: 11; }
 @media (min-width: 768px) { .nav-ledge-l { --lh: 46px; left: 28px; } .nav-ledge-r { --lh: 70px; right: 14px; } .kraft-ledge { --lh: 86px; right: 7%; } .deck-ledge { --lh: 58px; } }
-@media (min-width: 1440px) { .nav-ledge-l { --lh: 70px; left: 14px; } }
+/* laptops: content starts 24px lower than the nav edge so the lying cat's tail (20px) keeps 16px of air; the hanging cat only shows where there is a free margin beside the page */
+@media (min-width: 1024px) { .nav-ledge-l { --lh: 40px; left: 28px; } }
+.app-shell #frame-scroll { padding-top: 24px; }
+@media (max-width: 1599px) { .nav-ledge-r { display: none; } }
+@media (min-width: 1600px) { .nav-ledge-r { right: calc((100vw - 1440px) / 4 - 16px); } }
 
 /* ---------- app shell: one screen, faces along the bottom ---------- */
 .face-strip { position: relative; z-index: 20; flex-shrink: 0; height: clamp(56px, 9vh, 76px); pointer-events: none; }
@@ -318,3 +322,4 @@ img[src*="/stickers/icon-"] { max-width: 48px; max-height: 48px; object-fit: con
   .create-bar { position: sticky; bottom: 8px; z-index: 5; margin-left: -10px; margin-right: -10px; padding: 10px; border-radius: 6px; background-color: color-mix(in srgb, var(--paper) 95%, transparent); box-shadow: 0 -2px 10px rgba(59,42,32,.14); }
   .create-bar .btn:has(.btn-peek) { margin-top: 30px !important; }
 }
+@media (min-width: 1024px) { .app-shell .t-h2.create-title { font-size: clamp(40px, 6vh, 72px) !important; } }

@@ -15,6 +15,21 @@ import { http, deviceId, errMsg, EMERGENT_URL, ev } from "../lib/api";
 import { getArea } from "../lib/theme";
 import { Loading, Peek } from "../components/Kit";
 
+// laptops: the globe's diameter is 70% of the content height; small paddling pets keep to the outer edges
+const GLOBE_PART = 0.7;
+const PADDLERS = [["golden", "l", 3, 30], ["ginger", "l", 9, 54], ["dachshund", "l", 2, 76], ["white-cat", "t", 50, 1], ["corgi", "r", 3, 20], ["tabby", "r", 9, 47], ["calico", "r", 2, 73]];
+const Paddlers = ({ w, h }) => {
+  if (!w || !h) return null;
+  const ph = Math.min(0.075 * window.innerHeight, 84), side = (w - GLOBE_PART * h) / 2;
+  return (
+    <div data-testid="pond-paddlers" className="absolute inset-0 pointer-events-none" aria-hidden="true">
+      {PADDLERS.filter(([, at]) => (at === "t" ? (1 - GLOBE_PART) * h / 2 > ph + 12 && w > 760 : side > ph * 1.9 + 24)).map(([n, at, x, y], i) => (
+        <img key={n} data-testid={`paddler-${n}`} src={`/art/paddle-${n}.webp`} alt="" draggable="false" className="absolute w-auto" loading="lazy"
+          style={{ height: ph, top: `${y}%`, ...(at === "r" ? { right: `${x}%` } : at === "l" ? { left: `${x}%` } : { left: `${x}%` }), transform: i % 2 ? "scaleX(-1)" : undefined }} />
+      ))}
+    </div>
+  );
+};
 const REGION = typeof Intl !== "undefined" && Intl.DisplayNames ? new Intl.DisplayNames(["en"], { type: "region" }) : null;
 const regionName = (cc) => { if (typeof cc !== "string" || !/^[A-Z]{2}$/.test(cc)) return undefined; try { return REGION?.of(cc) || cc; } catch { return cc; } };
 
@@ -298,12 +313,13 @@ export default function World() {
   return (
     <Frame app wide={desk}>
       <div data-testid="world-page" className={desk ? "h-full overflow-hidden grid grid-cols-[minmax(0,1fr)_440px] gap-4 px-4 pb-2" : "flex flex-col"}>
-        <div className={`flex flex-col ${desk ? "min-h-0 h-full" : ""}`}>
-          <div className="px-3 pt-4 lg:pt-6"><div data-testid="world-title" className="paper-panel inline-block px-5 py-4"><p className="kicker">The world</p><h1 className="t-h2 !text-[36px] md:!text-[56px] mt-2">Explore the <em>world</em></h1><p data-testid="world-subtitle" className="caption mt-2">drag to spin · tap a country · arrow keys + enter</p></div></div>
+        <div className={desk ? "relative min-h-0 h-full" : "flex flex-col"}>
+          {desk && <Paddlers w={box.w} h={box.h} />}
+          <div className={desk ? "absolute left-3 top-3 z-[6]" : "px-3 pt-4"}><div data-testid="world-title" className="paper-panel inline-block px-5 py-4"><p className="kicker">The world</p><h1 className="t-h2 !text-[36px] md:!text-[56px] mt-2">Explore the <em>world</em></h1><p data-testid="world-subtitle" className="caption mt-2">drag to spin · tap a country · arrow keys + enter</p></div></div>
           {/* pins live inside this box, so they always keep >=24px from the subtitle */}
-          <div ref={boxRef} data-testid="world-globe-area" className={`relative overflow-hidden mt-6 ${desk ? "flex-1 min-h-0" : still ? "" : "h-[46vh] min-h-[300px]"}`}>
+          <div ref={boxRef} data-testid="world-globe-area" className={`overflow-hidden ${desk ? "absolute inset-0" : `relative mt-6 ${still ? "" : "h-[46vh] min-h-[300px]"}`}`}>
             {still ? <StillGlobe stats={stats} features={geoList} onPick={pick} names={names} />
-              : box.w > 0 && box.h > 0 && <WorldGlobe stats={stats} onPick={pick} selected={country?.cc} globeRef={globeRef} width={box.w} height={box.h} onReady={() => setGlobeUp(true)} top={(board?.countries || []).slice(0, 10).map((c) => c.cc)} />}
+              : box.w > 0 && box.h > 0 && <WorldGlobe stats={stats} onPick={pick} selected={country?.cc} globeRef={globeRef} width={box.w} height={box.h} onReady={() => setGlobeUp(true)} fit={desk ? GLOBE_PART : undefined} top={(board?.countries || []).slice(0, 10).map((c) => c.cc)} />}
             {!((still || globeUp) && stats && Object.keys(feats).length) && <div data-testid="world-globe-loading" className="absolute inset-0 z-[5] flex items-center justify-center"><span className="paper-panel px-5 py-3"><Loading /></span></div>}
           </div>
         </div>

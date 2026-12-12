@@ -42,10 +42,16 @@ async def main():
         await pg.evaluate("sessionStorage.setItem('sniffr_intro_seen','1');sessionStorage.setItem('sniffr_loc_asked','1');localStorage.setItem('sniffr_theme','light');localStorage.removeItem('sniffr_draft')")
         if want("create"):
             await go("/create"); await probe("01-profile-step-1")
-            await pg.set_input_files('[data-testid="photo-file-input"]', "/tmp/pet.jpg"); await pg.wait_for_timeout(9000)
-            await pg.click('[data-testid="create-next-btn"]'); await pg.wait_for_timeout(1500); await probe("01-profile-step-2")
-            await pg.click('[data-testid="create-next-btn"]'); await pg.wait_for_timeout(1200); await probe("01-profile-step-3")
-            await pg.click('[data-testid="create-next-btn"]'); await pg.wait_for_timeout(800)
+            async def upto(word):
+                for _ in range(30):
+                    if word in (await pg.inner_text('[data-testid="create-step-title"]')): return
+                    await pg.click('[data-testid="create-next-btn"]'); await pg.wait_for_timeout(1300)
+            for _ in range(3):
+                await pg.set_input_files('[data-testid="photo-file-input"]', "/tmp/pet.jpg"); await pg.wait_for_timeout(9000)
+                if await pg.evaluate("(localStorage.getItem('sniffr_draft') || '').includes('uploads/')"): break
+            await upto("good"); await probe("01-profile-step-2")
+            await upto("frame"); await probe("01-profile-step-3")
+            await upto("basics")
             await pg.fill('[data-testid="input-name"]', "Biscuit"); await pg.fill('[data-testid="input-breed"]', "Indie"); await pg.fill('[data-testid="input-age"]', "3"); await pg.fill('[data-testid="input-area"]', "Indiranagar")
             await probe("01-profile-step-4")
             await pg.click('[data-testid="create-next-btn"]'); await pg.wait_for_timeout(800)

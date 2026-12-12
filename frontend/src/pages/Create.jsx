@@ -1,4 +1,4 @@
-import { ArrowLeft, Plus } from "lucide-react";
+import { ArrowLeft, Plus, Check } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "@/lib/toast";
@@ -21,6 +21,25 @@ const TITLES = [["First, the ", "photo"], ["Get the ", "good", " side"], ["Pick 
 const DRAFT = "sniffr_draft";
 const draft = () => { try { return JSON.parse(localStorage.getItem(DRAFT) || "null") || {}; } catch { return {}; } };
 const Label = ({ children, text }) => <label className="block"><span className="kicker !text-[var(--ink-2)] block mb-1.5">{text}</span>{children}</label>;
+const TIPS = ["face clearly visible", "good daylight", "not too far away"];
+// three real pets from the site as tiny framed examples
+const PhotoTips = () => {
+  const [pets, setPets] = useState([]);
+  useEffect(() => { http.get("/deck", { params: { device_id: deviceId() } }).then((r) => setPets(r.data.filter((p) => p.photo_url && p.crop).slice(0, 3))).catch(() => {}); }, []);
+  return (
+    <div data-testid="photo-tips" className="mt-[2.4vh]">
+      <p className="kicker">What makes a great photo</p>
+      <ul className="mt-[1.4vh] grid grid-cols-3 gap-4 max-w-[520px]">
+        {TIPS.map((t, i) => (
+          <li key={t} data-testid={`photo-tip-${i}`} className="flex flex-col items-start gap-[1vh] min-w-0">
+            <span className="block" style={{ width: "clamp(64px, 12vh, 120px)", minHeight: "clamp(64px, 12vh, 120px)" }}>{pets[i] && <PetFrame pet={pets[i]} theme={[2, 5, 8][i]} size="sm" style={{ "--pf-w": "clamp(64px, 12vh, 120px)" }} />}</span>
+            <span className="f-display text-[clamp(17px,2.5vh,22px)] leading-tight flex items-start gap-1.5">{t}<Check size={18} strokeWidth={3} color="#5E8A4F" aria-label="yes" className="shrink-0 mt-[3px]" /></span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+};
 const Err = ({ k, errs }) => (errs[k] ? <p role="alert" data-testid={`error-${k}`} className="field-err">{errs[k]}</p> : null);
 
 export default function Create() {
@@ -131,18 +150,19 @@ export default function Create() {
 
   return (
     <Frame wide>
-      <div data-testid="profile-creator-container" className="mx-auto w-full max-w-[1200px] px-4 lg:px-8 pt-14 pb-6 lg:pt-[6.5vh] lg:pb-3 lg:h-full">
+      <div data-testid="profile-creator-container" className="mx-auto w-full max-w-[1200px] px-4 lg:px-8 pt-14 pb-6 lg:pt-[max(18px,calc(6.5vh-24px))] lg:pb-3 lg:h-full">
         <div className="relative lg:h-full"><Ledge art="ledge-dog-lying" e={0.68} className="kraft-ledge" />
         <KraftCard testId="create-card" className="create-card lg:h-full">
           <div className="lg:h-full lg:grid lg:grid-cols-[45%_minmax(0,1fr)] lg:gap-10">
             {desk && <div data-testid="create-visual" className="relative min-h-0 h-full flex items-center justify-center" style={{ containerType: "size" }}>{visual}</div>}
             <div className="flex flex-col min-h-0 lg:h-full">
               <div className="flex items-center justify-center lg:justify-between gap-4 flex-wrap"><StepProgress step={step + 1} /><p className="kicker">Step {step + 1} of 6</p></div>
-              <h1 data-testid="create-step-title" className="t-h2 text-center lg:text-left mt-3 lg:mt-2">{TITLES[step][0]}<em>{TITLES[step][1]}</em>{TITLES[step][2]}</h1>
-              <div className="mt-6 lg:mt-[2.6vh] lg:flex-1 lg:min-h-0 lg:overflow-y-auto hide-scroll">
+              <h1 data-testid="create-step-title" className="t-h2 create-title text-center lg:text-left mt-3 lg:mt-1 lg:leading-none">{TITLES[step][0]}<em>{TITLES[step][1]}</em>{TITLES[step][2]}</h1>
+              <div className="mt-6 lg:mt-[1.6vh] lg:flex-1 lg:min-h-0 lg:overflow-y-auto hide-scroll">
                 {!desk && (step < 3 || step === 5) && <div className="relative flex flex-col items-center mb-5">{visual}</div>}
                 {step < 3 && desk && <p data-testid="create-step-hint" className="t-body">{HINTS[step]}</p>}
                 {step < 3 && <Err k="photo" errs={errs} />}
+                {step === 0 && desk && <PhotoTips />}
                 {step === 3 && (
                   <div className="grid md:grid-cols-2 gap-x-5 gap-y-4">
                     <Label text="Name"><input data-testid="input-name" className="field" value={f.name} onChange={set("name")} maxLength={40} placeholder="e.g. Biscuit" aria-invalid={!!errs.name} /><Err k="name" errs={errs} /></Label>

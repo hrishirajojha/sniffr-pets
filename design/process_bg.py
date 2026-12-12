@@ -54,6 +54,12 @@ for n in ["ledge-cat-lying", "ledge-cat-hanging", "ledge-dog-lying", "ledge-cat-
         bb = al.getbbox(); print(n, "ledge at", round((ly - bb[1]) / (bb[3] - bb[1]), 3))
     k = k.crop(al.getbbox()); k.thumbnail((500, 500), Image.LANCZOS)
     webp(k, f"{OUT}/{n}.webp", 120_000, 90)
+for n in ["paddle-golden", "paddle-ginger", "paddle-dachshund", "paddle-white-cat", "paddle-corgi", "paddle-tabby", "paddle-calico"]:
+    if not ok(n): continue
+    k = key(Image.open(f"{RAW}/{n}.png"))
+    al = k.split()[3].point(lambda v: 255 if v > 40 else 0)
+    k = k.crop(al.getbbox()); k.thumbnail((360, 360), Image.LANCZOS)
+    webp(k, f"{OUT}/{n}.webp", 60_000, 90)
 for n, (w, h, cap) in {"scene-garden-wall": (2400, 1500, 300_000), "scene-garden-wall-m": (1080, 1920, 200_000), "bg-pond": (2400, 1500, 300_000), "bg-pond-m": (1080, 2000, 200_000)}.items():
     if ok(n): webp(cover(Image.open(f"{RAW}/{n}.png").convert("RGB"), w, h), f"{OUT}/{n}.webp", cap, 80)
 if ok("starry"):
