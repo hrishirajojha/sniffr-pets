@@ -191,7 +191,7 @@ export default function Create() {
                     <p data-testid="create-final-name" className="f-display text-[40px] lg:text-[clamp(36px,6vh,64px)] leading-none">{f.name}</p>
                     <p className="caption mt-2">{line}</p>
                     {motto && <p className="f-display italic text-[22px] leading-[1.25] mt-3">{motto}</p>}
-                    <div className="mt-4 flex flex-wrap justify-center lg:justify-start gap-2">{quirks.map((q) => <span key={q} className="tag">{q}</span>)}</div>
+                    <ul className="labels mt-4 flex flex-wrap justify-center lg:justify-start gap-2">{quirks.map((t) => <li key={t} className="tag">{t}</li>)}</ul>
                   </div>
                 )}
               </div>

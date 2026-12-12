@@ -85,7 +85,7 @@ export const StoryCard = forwardRef(({ card }, ref) => {
 });
 
 const KICK = { fontSize: 22, fontWeight: 500, letterSpacing: ".12em", textTransform: "uppercase", color: "#D27E60" };
-const BOX = { fontSize: 28, lineHeight: 1.25, background: "#F6F0E4", borderRadius: 6, padding: "18px 22px" };
+const BOX = { fontSize: 30, lineHeight: 1.25, fontStyle: "italic", color: "#5C544A", background: "rgba(246,240,228,.4)", border: "3px dashed #A88468", borderRadius: 14, padding: "16px 22px" };
 const ph = (p) => (p?.photo_url ? { src: imgSrc(p.photo_url), crop: p.crop } : null);
 const today = () => new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 const big = (p, alt) => (p?.species === "cat" ? "critter-tabby-cat-sitting" : alt || "critter-golden-sitting");

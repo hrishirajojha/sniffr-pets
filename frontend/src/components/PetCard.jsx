@@ -18,7 +18,7 @@ const Front = ({ pet, onMore }) => (
         )}
       </div>
       <p data-testid="card-distance" className="kicker mt-2">{[pet.near || pet.distance, pet.breed || pet.species, `${pet.age} yrs`].filter(Boolean).join(" · ")}</p>
-      <div className={`mt-3 flex gap-1.5 ${window.innerWidth >= 1024 && window.innerHeight < 880 ? "flex-nowrap overflow-hidden" : "flex-wrap"}`}>{(pet.traits || []).slice(0, 3).map((t) => <span key={t} className="tag">{t}</span>)}</div>
+      <ul className={`labels mt-3 flex gap-1.5 ${window.innerWidth >= 1024 && window.innerHeight < 880 ? "flex-nowrap overflow-hidden" : "flex-wrap"}`}>{(pet.traits || []).slice(0, 3).map((t) => <li key={t} className="tag">{t}</li>)}</ul>
     </div>
   </div>
 );

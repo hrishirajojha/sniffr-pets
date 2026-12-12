@@ -148,7 +148,7 @@ const CountryPanel = ({ country, focusId, onClose, onDone }) => {
               <span className="text-[16px] font-black text-[var(--text-muted)]">{pet.species}{pet.demo ? " · demo pet" : ""}</span>
             </div>
             <p className="text-[16px] font-bold whitespace-pre-line mt-1">{pet.bio}</p>
-            <div className="flex flex-wrap gap-1 mt-2">{(pet.traits || []).slice(0, 3).map((t) => <span key={t} className="chip text-[10.5px]">{traitIcon(t)}{t}</span>)}</div>
+            <ul className="labels flex flex-wrap gap-1 mt-2">{(pet.traits || []).slice(0, 3).map((t) => <li key={t} className="tag">{t}</li>)}</ul>
             <div className="mt-4">
               {mine ? <LockedPaws value={mine} /> : <PawRating value={0} onRate={rate} disabled={busy} />}
               <p data-testid="country-pet-score" className="text-center text-[16px] font-black mt-2 min-h-[20px]">

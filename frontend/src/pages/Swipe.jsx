@@ -172,7 +172,7 @@ export default function Swipe() {
             <Tag on={!!filt.species} className={tagCls} data-testid="filter-pill-species" onClick={() => setFilters(true)}>{filt.species ? `${filt.species}s` : "all pets"}</Tag>
             <Tag on={!!filt.looking} className={tagCls} data-testid="filter-pill-looking" onClick={() => setFilters(true)}>looking for: {filt.looking || "any"}</Tag>
             {pack && <Tag on className={tagCls} data-testid="active-pack-pill" onClick={() => setFilters(true)}>{pack} pack</Tag>}
-            <Tag on={view === "map"} className={tagCls} data-testid="btn-view-map" disabled={!area} onClick={() => setView(view === "map" ? "deck" : "map")}>{view === "map" ? "back to cards" : "map"}</Tag>
+            <Tag on={view === "map"} className={tagCls} data-testid="btn-view-map" onClick={() => (area ? setView(view === "map" ? "deck" : "map") : setAskLoc(true))}>{view === "map" ? "back to cards" : "map"}</Tag>
             {phone && <Tag className={tagCls} data-testid="open-most-sniffed" onClick={() => setSheet("top")}>most sniffed</Tag>}
             {phone && <Tag className={tagCls} data-testid="open-parks" onClick={() => setSheet("parks")}>parks</Tag>}
           </div>

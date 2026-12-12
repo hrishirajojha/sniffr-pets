@@ -231,7 +231,7 @@ export default function PetPage() {
   const more = pet && (
     <>
       <Facts rows={facts} tight={desk} />
-      {(pet.traits || []).length > 0 && <div data-testid="pet-quirks" className={`mt-5 lg:mt-[1.6vh] flex gap-2 ${desk && window.innerHeight < 800 ? "quirks-tight flex-nowrap overflow-x-auto hide-scroll py-1 -my-1" : "flex-wrap"}`}>{pet.traits.slice(0, 3).map((t) => <span key={t} className="tag">{t}</span>)}</div>}
+      {(pet.traits || []).length > 0 && <ul data-testid="pet-quirks" className={`labels mt-5 lg:mt-[1.6vh] flex gap-2 ${desk && window.innerHeight < 800 ? "flex-nowrap overflow-x-auto hide-scroll" : "flex-wrap"}`}>{pet.traits.slice(0, 3).map((t) => <li key={t} className="tag">{t}</li>)}</ul>}
     </>
   );
   return (

@@ -328,4 +328,9 @@ img[src*="/stickers/icon-"] { max-width: 48px; max-height: 48px; object-fit: con
 .pet-actions .btn:has(.btn-peek) { margin-top: 44px !important; }
 @media (min-width: 1024px) { .pet-actions .btn:has(.btn-peek) { margin-top: 40px !important; } }
 .facts-3 dt, .facts-3 dd { font-size: 14px; white-space: nowrap; }
-.quirks-tight .tag { height: 34px; min-height: 34px; padding: 0 12px; font-size: 13.5px; flex-shrink: 0; }
+
+/* ---------- clickable = sticker, not clickable = flat stitched label ---------- */
+.labels { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin-left: 0; margin-right: 0; margin-bottom: 0; }
+:is(.tag, .chip, .pill):not(button):not(a) { height: 32px; min-height: 32px; padding: 0 12px; gap: 6px; border-radius: 8px; border: 1.5px dashed #A88468; box-shadow: none !important; background-color: transparent !important; color: #5C544A !important;
+  font: italic 400 17px/1 'Instrument Serif', serif; text-transform: none; cursor: default; filter: none !important; transform: none !important; flex-shrink: 0; }
+:is(.tag, .chip, .pill):not(button):not(a)::before { content: "·"; width: auto; height: auto; background: none; font-style: normal; font-weight: 700; }

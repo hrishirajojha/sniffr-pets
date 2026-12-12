@@ -40,7 +40,7 @@ const Invite = ({ msg, onAnswer, onShare, busy, title, where, children, mine }) 
 
 export const DateCard = ({ msg, onAnswer, onShare, busy, mine }) => msg.place ? (
   <Invite mine={mine} msg={msg} onAnswer={onAnswer} onShare={onShare} busy={busy} title="Playdate invite" where={msg.place.name}>
-    <div className="flex flex-wrap gap-1.5 mt-3"><span className="tag">{msg.day}</span><span className="tag">{msg.time}</span>{msg.place.me && <span className="tag">you: {msg.place.me}</span>}</div>
+    <ul className="labels mt-3"><li className="tag">{msg.day}</li><li className="tag">{msg.time}</li>{msg.place.me && <li className="tag">you: {msg.place.me}</li>}</ul>
     {msg.place.lat != null && <a href={mapsLink(msg.place)} target="_blank" rel="noopener noreferrer" data-testid="playdate-card-maps" className="btn-text mt-1"><MapPin size={14} />open in maps</a>}
   </Invite>
 ) : <Invite mine={mine} msg={msg} onAnswer={onAnswer} busy={busy} title="Suggested first date" where={msg.text} />;
