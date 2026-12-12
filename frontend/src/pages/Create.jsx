@@ -21,18 +21,20 @@ const TITLES = [["First, the ", "photo"], ["Get the ", "good", " side"], ["Pick 
 const DRAFT = "sniffr_draft";
 const draft = () => { try { return JSON.parse(localStorage.getItem(DRAFT) || "null") || {}; } catch { return {}; } };
 const Label = ({ children, text }) => <label className="block"><span className="kicker !text-[var(--ink-2)] block mb-1.5">{text}</span>{children}</label>;
-const TIPS = ["face clearly visible", "good daylight", "not too far away"];
-// three real pets from the site as tiny framed examples
+// each example photo shows its tip: a sharp close face, a bright outdoor shot, a pet filling the frame
+const TIPS = [
+  ["face clearly visible", "https://images.unsplash.com/photo-1759649210449-ae17c011e6b4?w=800&q=80&auto=format&fit=crop", {"focalX": 0.4306, "focalY": 0.3091, "zoom": 1, "rotation": 0}],
+  ["good daylight", "https://images.pexels.com/photos/20053923/pexels-photo-20053923.jpeg?auto=compress&cs=tinysrgb&w=800", {"focalX": 0.4638, "focalY": 0.4117, "zoom": 1, "rotation": 0}],
+  ["not too far away", "https://images.pexels.com/photos/17437047/pexels-photo-17437047.jpeg?auto=compress&cs=tinysrgb&w=800", {"focalX": 0.4847, "focalY": 0.3439, "zoom": 1, "rotation": 0}],
+];
 const PhotoTips = () => {
-  const [pets, setPets] = useState([]);
-  useEffect(() => { http.get("/deck", { params: { device_id: deviceId() } }).then((r) => setPets(r.data.filter((p) => p.photo_url && p.crop).slice(0, 3))).catch(() => {}); }, []);
   return (
     <div data-testid="photo-tips" className="mt-[2.4vh]">
       <p className="kicker">What makes a great photo</p>
       <ul className="mt-[1.4vh] grid grid-cols-3 gap-4 max-w-[520px]">
-        {TIPS.map((t, i) => (
+        {TIPS.map(([t, photo, crop], i) => (
           <li key={t} data-testid={`photo-tip-${i}`} className="flex flex-col items-start gap-[1vh] min-w-0">
-            <span className="block" style={{ width: "clamp(64px, 12vh, 120px)", minHeight: "clamp(64px, 12vh, 120px)" }}>{pets[i] && <PetFrame pet={pets[i]} theme={[2, 5, 8][i]} size="sm" style={{ "--pf-w": "clamp(64px, 12vh, 120px)" }} />}</span>
+            <PetFrame photo={photo} crop={crop} theme={[2, 5, 8][i]} size="sm" style={{ "--pf-w": "clamp(64px, 12vh, 120px)" }} />
             <span className="f-display text-[clamp(17px,2.5vh,22px)] leading-tight flex items-start gap-1.5">{t}<Check size={18} strokeWidth={3} color="#5E8A4F" aria-label="yes" className="shrink-0 mt-[3px]" /></span>
           </li>
         ))}
