@@ -323,3 +323,4 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 ## Pre-publish cleanup (Dec 2026)
 - Guest/test rows removed (2 demo pets, 4 swipes, 46 treat jars, 10 ai_usage, 4 orphan messages, 25 upload rows); 118 unreferenced photo files soft-deleted (files.is_deleted). Kept: 116 seeded pets, 2 user accounts + their matches/messages/swipes, flappy, bajru; fwr stays soft-deleted. events (analytics counters, 33 rows) NOT reset.
 - frontend/public/review removed. Console check (/tmp-style script): home, near you, world, matches, chat, pet page, profile 1–6 at 1366×768 + 390×844 = no console errors, page errors or failed requests. All "made with emergent" links use EMERGENT_URL in lib/api.js.
+- Admin activity counters zeroed before launch (events.n = 0 on all 33 rows, rows kept).
