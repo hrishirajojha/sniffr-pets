@@ -15,18 +15,50 @@ import { http, deviceId, errMsg, EMERGENT_URL, ev } from "../lib/api";
 import { getArea } from "../lib/theme";
 import { Loading, Peek } from "../components/Kit";
 
-// laptops: the globe's diameter is 70% of the content height; small paddling pets keep to the outer edges
-const GLOBE_PART = 0.7;
-const PADDLERS = [["golden", "l", 3, 30], ["ginger", "l", 9, 54], ["dachshund", "l", 2, 76], ["white-cat", "t", 50, 1], ["corgi", "r", 3, 20], ["tabby", "r", 9, 47], ["calico", "r", 2, 73]];
+// the globe floats in the open water: 63% of the content height on laptops, centred 57.5% across the left area
+const GLOBE_PART = 0.68, GLOBE_PART_M = 0.66, SHIFT = 0.15;
+const PADDLERS = [["golden", "l", 2, 32], ["ginger", "l", 5, 57], ["dachshund", "l", 2, 79], ["white-cat", "t", 57, 1], ["corgi", "r", 2, 10], ["tabby", "r", 1, 46], ["calico", "r", 3, 79]];
+// small paddling pets round the outer edges; any that would touch the globe is left out
 const Paddlers = ({ w, h }) => {
   if (!w || !h) return null;
-  const ph = Math.min(0.075 * window.innerHeight, 84), side = (w - GLOBE_PART * h) / 2;
+  const W = w / (1 - SHIFT), ph = Math.min(0.075 * window.innerHeight, 84), pw = ph * 2.1;
+  const cx = W * SHIFT + w / 2, cy = h / 2, r = (GLOBE_PART * Math.min(w, h)) / 2 * 1.06 + 12;
+  const spots = PADDLERS.map(([n, at, x, y]) => ({ n, left: at === "r" ? W - (x / 100) * W - pw : at === "t" ? (x / 100) * W - pw / 2 : (x / 100) * W, top: (y / 100) * h }))
+    .filter((p) => Math.hypot(cx - Math.max(p.left, Math.min(cx, p.left + pw)), cy - Math.max(p.top, Math.min(cy, p.top + ph))) > r);
   return (
     <div data-testid="pond-paddlers" className="absolute inset-0 pointer-events-none" aria-hidden="true">
-      {PADDLERS.filter(([, at]) => (at === "t" ? (1 - GLOBE_PART) * h / 2 > ph + 12 && w > 760 : side > ph * 1.9 + 24)).map(([n, at, x, y], i) => (
-        <img key={n} data-testid={`paddler-${n}`} src={`/art/paddle-${n}.webp`} alt="" draggable="false" className="absolute w-auto" loading="lazy"
-          style={{ height: ph, top: `${y}%`, ...(at === "r" ? { right: `${x}%` } : at === "l" ? { left: `${x}%` } : { left: `${x}%` }), transform: i % 2 ? "scaleX(-1)" : undefined }} />
-      ))}
+      {spots.map((p, i) => <img key={p.n} data-testid={`paddler-${p.n}`} src={`/art/paddle-${p.n}.webp`} alt="" draggable="false" className="absolute object-contain"
+        style={{ height: ph, width: pw, left: p.left, top: p.top, objectPosition: "center bottom", transform: i % 2 ? "scaleX(-1)" : undefined }} />)}
+    </div>
+  );
+};
+// ripples round the bottom of the globe + a faint squashed reflection on the water below it (static)
+const Rings = ({ w, h, r, front }) => {
+  const cx = w / 2, y = h / 2 + r * 0.8;
+  return (
+    <svg data-testid={front ? "globe-ripples" : "globe-ripples-back"} width={w} height={h} className={`absolute inset-0 pointer-events-none ${front ? "z-[4]" : ""}`} aria-hidden="true" fill="none" stroke="#FFF8EC" strokeWidth="1.5">
+      {[[0.72, 0.45], [0.72 * 1.18, 0.28], [0.72 * 1.18 * 1.18, 0.14]].map(([k, o]) => {
+        const rx = r * k, ry = rx * 0.17;
+        return front ? <path key={k} d={`M ${cx - rx} ${y} A ${rx} ${ry} 0 0 0 ${cx + rx} ${y}`} strokeOpacity={o} /> : <ellipse key={k} cx={cx} cy={y} rx={rx} ry={ry} strokeOpacity={o} />;
+      })}
+    </svg>
+  );
+};
+const Reflection = ({ w, h, r, ready }) => {
+  const [src, setSrc] = useState(null);
+  useEffect(() => {
+    if (!ready) return undefined;
+    const snap = () => { try { const c = document.querySelector('[data-testid="world-globe-area"] canvas'); if (c) setSrc(c.toDataURL("image/webp", 0.5)); } catch { /* no reflection */ } };
+    let t = setTimeout(snap, 1800);
+    const again = () => { clearTimeout(t); t = setTimeout(snap, 1400); };
+    window.addEventListener("pointerup", again); window.addEventListener("keyup", again);
+    return () => { clearTimeout(t); window.removeEventListener("pointerup", again); window.removeEventListener("keyup", again); };
+  }, [ready, w, h]);
+  if (!src) return null;
+  const line = h / 2 + r * 0.94;
+  return (
+    <div data-testid="globe-reflection" aria-hidden="true" className="absolute inset-0 pointer-events-none" style={{ WebkitMaskImage: `linear-gradient(to bottom, transparent ${line}px, #000 ${line + 2}px, transparent ${line + r * 0.55}px)`, maskImage: `linear-gradient(to bottom, transparent ${line}px, #000 ${line + 2}px, transparent ${line + r * 0.55}px)` }}>
+      <img src={src} alt="" className="absolute inset-0 w-full h-full" style={{ transformOrigin: `50% ${line}px`, transform: "scaleY(-0.45)", opacity: 0.15, filter: "blur(4px)" }} />
     </div>
   );
 };
@@ -317,9 +349,10 @@ export default function World() {
           {desk && <Paddlers w={box.w} h={box.h} />}
           <div className={desk ? "absolute left-3 top-3 z-[6]" : "px-3 pt-4"}><div data-testid="world-title" className="paper-panel inline-block px-5 py-4"><p className="kicker">The world</p><h1 className="t-h2 !text-[36px] md:!text-[56px] mt-2">Explore the <em>world</em></h1><p data-testid="world-subtitle" className="caption mt-2">drag to spin · tap a country · arrow keys + enter</p></div></div>
           {/* pins live inside this box, so they always keep >=24px from the subtitle */}
-          <div ref={boxRef} data-testid="world-globe-area" className={`overflow-hidden ${desk ? "absolute inset-0" : `relative mt-6 ${still ? "" : "h-[46vh] min-h-[300px]"}`}`}>
+          <div ref={boxRef} data-testid="world-globe-area" className={`overflow-hidden ${desk ? "absolute inset-y-0 right-0 left-[15%]" : `relative mt-6 ${still ? "" : "h-[46vh] min-h-[300px]"}`}`}>
+            {!still && box.w > 0 && <><Reflection w={box.w} h={box.h} r={(desk ? GLOBE_PART : GLOBE_PART_M) * Math.min(box.w, box.h) / 2} ready={globeUp} /><Rings w={box.w} h={box.h} r={(desk ? GLOBE_PART : GLOBE_PART_M) * Math.min(box.w, box.h) / 2} /><Rings front w={box.w} h={box.h} r={(desk ? GLOBE_PART : GLOBE_PART_M) * Math.min(box.w, box.h) / 2} /></>}
             {still ? <StillGlobe stats={stats} features={geoList} onPick={pick} names={names} />
-              : box.w > 0 && box.h > 0 && <WorldGlobe stats={stats} onPick={pick} selected={country?.cc} globeRef={globeRef} width={box.w} height={box.h} onReady={() => setGlobeUp(true)} fit={desk ? GLOBE_PART : undefined} top={(board?.countries || []).slice(0, 10).map((c) => c.cc)} />}
+              : box.w > 0 && box.h > 0 && <WorldGlobe stats={stats} onPick={pick} selected={country?.cc} globeRef={globeRef} width={box.w} height={box.h} onReady={() => setGlobeUp(true)} fit={desk ? GLOBE_PART : GLOBE_PART_M} top={(board?.countries || []).slice(0, 10).map((c) => c.cc)} />}
             {!((still || globeUp) && stats && Object.keys(feats).length) && <div data-testid="world-globe-loading" className="absolute inset-0 z-[5] flex items-center justify-center"><span className="paper-panel px-5 py-3"><Loading /></span></div>}
           </div>
         </div>

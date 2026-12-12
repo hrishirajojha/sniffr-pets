@@ -323,3 +323,4 @@ img[src*="/stickers/icon-"] { max-width: 48px; max-height: 48px; object-fit: con
   .create-bar .btn:has(.btn-peek) { margin-top: 30px !important; }
 }
 @media (min-width: 1024px) { .app-shell .t-h2.create-title { font-size: clamp(40px, 6vh, 72px) !important; } }
+[data-testid="world-globe-area"] .globe-float-shadow { display: none; }

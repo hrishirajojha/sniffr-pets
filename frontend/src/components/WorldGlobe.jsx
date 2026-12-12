@@ -207,7 +207,7 @@ export const WorldGlobe = ({ stats, onPick, selected, globeRef, width, height, o
       className="globe-box relative rounded-[30px]" data-beads="full" style={{ width, height }}>
       <span className="globe-float-shadow" aria-hidden="true" />
       <Globe ref={globeRef} width={width} height={height} backgroundColor="rgba(0,0,0,0)" globeMaterial={material} showAtmosphere={false}
-        rendererConfig={{ antialias: !MOBILE, powerPreference: "high-performance" }}
+        rendererConfig={{ antialias: !MOBILE, powerPreference: "high-performance", preserveDrawingBuffer: true }}
         polygonsData={geo} polygonsTransitionDuration={MOBILE ? 0 : 250} polygonCapCurvatureResolution={MOBILE ? 12 : 5}
         polygonAltitude={0.006} polygonCapColor={capColor} polygonSideColor={() => CLEAR} polygonStrokeColor={() => CLEAR}
         polygonLabel={label} onPolygonHover={setHover} onPolygonClick={(f, ev) => { if (!ev?.target?.closest?.(".globe-pin,.globe-cluster")) onPick(f); }}
