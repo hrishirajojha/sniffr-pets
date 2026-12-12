@@ -313,7 +313,7 @@ async def create_pet(body: PetIn):
 
 
 async def get_pet_public(pid: str, device_id: Optional[str] = None):
-    doc = await db.pets.find_one({"id": pid}, {"_id": 0})
+    doc = await db.pets.find_one({"id": pid, "deleted": {"$ne": True}}, {"_id": 0})
     if not doc:
         raise HTTPException(404, "pet not found")
     owner = doc.pop("owner_device", None)
@@ -335,7 +335,7 @@ async def get_pet_public(pid: str, device_id: Optional[str] = None):
 
 @api.get("/pets/mine")
 async def my_pets(device_id: str):
-    return await db.pets.find({"owner_device": device_id}, PUBLIC).sort("created_at", -1).to_list(20)
+    return await db.pets.find({"owner_device": device_id, "deleted": {"$ne": True}}, PUBLIC).sort("created_at", -1).to_list(20)
 
 
 @api.get("/pets/{pid}")

@@ -225,7 +225,7 @@ export default function PetPage() {
     http.get(`/pets/${id}`, { params: { device_id: deviceId() } }).then((r) => {
       setPet(r.data);
       if (r.data.is_owner && getActivePet()?.id === r.data.id) setActivePet(active(r.data));
-    }).catch(() => setMissing(true));
+    }).catch(() => { setMissing(true); if (getActivePet()?.id === id) setActivePet(null); });
   }, [id]);
   const facts = pet && [
     ["Breed", pet.breed || pet.species], ["Age", `${pet.age} yrs`], ["Area", pet.area || "keeps it a secret"], ["Favourite park", pet.fav_park || "still deciding"],
