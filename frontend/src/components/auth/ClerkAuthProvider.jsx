@@ -12,7 +12,7 @@ const appearanceFor = (theme) => {
   const t = TOKENS[theme] || TOKENS.light;
   return {
     elements: {
-      formFieldInput: { border: `2px solid ${t.border}`, borderRadius: "20px", minHeight: "44px", caretColor: t.text },
+      formFieldInput: { border: `2px solid ${t.border}`, borderRadius: "20px", minHeight: "44px", caretColor: t.text, ...(theme === "dark" ? {} : { color: "#1F1B16" }) },
       formButtonPrimary: { minHeight: "48px", borderRadius: "999px", color: "#6E3F35", backgroundColor: "#F2CFD6", backgroundImage: "none", border: "4px solid #fff", boxShadow: "0 3px 8px rgba(59,42,32,.22)", textTransform: "lowercase", overflow: "visible", "&:hover": { backgroundColor: "#E9C5CC" }, "&:focus": { boxShadow: "0 3px 8px rgba(59,42,32,.22)" }, fontFamily: "'Sniffr Display', sans-serif", fontWeight: 700, fontSize: "17px", textTransform: "none" },
       socialButtonsBlockButton: { minHeight: "48px", borderRadius: "999px", color: "#2F4A2B", backgroundColor: "#D5E3DA", border: "4px solid #fff", boxShadow: "0 3px 8px rgba(59,42,32,.22)", "&:hover": { backgroundColor: "#C9D8CE" } },
       socialButtonsBlockButtonText: { fontFamily: "'Sniffr Display', sans-serif", fontWeight: 700, fontSize: "17px" },
