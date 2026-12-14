@@ -19,6 +19,8 @@ export const getActivePet = () => {
 export const setActivePet = (pet) => { localStorage.setItem("sniffr_active_pet", JSON.stringify(pet)); window.dispatchEvent(new Event("sniffr:pet")); };
 
 export const imgSrc = (u) => (u && u.startsWith("/api") ? `${BACKEND}${u}` : u);
+// ~400px version for cards, lists and markers; the full photo is only for the big profile frame
+export const thumbSrc = (u) => (!u ? u : u.startsWith("/api/files/") ? `${BACKEND}${u}?w=400` : /images\.(unsplash|pexels)\.com/.test(u) ? u.replace(/([?&])w=\d+/, "$1w=400") : u);
 export const petLink = (id) => `${window.location.origin}/pet/${id}`;
 
 export const hashNum = (s = "") => [...String(s)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);

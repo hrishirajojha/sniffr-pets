@@ -112,24 +112,33 @@ def luma(jpg: bytes) -> float:
 
 def normalize(raw: bytes) -> bytes:
     img = ImageOps.exif_transpose(Image.open(io.BytesIO(raw))).convert("RGB")
-    img.thumbnail((1024, 1024))
+    img.thumbnail((1600, 1600))
     buf = io.BytesIO()
     img.save(buf, "JPEG", quality=88)
     return buf.getvalue()
 
 
-def to_webp(jpg: bytes, max_side: int = 900) -> bytes:
+THUMB = 400
+
+
+def thumb_path(path: str) -> str:
+    return path.rsplit(".", 1)[0] + "_t.webp"
+
+
+def to_webp(jpg: bytes, max_side: int = 1600) -> bytes:
     img = Image.open(io.BytesIO(jpg))
     img.thumbnail((max_side, max_side))
     buf = io.BytesIO()
-    img.save(buf, "WEBP", quality=80, method=4)
+    img.save(buf, "WEBP", quality=82, method=4)
     return buf.getvalue()
 
 
 def save_original(raw: bytes, folder: str = "uploads"):
     jpg = normalize(raw)
     uid = uuid.uuid4().hex
-    return uid, jpg, put_object(f"{APP_NAME}/{folder}/{uid}.webp", to_webp(jpg), "image/webp")["path"]
+    path = put_object(f"{APP_NAME}/{folder}/{uid}.webp", to_webp(jpg), "image/webp")["path"]
+    put_object(thumb_path(path), to_webp(jpg, THUMB), "image/webp")
+    return uid, jpg, path
 
 
 def make_cutout(uid: str, jpg: bytes) -> str:

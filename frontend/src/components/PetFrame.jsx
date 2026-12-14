@@ -1,7 +1,7 @@
 import { useState } from "react";
 import "./art.css";
 import { normCrop } from "../lib/crop";
-import { imgSrc, hashNum } from "../lib/api";
+import { imgSrc, thumbSrc, hashNum } from "../lib/api";
 
 const poly = (nx, ny, amp, f, a = 0.04) => {
   const pts = [];
@@ -47,13 +47,13 @@ const SIZES = { xl: 420, lg: 340, md: 220, sm: 96 };
 const pct = (pos) => Object.fromEntries(Object.entries(pos).map(([k, v]) => [k, `${v}%`]));
 
 // the one place a pet photo is drawn: same crop in every frame, size and share card
-export const CropImg = ({ src, crop, alt = "" }) => {
+export const CropImg = ({ src, crop, alt = "", lazy }) => {
   const c = normCrop(crop);
   const [ar, setAr] = useState(null);
   const rot = c.rotation % 180 !== 0;
   return (
     <div className="pf-crop" style={{ "--ar": ar ? (rot ? 1 / ar : ar) : 1, "--z": c.zoom, "--fx": c.focalX, "--fy": c.focalY, visibility: ar ? "visible" : "hidden" }}>
-      <img key={src} src={src} alt={alt} draggable={false} crossOrigin="anonymous" onLoad={(e) => setAr(e.target.naturalWidth / e.target.naturalHeight)}
+      <img key={src} src={src} alt={alt} draggable={false} crossOrigin="anonymous" loading={lazy ? "lazy" : undefined} decoding="async" width="400" height="400" onLoad={(e) => setAr(e.target.naturalWidth / e.target.naturalHeight)}
         style={{ width: rot ? "var(--bh)" : "var(--bw)", height: rot ? "var(--bw)" : "var(--bh)", transform: `translate(-50%, -50%) rotate(${c.rotation}deg)` }} />
     </div>
   );
@@ -63,7 +63,7 @@ export const PetFrame = ({ pet, photo, crop, overlay, theme, size = "md", classN
   const n = theme || themeOf(pet);
   const t = THEMES[n - 1];
   const sm = size === "sm";
-  const src = photo ?? (pet?.photo_url ? imgSrc(pet.photo_url) : null);
+  const src = photo ?? (pet?.photo_url ? (size === "xl" ? imgSrc(pet.photo_url) : thumbSrc(pet.photo_url)) : null);
   const art = sm ? t.art.filter((a) => a.main) : t.art;
   return (
     <div data-testid={testId} data-theme-key={t.key} data-size={size} className={`pf pf-${size} ${className}`} style={{ "--pf-w": `${SIZES[size]}px`, "--pf-c": t.color, ...style }}>
@@ -71,7 +71,7 @@ export const PetFrame = ({ pet, photo, crop, overlay, theme, size = "md", classN
         {!sm && DOODLES.map(([a, x, y, r], i) => <img key={i} src={`/art/${a}.png`} alt="" className="pf-doodle" style={{ left: `${x}%`, top: `${y}%`, transform: `rotate(${r}deg)` }} />)}
         <div className={`pf-inner pf-in-${t.inner}`} style={t.inner === "garden" ? { clipPath: WAVETOP } : undefined}>
           <div className="pf-photo" style={t.clip ? { clipPath: t.clip } : undefined}>
-            {src ? <CropImg src={src} crop={crop ?? pet?.crop} alt={alt ?? pet?.name ?? ""} /> : <span className="pf-empty" />}
+            {src ? <CropImg src={src} crop={crop ?? pet?.crop} alt={alt ?? pet?.name ?? ""} lazy={size !== "xl" && !photo} /> : <span className="pf-empty" />}
             {overlay}
           </div>
         </div>

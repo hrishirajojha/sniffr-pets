@@ -6,6 +6,7 @@ import Frame, { useWidth } from "../components/Frame";
 import { KraftCard } from "../components/Patterns";
 import { Ledge } from "../components/Backs";
 import { PetFrame, THEMES } from "../components/PetFrame";
+import { thumbSrc } from "../lib/api";
 import { StepProgress, Tag, Peek } from "../components/Kit";
 import { ShareDialog, cardFor } from "../components/share/StoryCard";
 import { http, deviceId, setActivePet, errMsg, imgSrc, isDemo } from "../lib/api";
@@ -13,7 +14,8 @@ import { useSignedIn } from "../lib/session";
 import { getArea } from "../lib/theme";
 import { ping } from "../lib/hooks";
 import { PhotoAdjust, Finding } from "../components/PhotoAdjust";
-import { autoCrop, loadModel } from "../lib/crop";
+import { autoCrop, loadModel, DEFAULT_CROP } from "../lib/crop";
+import { shrinkPhoto, checkPhoto, PhotoError } from "../lib/photo";
 
 const QUIRKS = { dog: ["zoomies at 9pm", "steals socks", "scared of the vacuum", "professional napper"], cat: ["knocks things off tables", "3am zoomies", "sits in boxes", "judges you silently"],
   other: ["professional napper", "snack goblin", "secretly a menace", "loves cuddles"] };
@@ -34,7 +36,7 @@ const PhotoTips = () => {
       <ul className="mt-[1.4vh] grid grid-cols-3 gap-4 max-w-[520px]">
         {TIPS.map(([t, photo, crop], i) => (
           <li key={t} data-testid={`photo-tip-${i}`} className="flex flex-col items-start gap-[1vh] min-w-0">
-            <PetFrame photo={photo} crop={crop} theme={[2, 5, 8][i]} size="sm" style={{ "--pf-w": "clamp(64px, 12vh, 120px)" }} />
+            <PetFrame photo={thumbSrc(photo)} crop={crop} theme={[2, 5, 8][i]} size="sm" style={{ "--pf-w": "clamp(64px, 12vh, 120px)" }} />
             <span className="f-display text-[clamp(17px,2.5vh,22px)] leading-tight flex items-start gap-1.5">{t}<Check size={18} strokeWidth={3} color="#5E8A4F" aria-label="yes" className="shrink-0 mt-[3px]" /></span>
           </li>
         ))}
@@ -77,7 +79,7 @@ export default function Create() {
   // next never greys out: it says what is missing under the field and puts the cursor there
   const next = () => {
     const e = {};
-    if (step === 0 && !photo?.url) e.photo = photo ? "Hang on, the photo is still uploading" : "Your pet needs a photo first";
+    if (step === 0 && !photo?.preview) e.photo = photo ? "One moment, opening your photo" : "Your pet needs a photo first";
     if (step === 1 && !crop) e.photo = "Still finding the cutest angle. One moment";
     if (step === 3) { if (!f.name.trim()) e.name = "Your pet needs a name"; if (f.age === "" || !(Number(f.age) >= 0)) e.age = "Your pet needs an age"; }
     const k = Object.keys(e)[0];
@@ -86,18 +88,46 @@ export default function Create() {
     document.querySelector(`[data-testid="${k === "photo" ? "photo-drop-zone" : `input-${k}`}"]`)?.focus();
   };
 
+  // the photo shows at once from the device; a shrunk copy uploads in the background (one automatic retry)
+  const sent = useRef(null), small = useRef(null), touched = useRef(false);
+  const send = (id) => {
+    const go = async (tries) => {
+      try {
+        const fd = new FormData(); fd.append("file", small.current, `pet.${small.current.type === "image/webp" ? "webp" : "jpg"}`);
+        const { data } = await http.post("/upload", fd, { timeout: 60000, onUploadProgress: (e) => { if (job.current === id && e.total) setPhoto((p) => p && ({ ...p, progress: Math.min(0.97, e.loaded / e.total) })); } });
+        if (job.current === id) setPhoto((p) => p && ({ ...p, url: data.photo_url, upload_id: data.upload_id, uploading: false, failed: false, progress: 1 }));
+        return data;
+      } catch (e) {
+        if (tries > 0 && e?.response?.status !== 422 && e?.response?.status !== 400) return go(tries - 1);
+        if (job.current !== id) return null;
+        if (e?.response?.status === 422 || e?.response?.status === 400) { setPhoto(null); toast(errMsg(e, "That photo didn't upload. Try another one.")); } else setPhoto((p) => p && ({ ...p, uploading: false, failed: true, progress: 0 }));
+        return null;
+      }
+    };
+    setPhoto((p) => p && ({ ...p, uploading: true, failed: false, progress: 0.03 }));
+    sent.current = go(1);
+    return sent.current;
+  };
   const pick = async (fl) => {
     if (!fl) return;
-    const blob = URL.createObjectURL(fl);
     const id = ++job.current;
-    setPhoto({ preview: blob, uploading: true }); setAuto(null); setCrop(null);
-    autoCrop(blob).then((a) => { if (job.current === id) { setAuto(a); setCrop(a); } });
+    try { checkPhoto(fl); } catch (e) { return toast(e.message); }
+    const heic = /hei[cf]/i.test(fl.type) || /\.hei[cf]$/i.test(fl.name || "");
+    // a sensible crop straight away; the face finder refines it unless the owner has already moved the photo
+    touched.current = false; setAuto(null); setCrop({ ...DEFAULT_CROP });
+    setPhoto({ preview: heic ? null : URL.createObjectURL(fl), uploading: true, progress: 0.03 });
     try {
-      const fd = new FormData(); fd.append("file", fl);
-      const { data } = await http.post("/upload", fd, { timeout: 60000 });
-      setPhoto({ preview: imgSrc(data.photo_url), url: data.photo_url, upload_id: data.upload_id });
-    } catch (e) { setPhoto(null); toast(errMsg(e, "That photo didn't upload. Try another one.")); }
+      const { blob } = await shrinkPhoto(fl);
+      if (job.current !== id) return;
+      small.current = blob;
+      // from here on everything works on the small copy: the face finder, the crop step and the upload
+      const u = URL.createObjectURL(blob);
+      setPhoto((p) => p && ({ ...p, preview: u }));
+      autoCrop(u).then((c) => { if (job.current === id) { setAuto(c); if (!touched.current) setCrop(c); } });
+      send(id);
+    } catch (e) { if (job.current === id) { setPhoto(null); toast(e instanceof PhotoError ? e.message : "this photo type didn't work, try a JPG or screenshot"); } }
   };
+  const bar = photo && (photo.uploading || saving) && !photo.url && <span data-testid="upload-progress" role="progressbar" aria-label="uploading photo" aria-valuenow={Math.round((photo.progress || 0) * 100)} className="upload-bar"><i style={{ width: `${Math.round((photo.progress || 0) * 100)}%` }} /></span>;
   const has = (q) => quirks.some((x) => x.toLowerCase() === q.toLowerCase());
   const toggle = (q) => { if (has(q)) return setQuirks(quirks.filter((x) => x.toLowerCase() !== q.toLowerCase())); if (quirks.length >= 3) return toast("Three quirks max. Tap a picked one to swap it."); setQuirks([...quirks, q]); };
   const addCustom = () => { const q = custom.trim().slice(0, 40); if (!q) return; if (has(q)) return toast("That quirk is already picked."); if (quirks.length >= 3) return toast("Three quirks max."); setQuirks([...quirks, q]); setCustom(""); };
@@ -107,9 +137,13 @@ export default function Create() {
     if (saved) return saved;
     setSaving(true);
     try {
+      // only the very last step waits for the background upload
+      const up = photo.url ? photo : await (photo.failed ? send(job.current) : sent.current);
+      if (!up) { toast("The photo didn't upload. Tap retry on step 1, or try again."); return null; }
+      const ph = { url: up.url || up.photo_url, upload_id: up.upload_id };
       const a = getArea();
       const { data } = await http.post("/pets", { device_id: deviceId(), name: f.name.trim(), species: f.species, breed: f.breed.trim(), age: Number(f.age), traits: quirks, motto: motto.trim(), frame, crop,
-        photo_url: photo.url, upload_id: photo.upload_id, area: f.area.trim() || undefined, ...(a ? { lat: a.lat, lon: a.lon, country: a.country } : {}) });
+        photo_url: ph.url, upload_id: ph.upload_id, area: f.area.trim() || undefined, ...(a ? { lat: a.lat, lon: a.lon, country: a.country } : {}) });
       setActivePet({ id: data.id, name: data.name, photo_url: data.photo_url, species: data.species, frame: data.frame, crop: data.crop });
       setSaved(data); ping("profile");
       return data;
@@ -124,16 +158,18 @@ export default function Create() {
       {step === 0 && (
         <>
           <button type="button" data-testid="photo-drop-zone" onClick={() => file.current.click()} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); pick(e.dataTransfer.files[0]); }}
-            className="w-full min-h-[200px] lg:h-full rounded-[6px] border-2 border-dashed border-[var(--ink-2)] bg-transparent cursor-pointer flex flex-col items-center justify-center gap-2 p-6 text-center">
-            {photo ? <img src={photo.preview} alt="your pet" className="max-h-[200px] lg:max-h-[70%] rounded-[4px] object-contain" style={{ opacity: photo.uploading ? 0.5 : 1 }} />
+            className="relative overflow-hidden w-full min-h-[200px] lg:h-full rounded-[6px] border-2 border-dashed border-[var(--ink-2)] bg-transparent cursor-pointer flex flex-col items-center justify-center gap-2 p-6 text-center">
+            {photo?.preview ? <img data-testid="photo-preview" src={photo.preview} alt="your pet" className="max-h-[200px] lg:max-h-[70%] rounded-[4px] object-contain" />
               : <><span className="t-h3">Drop your floof here</span><span className="text-[16px] text-[var(--ink-2)]">or tap to pick a photo</span></>}
-            {photo && (photo.uploading || !crop) && <span data-testid="finding-angle-inline" className="flex items-center gap-2 text-[16px] text-[var(--ink-2)]"><img src="/art/prop-ball.png" alt="" className="w-6 h-6 object-contain" />finding the cutest angle…</span>}
+            {photo && !auto && !touched.current && <span data-testid="finding-angle-inline" className="flex items-center gap-2 text-[16px] text-[var(--ink-2)]"><img src="/art/prop-ball.png" alt="" className="w-6 h-6 object-contain" />finding the cutest angle…</span>}
+            {bar}
           </button>
+          {photo?.failed && <button type="button" data-testid="upload-retry-btn" className="btn-text mt-2" onClick={() => send(job.current)}>retry</button>}
           <img src="/art/critter-golden-sitting.png" alt="" className="hidden lg:block absolute right-1 bottom-1 w-[20%] max-h-[32%] object-contain pointer-events-none" />
           <input ref={file} data-testid="photo-file-input" type="file" accept="image/*" className="hidden" onChange={(e) => pick(e.target.files[0])} />
         </>
       )}
-      {step === 1 && (crop ? <PhotoAdjust src={photo.preview} crop={crop} auto={auto} onChange={setCrop} w={desk ? "min(92cqw, calc((100cqh - 132px) * 0.76))" : undefined} /> : <Finding />)}
+      {step === 1 && (crop ? <PhotoAdjust src={photo.preview} crop={crop} auto={auto} onChange={(c) => { touched.current = true; setCrop(c); }} w={desk ? "min(92cqw, calc((100cqh - 132px) * 0.76))" : undefined} /> : <Finding />)}
       {step === 2 && (
         <div data-testid="frame-grid" className="grid grid-cols-3 gap-3 lg:gap-[1.2cqh] justify-items-center w-full lg:w-auto">
           {THEMES.map((t, i) => (
@@ -146,6 +182,7 @@ export default function Create() {
         </div>
       )}
       {step >= 3 && live}
+      {step === 5 && bar && <span className="relative block w-full max-w-[420px] h-[4px] mt-2">{bar}</span>}
     </>
   );
   const HINTS = ["A clear, bright photo of their face works best. You can move and zoom it on the next step.", "Drag the photo to move it. Scroll or pinch to zoom. The face goes in the middle.", `Nine notepad pages. Picked: ${THEMES[frame - 1].name}. You can change it any time.`];

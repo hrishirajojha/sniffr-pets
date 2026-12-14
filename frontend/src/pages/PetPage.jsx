@@ -12,7 +12,8 @@ import { AdjustOverlay } from "../components/PhotoAdjust";
 import { ShareDialog, cardFor } from "../components/share/StoryCard";
 import { Sheet } from "../components/Sheet";
 import { EmptyState, Loading, Tag, Peek } from "../components/Kit";
-import { http, deviceId, shareLink, getActivePet, setActivePet, errMsg, ev, imgSrc } from "../lib/api";
+import { shrinkPhoto } from "../lib/photo";
+import { http, deviceId, shareLink, getActivePet, setActivePet, errMsg, ev, imgSrc, thumbSrc } from "../lib/api";
 import { deckGeoParams, useArea } from "../lib/theme";
 import { ping } from "../lib/hooks";
 import { autoCrop } from "../lib/crop";
@@ -99,7 +100,8 @@ const OwnerActions = ({ pet, onPet, onShare, slot }) => {
     if (!file) return;
     setBusy2(true);
     try {
-      const fd = new FormData(); fd.append("file", file);
+      const { blob } = await shrinkPhoto(file);
+      const fd = new FormData(); fd.append("file", blob, "pet.webp");
       const { data } = await http.post("/upload", fd, { timeout: 60000 });
       await setSecond({ photo2: data.photo_url, photo2_crop: await autoCrop(imgSrc(data.photo_url)) }, "Second photo added.");
     } catch (err) { toast(errMsg(err, "That photo didn't upload. Try another one.")); setBusy2(false); }
@@ -124,7 +126,7 @@ const OwnerActions = ({ pet, onPet, onShare, slot }) => {
       <div data-testid="second-photo" className="mt-8 pt-5 lg:mt-0 lg:pt-0 border-t lg:border-t-0 border-[var(--rule)]">
         <p className="kicker">Second photo</p>
         <div className="mt-3 flex items-center gap-4">
-          {photo2 && <img data-testid="second-photo-thumb" src={imgSrc(photo2)} alt="" className="w-[72px] h-[72px] object-cover shrink-0 border border-[var(--rule)]" />}
+          {photo2 && <img data-testid="second-photo-thumb" src={thumbSrc(photo2)} alt="" width="72" height="72" loading="lazy" className="w-[72px] h-[72px] object-cover shrink-0 border border-[var(--rule)]" />}
           <div>
             <p className="caption !text-[16px] lg:hidden">{photo2 ? "Shown on your meet-my-pet card." : "Add one more shot for your meet-my-pet card."}</p>
             <div className="flex flex-wrap items-center gap-x-6">

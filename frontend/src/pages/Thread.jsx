@@ -1,3 +1,4 @@
+import { shrinkPhoto } from "../lib/photo";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ping } from "../lib/hooks";
 import { PawSpinner } from "../components/PetBits";
@@ -165,7 +166,9 @@ export default function Thread({ embedId, onClose }) {
     } else { setText(c === "send a paw" ? "*sends a paw*" : c); setPre(null); }
   };
   const onPhoto = async (f) => {
-    const fd = new FormData(); fd.append("file", f);
+    let small = f;
+    try { small = (await shrinkPhoto(f)).blob; } catch (e) { return toast(e.message); }
+    const fd = new FormData(); fd.append("file", small, "pet.webp");
     const t = toast.loading("checking for floof…");
     try { const { data: m } = await api.post(`/conversations/${id}/photo`, fd); merge([m]); }
     catch (e) { toast.error(errMsg(e)); }

@@ -187,6 +187,7 @@ async def upload(file: UploadFile = File(...)):
     luma = await asyncio.to_thread(services.luma, jpg)
     uid, jpg, orig = await asyncio.to_thread(services.save_original, jpg)
     await add_file(orig, "image/webp")
+    await add_file(services.thumb_path(orig), "image/webp")
     url = f"/api/files/{orig}"
     await db.uploads.insert_one({"id": uid, "status": "done", "photo_url": url, "orig_path": orig, "cutout": False, "photo_luma": luma, "created_at": now().isoformat()})
     return {"upload_id": uid, "photo_url": url, "cutout": False, "status": "done"}
@@ -255,10 +256,24 @@ async def upload_status(uid: str):
 
 
 @api.get("/files/{path:path}")
-async def files(path: str):
+async def files(path: str, w: Optional[int] = None):
     rec = await db.files.find_one({"storage_path": path, "is_deleted": False})
     if not rec:
         raise HTTPException(404, "not found")
+    if w and not path.endswith("_t.webp"):
+        # small version for cards and lists; made once for photos uploaded before thumbnails existed
+        tp = services.thumb_path(path)
+        trec = await db.files.find_one({"storage_path": tp, "is_deleted": False})
+        if not trec:
+            try:
+                data, _ = await asyncio.to_thread(services.get_object, path)
+                await asyncio.to_thread(lambda: services.put_object(tp, services.to_webp(data, services.THUMB), "image/webp"))
+                await add_file(tp, "image/webp")
+                trec = {"content_type": "image/webp"}
+            except Exception as e:
+                logger.warning("thumbnail failed %s: %s", path, e)
+        if trec:
+            path, rec = tp, trec
     hit = FILE_CACHE.get(path)
     if hit is None:
         try:
