@@ -386,8 +386,10 @@ img[src*="/stickers/icon-"] { max-width: 48px; max-height: 48px; object-fit: con
 .snap-cluster i:first-child { margin-left: 0; }
 .snap-cluster b { position: absolute; right: -6px; top: -6px; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 999px; background-color: #9A5B3C; color: #fff; border: 2px solid #fff; font: 700 13px/20px system-ui, sans-serif; text-align: center; }
 .place-sq { width: 28px; height: 28px; border-radius: 8px; border: 2px solid #fff; background-color: var(--k); color: #fff; box-shadow: 0 2px 6px rgba(59,42,32,.25); display: flex; align-items: center; justify-content: center; }
+.place-sq.is-likely { background-color: #FFF8EC; color: var(--k); border-color: var(--k); border-style: dashed; border-width: 1.5px; }
 .map-sheet .place-sq { width: 40px; height: 40px; border-radius: 11px; }
 .map-sheet { position: absolute; z-index: 6; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(440px, calc(100% - 24px)); background-color: #FFFBF3; border-radius: 22px; box-shadow: 0 14px 40px rgba(59,42,32,.24); padding: 16px 18px 14px; }
+.map-sheet .btn { height: 40px; min-height: 40px; padding: 0 14px; font-size: 15px; }
 .map-sheet.rise { animation: sheetUp .22s ease-out both; }
 @keyframes sheetUp { from { opacity: 0; transform: translate(-50%, 16px); } to { opacity: 1; transform: translate(-50%, 0); } }
 .map-sheet-x { position: absolute; right: 10px; top: 10px; width: 32px; height: 32px; border-radius: 50%; border: 0; background-color: rgba(59,42,32,.07); color: #3B2A20; display: flex; align-items: center; justify-content: center; cursor: pointer; }

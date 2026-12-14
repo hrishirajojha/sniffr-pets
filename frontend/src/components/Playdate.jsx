@@ -13,7 +13,8 @@ const DAYS = ["today", "tomorrow", "saturday", "sunday"];
 const TIMES = ["morning", "afternoon", "evening"];
 
 // replace = an open invite being moved to another day (keeps its park)
-export const PlaydateSheet = ({ open, onClose, mid, onPosted, replace = null }) => {
+// preset = a place picked on the near-you map
+export const PlaydateSheet = ({ open, onClose, mid, onPosted, replace = null, preset = null }) => {
   const [area, setArea] = useState(getArea());
   const [spots, setSpots] = useState(null);
   const [them, setThem] = useState("them");
@@ -30,7 +31,7 @@ export const PlaydateSheet = ({ open, onClose, mid, onPosted, replace = null }) 
     if (!open) return undefined;
     const id = ++run.current;
     let timer;
-    const kept = replace?.place ? [replace.place] : [];
+    const kept = replace?.place ? [replace.place] : preset ? [preset] : [];
     setSpots(kept.length ? kept : null); setPick(kept[0]?.name || null); setTyped(""); setSlow(false);
     setDay(replace ? DAYS[(DAYS.indexOf(replace.day) + 1) % DAYS.length] : "saturday"); setTime(replace?.time || "morning");
     if (!area) return undefined;
@@ -51,13 +52,14 @@ export const PlaydateSheet = ({ open, onClose, mid, onPosted, replace = null }) 
     }).catch(() => { if (run.current === id) { setSlow(true); setSpots((s) => s || []); } });
     ask(0);
     return () => { clearTimeout(giveUp); clearTimeout(timer); };
-  }, [open, area, mid, replace]);
+  }, [open, area, mid, replace, preset]);
 
   const name = typed.trim() || pick;
   const post = async () => {
     setBusy(true);
     try {
-      const { data } = await api.post(`/conversations/${mid}/playdate`, { name, day, time, custom: !!typed.trim() || (near.some((p) => p.name === name) && !(spots || []).some((x) => x.name === name)), ...(replace ? { replaces: replace.id } : {}) });
+      const place = typed.trim() ? null : [preset, ...near].find((p) => p && p.name === name);
+      const { data } = await api.post(`/conversations/${mid}/playdate`, { name, day, time, custom: !!typed.trim() || !!place, ...(place ? { lat: place.lat, lon: place.lon, kind: place.dog_park ? "dog_park" : place.kind } : {}), ...(replace ? { replaces: replace.id } : {}) });
       onPosted(data); onClose();
     } catch (e) { toast(errMsg(e, "Couldn't send that. Try again.")); }
     setBusy(false);
@@ -73,7 +75,7 @@ export const PlaydateSheet = ({ open, onClose, mid, onPosted, replace = null }) 
         </div>
       ) : spots === null ? <div className="py-8"><Loading /></div> : (
         <>
-          <p className="kicker mt-5">Park · roughly between you and {them}'s human</p>
+          <p className="kicker mt-5">{preset ? "Meeting spot" : `Park · roughly between you and ${them}'s human`}</p>
           {spots.length > 0 && (
             <ul data-testid="playdate-spots" className="mt-2 border-b border-[var(--rule)]">
               {spots.map((s, i) => {

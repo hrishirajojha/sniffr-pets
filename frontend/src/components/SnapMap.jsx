@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { LocateFixed, MapPin, Navigation, X, Clock } from "lucide-react";
-import { http, deviceId, thumbSrc } from "../lib/api";
+import { LocateFixed, MapPin, Navigation, X, Clock, ArrowLeft } from "lucide-react";
+import { toast } from "@/lib/toast";
+import { PlaydateSheet } from "./Playdate";
+import { PetFrame, CropImg } from "./PetFrame";
+import { http, api, deviceId, thumbSrc } from "../lib/api";
 import { cropCss } from "../lib/crop";
 import { askArea } from "../lib/theme";
-import { CropImg } from "./PetFrame";
 import { SwipeButtons } from "./SwipeDeck";
 import { Tag } from "./Kit";
 
@@ -69,23 +71,55 @@ const PetSheet = ({ pet, busy, onAction, onClose }) => {
   );
 };
 
-const PlaceSheet = ({ place, here, onClose }) => (
-  <div data-testid="map-place-sheet" role="dialog" aria-label={place.name} className="map-sheet rise">
-    <button type="button" data-testid="map-sheet-close" aria-label="close" onClick={onClose} className="map-sheet-x"><X size={18} /></button>
-    <div className="flex gap-3 items-start pr-7">
-      <span className={`place-sq k-${place.kind} shrink-0`} dangerouslySetInnerHTML={{ __html: svg(place.kind, 18) }} />
-      <div className="min-w-0 flex-1">
-        <h2 data-testid="map-place-name" className="f-display text-[24px] leading-tight">{place.name}</h2>
-        <p data-testid="map-place-meta" className="caption mt-0.5">{place.dog_park ? "Dog park" : KIND_LABEL[place.kind]}{here ? ` · ${away(km(here.lat, here.lon, place.lat, place.lon))}` : ""}</p>
-        {place.address && <p data-testid="map-place-address" className="mt-1.5 text-[15px] text-[var(--ink-2)] flex items-start gap-1.5"><MapPin size={14} className="shrink-0 mt-[3px]" />{place.address}</p>}
-        {place.hours && <p data-testid="map-place-hours" className="mt-1 text-[15px] text-[var(--ink-2)] flex items-start gap-1.5"><Clock size={14} className="shrink-0 mt-[3px]" />{place.hours}</p>}
+const placeKind = (p) => (p.dog_park ? "Dog park" : p.likely ? "Likely pet-friendly café · outdoor seating" : KIND_LABEL[p.kind]);
+// directions, or an invite: pick one of your matches, then the usual playdate sheet opens with this spot filled in
+const PlaceSheet = ({ place, here, allowed, onGate, onClose }) => {
+  const nav = useNavigate();
+  const [who, setWho] = useState(null);
+  const [mid, setMid] = useState(null);
+  useEffect(() => { setWho(null); setMid(null); }, [place.id]);
+  const plan = () => {
+    if (!allowed) return onGate();
+    setWho("loading");
+    api.get("/inbox").then((r) => { if (!r.data.length) { setWho(null); toast("No matches yet. Sniff a few pets first, then invite one here."); } else setWho(r.data); })
+      .catch(() => { setWho(null); toast("Add your pet and match with someone first, then invite them here."); });
+  };
+  return (
+    <div data-testid="map-place-sheet" role="dialog" aria-label={place.name} className="map-sheet rise">
+      <button type="button" data-testid="map-sheet-close" aria-label="close" onClick={onClose} className="map-sheet-x"><X size={18} /></button>
+      <div className="flex gap-3 items-start pr-7">
+        <span className={`place-sq k-${place.kind} ${place.likely ? "is-likely" : ""} shrink-0`} dangerouslySetInnerHTML={{ __html: svg(place.kind, 18) }} />
+        <div className="min-w-0 flex-1">
+          <h2 data-testid="map-place-name" className="f-display text-[24px] leading-tight">{place.name}</h2>
+          <p data-testid="map-place-meta" className="caption mt-0.5">{placeKind(place)}{here ? ` · ${away(km(here.lat, here.lon, place.lat, place.lon))}` : ""}</p>
+          {place.likely && <p data-testid="map-place-likely-note" className="mt-1 text-[14px] text-[var(--ink-2)]">Not confirmed. Ask before bringing your pet inside.</p>}
+          {place.address && <p data-testid="map-place-address" className="mt-1.5 text-[15px] text-[var(--ink-2)] flex items-start gap-1.5"><MapPin size={14} className="shrink-0 mt-[3px]" />{place.address}</p>}
+          {place.hours && <p data-testid="map-place-hours" className="mt-1 text-[15px] text-[var(--ink-2)] flex items-start gap-1.5"><Clock size={14} className="shrink-0 mt-[3px]" />{place.hours}</p>}
+        </div>
       </div>
+      {Array.isArray(who) ? (
+        <div data-testid="map-playdate-matches" className="mt-4">
+          <p className="kicker flex items-center gap-2"><button type="button" data-testid="map-playdate-back" aria-label="back" onClick={() => setWho(null)} className="bg-transparent border-0 p-0 cursor-pointer text-inherit flex"><ArrowLeft size={15} /></button>Invite who?</p>
+          <div className="mt-2 flex gap-3 overflow-x-auto hide-scroll pb-1">
+            {who.map((m) => (
+              <button key={m.id} type="button" data-testid={`map-playdate-match-${m.id}`} onClick={() => setMid(m.id)} className="shrink-0 bg-transparent border-0 p-0 cursor-pointer flex flex-col items-center gap-1">
+                <PetFrame pet={m.pet} size="sm" style={{ "--pf-w": "60px" }} /><span className="f-display text-[17px] max-w-[76px] truncate">{m.pet.name}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div className="mt-4 flex flex-wrap gap-3">
+          <a data-testid="map-place-directions" href={directions(place)} target="_blank" rel="noopener noreferrer" className="btn"><Navigation size={16} />directions</a>
+          <button type="button" data-testid="map-place-playdate" disabled={who === "loading"} onClick={plan} className="btn">{who === "loading" ? "fetching…" : "plan a playdate here"}</button>
+        </div>
+      )}
+      <PlaydateSheet open={!!mid} mid={mid} preset={place} onClose={() => setMid(null)} onPosted={() => nav(`/chat/${mid}`)} />
     </div>
-    <a data-testid="map-place-directions" href={directions(place)} target="_blank" rel="noopener noreferrer" className="btn mt-4"><Navigation size={16} />directions</a>
-  </div>
-);
+  );
+};
 
-export const SnapMap = ({ area, send, onCards, onAskCity }) => {
+export const SnapMap = ({ area, send, onCards, onAskCity, allowed, onGate }) => {
   const box = useRef(null), mapRef = useRef(null), pins = useRef(new Map()), spots = useRef(new Map()), got = useRef(null), poll = useRef(null);
   const [ready, setReady] = useState(false);
   const [pets, setPets] = useState([]);
@@ -194,7 +228,7 @@ export const SnapMap = ({ area, send, onCards, onAskCity }) => {
     spots.current.forEach((m, id) => { if (!want.has(id)) { m.remove(); spots.current.delete(id); } });
     want.forEach((p, id) => {
       if (spots.current.has(id)) return;
-      const el = document.createElement("button"); el.type = "button"; el.className = `place-sq k-${p.kind}`; el.dataset.testid = `map-place-${p.kind}`; el.title = `${p.name} · ${p.dog_park ? "Dog park" : KIND_LABEL[p.kind]}`;
+      const el = document.createElement("button"); el.type = "button"; el.className = `place-sq k-${p.kind}${p.likely ? " is-likely" : ""}`; el.dataset.testid = `map-place-${p.kind}`; el.title = `${p.name} · ${placeKind(p)}`;
       el.innerHTML = svg(p.kind); el.onclick = () => live.current.setSel({ place: p });
       spots.current.set(id, new maplibregl.Marker({ element: el }).setLngLat([p.lon, p.lat]).addTo(map)); el.setAttribute("aria-label", el.title);
     });
@@ -229,7 +263,7 @@ export const SnapMap = ({ area, send, onCards, onAskCity }) => {
       </div>
       <button type="button" data-testid="map-locate-btn" aria-label="locate me" title="locate me" disabled={locating} onClick={locate} className="snap-locate"><LocateFixed size={20} /></button>
       {sel?.pet && <PetSheet pet={sel.pet} busy={busy} onAction={act} onClose={() => setSel(null)} />}
-      {sel?.place && <PlaceSheet place={sel.place} here={area} onClose={() => setSel(null)} />}
+      {sel?.place && <PlaceSheet place={sel.place} here={area} allowed={allowed} onGate={onGate} onClose={() => setSel(null)} />}
     </div>
   );
 };

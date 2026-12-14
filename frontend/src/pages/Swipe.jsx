@@ -171,7 +171,7 @@ export default function Swipe() {
   if (view === "map") return (
     <Frame app wide full>
       <div data-testid="near-you-page" className="h-full w-full">
-        <Suspense fallback={<div className="h-full flex items-center justify-center"><Loading /></div>}><SnapMap area={area} send={send} onCards={() => setView("deck")} onAskCity={() => setAskLoc(true)} /></Suspense>
+        <Suspense fallback={<div className="h-full flex items-center justify-center"><Loading /></div>}><SnapMap area={area} send={send} onCards={() => setView("deck")} onAskCity={() => setAskLoc(true)} allowed={allowed} onGate={() => setGate(true)} /></Suspense>
       </div>
       {overlays}
     </Frame>

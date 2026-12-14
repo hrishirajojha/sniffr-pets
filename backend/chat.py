@@ -430,6 +430,9 @@ class PlaydateIn(BaseModel):
     time: Literal["morning", "afternoon", "evening"]
     custom: bool = False
     replaces: Optional[str] = Field(default=None, max_length=40)
+    lat: Optional[float] = Field(default=None, ge=-90, le=90)
+    lon: Optional[float] = Field(default=None, ge=-180, le=180)
+    kind: Optional[Literal["cafe", "vet", "park", "shop", "groomer", "dog_park"]] = None
 
 
 @router.post("/conversations/{mid}/playdate")
@@ -441,7 +444,9 @@ async def post_playdate(mid: str, body: PlaydateIn, who=Depends(chat_actor)):
     if not spot and old and (old.get("place") or {}).get("name") == body.name:
         spot = old["place"]
     if not spot and body.custom and body.name.strip():
-        spot = {"name": clean_text(body.name.strip())[:60], "kind": "park", "custom": True}
+        spot = {"name": clean_text(body.name.strip())[:60], "kind": body.kind or "park", "custom": True}
+        if body.lat is not None and body.lon is not None:
+            spot.update({"lat": round(body.lat, 5), "lon": round(body.lon, 5)})
     if not spot:
         raise HTTPException(400, "pick one of the suggested spots")
     if old:

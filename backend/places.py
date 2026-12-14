@@ -40,6 +40,10 @@ def _cells(s, w, n, e):
     return [(i, j) for i in range(math.floor(s / CELL), math.floor(n / CELL) + 1) for j in range(math.floor(w / CELL), math.floor(e / CELL) + 1)]
 
 
+def _sure(t):
+    return t.get("dog") in ("yes", "leashed", "outside") or bool(PET_NAME.search(t.get("name", "")))
+
+
 def _kind(t):
     if t.get("amenity") == "veterinary":
         return "vet"
@@ -49,7 +53,7 @@ def _kind(t):
         return "shop"
     if t.get("leisure") in ("dog_park", "park"):
         return "park"
-    if t.get("amenity") == "cafe" and (t.get("dog") in ("yes", "leashed", "outside") or PET_NAME.search(t.get("name", ""))):
+    if t.get("amenity") == "cafe" and (_sure(t) or (t.get("outdoor_seating") == "yes" and t.get("dog") != "no" and t.get("name"))):
         return "cafe"
     return None
 
@@ -63,7 +67,7 @@ def _place(e):
     dog = t.get("leisure") == "dog_park"
     street = " ".join(x for x in (t.get("addr:housenumber"), t.get("addr:street")) if x)
     addr = ", ".join(x for x in (street, t.get("addr:suburb") or t.get("addr:neighbourhood"), t.get("addr:city")) if x)
-    return {"id": f"{e['type'][0]}{e['id']}", "name": (t.get("name:en") or t.get("name") or ("Dog park" if dog else LABEL[kind]))[:80], "kind": kind, "dog_park": dog,
+    return {"id": f"{e['type'][0]}{e['id']}", "name": (t.get("name:en") or t.get("name") or ("Dog park" if dog else LABEL[kind]))[:80], "kind": kind, "dog_park": dog, "likely": kind == "cafe" and not _sure(t),
             "lat": round(la, 5), "lon": round(lo, 5), "address": addr[:120] or None, "hours": (t.get("opening_hours") or "")[:120] or None}
 
 
@@ -72,7 +76,7 @@ async def _fetch(cells):
     w, e = min(c[1] for c in cells) * CELL, (max(c[1] for c in cells) + 1) * CELL
     b = f"({s:.4f},{w:.4f},{n:.4f},{e:.4f})"
     q = (f'[out:json][timeout:25];(nwr["amenity"="veterinary"]{b};nwr["shop"~"^(pet|pet_grooming)$"]{b};nwr["leisure"="dog_park"]{b};nwr["leisure"="park"]["name"]{b};'
-         f'nwr["amenity"="cafe"]["dog"~"^(yes|leashed|outside)$"]{b};nwr["amenity"="cafe"]["name"~"(^|[^a-z])(pets?|paws?|dogs?)([^a-z]|$)",i]{b};);out center tags 4000;')
+         f'nwr["amenity"="cafe"]["dog"~"^(yes|leashed|outside)$"]{b};nwr["amenity"="cafe"]["outdoor_seating"="yes"]["name"]{b};nwr["amenity"="cafe"]["name"~"(^|[^a-z])(pets?|paws?|dogs?)([^a-z]|$)",i]{b};);out center tags 4000;')
     j = await _post(q)
     by = {}
     for el in j.get("elements", []):
@@ -82,7 +86,7 @@ async def _fetch(cells):
     at = datetime.now(timezone.utc).isoformat()
     for i in range(math.floor(s / CELL + 1e-6), math.floor(n / CELL - 1e-6) + 1):
         for k in range(math.floor(w / CELL + 1e-6), math.floor(e / CELL - 1e-6) + 1):
-            await db.place_cells.update_one({"key": f"{i}:{k}"}, {"$set": {"key": f"{i}:{k}", "places": list(by.get((i, k), {}).values()), "at": at}}, upsert=True)
+            await db.place_cells.update_one({"key": f"v2:{i}:{k}"}, {"$set": {"key": f"v2:{i}:{k}", "places": list(by.get((i, k), {}).values()), "at": at}}, upsert=True)
 
 
 @router.get("/map/places")
@@ -90,13 +94,13 @@ async def map_places(s: float = Query(..., ge=-90, le=90), w: float = Query(...,
     if not (s < n and w < e) or n - s > 0.5 or e - w > 0.7:
         raise HTTPException(422, "zoom in to see pet places")
     cells = _cells(s, w, n, e)
-    keys = [f"{i}:{k}" for i, k in cells]
+    keys = [f"v2:{i}:{k}" for i, k in cells]
     hits = {h["key"]: h async for h in db.place_cells.find({"key": {"$in": keys}}, {"_id": 0})}
     old = datetime.now(timezone.utc) - TTL
-    need = [c for c in cells if f"{c[0]}:{c[1]}" not in hits or datetime.fromisoformat(hits[f"{c[0]}:{c[1]}"]["at"]) < old]
+    need = [c for c in cells if f"v2:{c[0]}:{c[1]}" not in hits or datetime.fromisoformat(hits[f"v2:{c[0]}:{c[1]}"]["at"]) < old]
     pending = failed = False
     if need:
-        tag = ",".join(sorted(f"{i}:{k}" for i, k in need))
+        tag = ",".join(sorted(f"v2:{i}:{k}" for i, k in need))
         task = _busy.get(tag)
         if not task:
             task = _busy[tag] = asyncio.create_task(_fetch(need))
@@ -118,5 +122,6 @@ async def map_places(s: float = Query(..., ge=-90, le=90), w: float = Query(...,
                 out.append(p)
     out.sort(key=lambda p: _dist(cla, clo, p["lat"], p["lon"]))
     parks = [p for p in out if p["kind"] == "park" and not p["dog_park"]]
-    rest = [p for p in out if not (p["kind"] == "park" and not p["dog_park"])]
-    return {"places": rest[:220] + parks[:90], "pending": pending, "failed": failed}
+    maybe = [p for p in out if p.get("likely")]
+    rest = [p for p in out if not (p["kind"] == "park" and not p["dog_park"]) and not p.get("likely")]
+    return {"places": rest[:220] + maybe[:70] + parks[:90], "pending": pending, "failed": failed}
