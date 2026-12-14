@@ -368,3 +368,7 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 - Left panel: top 3 + "see the top 10" pinned bottom. Right panel (`.side-panel/.side-mid/.side-foot`, `.spot-row` min 12px padding, rows flex to fill): parks, optional "Pet cafés nearby" (2 parks + 2 cafés at ≥860px tall, 2+1 at ≥760, none below; no cafés → 3 parks), then "view the map", note, OSM credit pinned bottom. "open in maps" is small, Instrument Serif.
 - Map (/swipe?view=map): "filter" button top-left → checklist with colour keys; "back to pets" ✕ top-right. Places wait for pet pins (max 1.2 s). Optional `REACT_APP_MAPTILER_KEY` switches tiles to MapTiler positron (falls back to Carto); key not provided yet, untested.
 - Tested: iteration_37 (all pass; tester added missing `import re` in server.py). Side-panel spread self-tested only (no scroll at 1440×900, 1280×800, 1280×720).
+
+## Dec 2026 — Fonts + favicon (preview only)
+- Type system: Sniffr Display = logo only (.f-wm, .rh-word); Bricolage Grotesque 500/600 (`--ui`, Google Fonts) = all controls (buttons, chips, nav, inputs, placeholders, toasts, counters, Clerk widget); Instrument Serif = headings/reading text, kickers, read-only dashed quirk labels. Button sizes: 56/18 (.btn-red/.btn-lg), 44/15 (.btn), 30/13 + 14px icon (.btn-text/.btn-sm). Tested iteration_38 (pass; tester fixed Clerk social button/input font).
+- Favicon: public/favicon.ico, favicon.svg, apple-touch-icon.png, icon-192.png, icon-512.png, site.webmanifest; head links + theme-color #3B2A20 in public/index.html.
