@@ -1,13 +1,11 @@
-import { ArrowLeft, Plus, Check } from "lucide-react";
+import { ArrowLeft, Plus, Check, ImagePlus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "@/lib/toast";
 import Frame, { useWidth } from "../components/Frame";
-import { KraftCard } from "../components/Patterns";
-import { Ledge } from "../components/Backs";
-import { PetFrame, THEMES } from "../components/PetFrame";
+import { PetFrame, CropImg, THEMES } from "../components/PetFrame";
 import { thumbSrc } from "../lib/api";
-import { StepProgress, Tag, Peek } from "../components/Kit";
+import { Tag, Peek } from "../components/Kit";
 import { ShareDialog, cardFor } from "../components/share/StoryCard";
 import { http, deviceId, setActivePet, errMsg, imgSrc, isDemo } from "../lib/api";
 import { useSignedIn } from "../lib/session";
@@ -29,21 +27,24 @@ const TIPS = [
   ["good daylight", "https://images.pexels.com/photos/20053923/pexels-photo-20053923.jpeg?auto=compress&cs=tinysrgb&w=800", {"focalX": 0.4638, "focalY": 0.4117, "zoom": 1, "rotation": 0}],
   ["not too far away", "https://images.pexels.com/photos/17437047/pexels-photo-17437047.jpeg?auto=compress&cs=tinysrgb&w=800", {"focalX": 0.4847, "focalY": 0.3439, "zoom": 1, "rotation": 0}],
 ];
-const PhotoTips = () => {
-  return (
-    <div data-testid="photo-tips" className="mt-[2.4vh]">
-      <p className="kicker">What makes a great photo</p>
-      <ul className="mt-[1.4vh] grid grid-cols-3 gap-4 max-w-[520px]">
-        {TIPS.map(([t, photo, crop], i) => (
-          <li key={t} data-testid={`photo-tip-${i}`} className="flex flex-col items-start gap-[1vh] min-w-0">
-            <PetFrame photo={thumbSrc(photo)} crop={crop} theme={[2, 5, 8][i]} size="sm" style={{ "--pf-w": "clamp(64px, 12vh, 120px)" }} />
-            <span className="f-display text-[clamp(17px,2.5vh,22px)] leading-tight flex items-start gap-1.5">{t}<Check size={18} strokeWidth={3} color="#5E8A4F" aria-label="yes" className="shrink-0 mt-[3px]" /></span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-};
+const PhotoTips = () => (
+  <div data-testid="photo-tips" className="mt-[2.6vh]">
+    <p className="kicker">What makes a great photo</p>
+    <ul className="mt-[1.4vh] grid grid-cols-3 gap-4 max-w-[480px]">
+      {TIPS.map(([t, photo, crop], i) => (
+        <li key={t} data-testid={`photo-tip-${i}`} className="min-w-0">
+          <div className="tip-photo"><CropImg src={thumbSrc(photo)} crop={crop} lazy /></div>
+          <p className="mt-2 text-[15px] leading-snug text-[var(--ink-2)] flex items-start gap-1.5"><Check size={15} strokeWidth={2.5} color="#5E8A4F" aria-label="yes" className="shrink-0 mt-[3px]" />{t}</p>
+        </li>
+      ))}
+    </ul>
+  </div>
+);
+const Steps = ({ step }) => (
+  <div data-testid="step-progress" role="progressbar" aria-label={`step ${step} of 6`} aria-valuemin={1} aria-valuemax={6} aria-valuenow={step} className="step-bar">
+    {[1, 2, 3, 4, 5, 6].map((i) => <i key={i} className={i <= step ? "on" : ""} />)}
+  </div>
+);
 const Err = ({ k, errs }) => (errs[k] ? <p role="alert" data-testid={`error-${k}`} className="field-err">{errs[k]}</p> : null);
 
 export default function Create() {
@@ -158,14 +159,13 @@ export default function Create() {
       {step === 0 && (
         <>
           <button type="button" data-testid="photo-drop-zone" onClick={() => file.current.click()} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); pick(e.dataTransfer.files[0]); }}
-            className="relative overflow-hidden w-full min-h-[200px] lg:h-full rounded-[6px] border-2 border-dashed border-[var(--ink-2)] bg-transparent cursor-pointer flex flex-col items-center justify-center gap-2 p-6 text-center">
+            className="drop-zone relative overflow-hidden w-full min-h-[220px] lg:h-full cursor-pointer flex flex-col items-center justify-center gap-2 p-6 text-center">
             {photo?.preview ? <img data-testid="photo-preview" src={photo.preview} alt="your pet" className="max-h-[200px] lg:max-h-[70%] rounded-[4px] object-contain" />
-              : <><span className="t-h3">Drop your floof here</span><span className="text-[16px] text-[var(--ink-2)]">or tap to pick a photo</span></>}
-            {photo && !auto && !touched.current && <span data-testid="finding-angle-inline" className="flex items-center gap-2 text-[16px] text-[var(--ink-2)]"><img src="/art/prop-ball.png" alt="" className="w-6 h-6 object-contain" />finding the cutest angle…</span>}
+              : <><ImagePlus size={30} strokeWidth={1.5} color="#9A5B3C" aria-hidden="true" className="mb-2" /><span className="f-display text-[28px] leading-tight">Drop your floof here</span><span className="text-[15px] text-[var(--ink-2)]">or tap to pick a photo</span></>}
+            {photo && !auto && !touched.current && <span data-testid="finding-angle-inline" className="text-[15px] text-[var(--ink-2)]">finding the cutest angle…</span>}
             {bar}
           </button>
           {photo?.failed && <button type="button" data-testid="upload-retry-btn" className="btn-text mt-2" onClick={() => send(job.current)}>retry</button>}
-          <img src="/art/critter-golden-sitting.png" alt="" className="hidden lg:block absolute right-1 bottom-1 w-[20%] max-h-[32%] object-contain pointer-events-none" />
           <input ref={file} data-testid="photo-file-input" type="file" accept="image/*" className="hidden" onChange={(e) => pick(e.target.files[0])} />
         </>
       )}
@@ -174,9 +174,9 @@ export default function Create() {
         <div data-testid="frame-grid" className="grid grid-cols-3 gap-3 lg:gap-[1.2cqh] justify-items-center w-full lg:w-auto">
           {THEMES.map((t, i) => (
             <button key={t.key} type="button" data-testid={`frame-option-${t.key}`} aria-pressed={frame === i + 1} aria-label={t.name} onClick={() => setFrame(i + 1)}
-              className="relative p-1.5 lg:p-1 bg-transparent cursor-pointer rounded-[8px] border-0 w-full max-w-[190px] lg:w-auto lg:max-w-none" style={{ outline: frame === i + 1 ? "3px solid var(--paw)" : "none" }}>
+              className="relative p-1.5 lg:p-1 bg-transparent cursor-pointer rounded-[12px] border-0 w-full max-w-[190px] lg:w-auto lg:max-w-none" style={{ outline: frame === i + 1 ? "2px solid #9A5B3C" : "none" }}>
               <PetFrame photo={photo?.preview} crop={crop} theme={i + 1} size="md" style={{ "--pf-w": desk ? "min(29cqw, calc((100cqh - 5cqh - 30px) / 3 * 0.78))" : "100%" }} />
-              {frame === i + 1 && <img src="/art/prop-paw-stamp.png" alt="" className="absolute -right-2 -top-2 w-8 h-8 z-[3]" />}
+              {frame === i + 1 && <span className="frame-tick"><Check size={14} strokeWidth={3} /></span>}
             </button>
           ))}
         </div>
@@ -190,13 +190,12 @@ export default function Create() {
   return (
     <Frame wide>
       <div data-testid="profile-creator-container" className="mx-auto w-full max-w-[1200px] px-4 lg:px-8 pt-14 pb-6 lg:pt-[max(18px,calc(6.5vh-24px))] lg:pb-3 lg:h-full">
-        <div className="relative lg:h-full"><Ledge art="ledge-dog-lying" e={0.68} className="kraft-ledge" />
-        <KraftCard testId="create-card" className="create-card lg:h-full">
+        <div data-testid="create-card" className="calm-card lg:h-full">
           <div className="lg:h-full lg:grid lg:grid-cols-[45%_minmax(0,1fr)] lg:gap-10">
             {desk && <div data-testid="create-visual" className="relative min-h-0 h-full flex items-center justify-center" style={{ containerType: "size" }}>{visual}</div>}
             <div className="flex flex-col min-h-0 lg:h-full">
-              <div className="flex items-center justify-center lg:justify-between gap-4 flex-wrap"><StepProgress step={step + 1} /><p className="kicker">Step {step + 1} of 6</p></div>
-              <h1 data-testid="create-step-title" className="t-h2 create-title text-center lg:text-left mt-3 lg:mt-1 lg:leading-none">{TITLES[step][0]}<em>{TITLES[step][1]}</em>{TITLES[step][2]}</h1>
+              <div className="flex items-center gap-5"><Steps step={step + 1} /><p data-testid="step-count" className="kicker !text-[13px] shrink-0">Step {step + 1} of 6</p></div>
+              <h1 data-testid="create-step-title" className="t-h2 create-title text-left mt-5 lg:mt-[2.2vh] lg:leading-none">{TITLES[step][0]}<em>{TITLES[step][1]}</em>{TITLES[step][2]}</h1>
               <div className="mt-6 lg:mt-[1.6vh] lg:flex-1 lg:min-h-0 lg:overflow-y-auto hide-scroll">
                 {!desk && (step < 3 || step === 5) && <div className="relative flex flex-col items-center mb-5">{visual}</div>}
                 {step < 3 && desk && <p data-testid="create-step-hint" className="t-body">{HINTS[step]}</p>}
@@ -246,7 +245,7 @@ export default function Create() {
               </div>
             </div>
           </div>
-        </KraftCard></div>
+        </div>
       </div>
       <ShareDialog card={card ? cardFor.pet({ ...pet, name: f.name }) : null} open={card} onClose={() => setCard(false)} name="sniffr-meet-my-pet" />
     </Frame>

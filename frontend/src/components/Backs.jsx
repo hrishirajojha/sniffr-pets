@@ -70,6 +70,7 @@ export const SceneBack = ({ kind, soft = false }) => {
   if (kind === "garden") return <Pic name="scene-garden-wall" />;
   if (kind === "pond") return <Pic name="bg-pond" />;
   if (kind === "blobs") return <BlobTrail />;
+  if (kind === "quiet") return <div data-testid="back-quiet" className="absolute inset-0" style={{ backgroundColor: "#F8F2E7" }}><div className="absolute inset-0" style={{ backgroundImage: "url(/art/pattern-lineart.webp)", backgroundSize: "560px 560px", opacity: 0.05 }} /></div>;
   if (kind === "beans") return <div data-testid="back-beans" className="absolute inset-0" style={{ backgroundColor: "#FFFAF8" }}><div className="pat-beans absolute inset-0" style={{ opacity: soft ? 0.35 : 1 }} /></div>;
   if (kind === "lineart") return <div data-testid="back-lineart" className="absolute inset-0" style={{ backgroundColor: "#F7EDE8", backgroundImage: "url(/art/pattern-lineart.webp)", backgroundSize: "560px 560px" }} />;
   if (kind === "sage") return <div className="absolute inset-0" style={{ backgroundColor: "var(--sage)" }}><div data-testid="page-wallpaper" className="wallpaper" style={{ backgroundImage: "url(/art/wallpaper-doodles.png)" }} /></div>;

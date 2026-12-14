@@ -280,8 +280,6 @@ button, input, select, textarea { font-family: 'Instrument Serif', serif; letter
   .app-shell .t-h3 { font-size: clamp(22px, 3.2vh, 32px); }
   .kraft-ledge { --lh: clamp(48px, 8vh, 86px); }
   .deck-ledge { --lh: clamp(36px, 6vh, 58px); }
-  .kraft-card.create-card { padding: clamp(14px, 3vh, 48px) 44px; }
-  .kraft-card.create-card > .kraft-body { height: 100%; }
 }
 @media (min-width: 1024px) { .pet-actions .btn { height: 42px; min-height: 42px; padding: 0 18px; font-size: 15px; }  }
 @media (min-width: 1024px) { .auth-panel .t-h2 { font-size: clamp(28px, 4.6vh, 56px); } .pet-actions .btn-text { min-height: 34px; height: 34px; } }
@@ -318,7 +316,7 @@ img[src*="/stickers/icon-"] { max-width: 48px; max-height: 48px; object-fit: con
 
 /* phones: the step buttons ride along the bottom of the screen on their own paper bar */
 @media (max-width: 1023px) {
-  .create-bar { position: sticky; bottom: 8px; z-index: 5; margin-left: -10px; margin-right: -10px; padding: 10px; border-radius: 6px; background-color: color-mix(in srgb, var(--paper) 95%, transparent); box-shadow: 0 -2px 10px rgba(59,42,32,.14); }
+  .create-bar { position: sticky; bottom: 8px; z-index: 5; margin-left: -10px; margin-right: -10px; padding: 10px; border-radius: 6px; background-color: color-mix(in srgb, #FFFBF3 96%, transparent); box-shadow: 0 -2px 10px rgba(59,42,32,.14); }
 }
 @media (min-width: 1024px) { .app-shell .t-h2.create-title { font-size: clamp(40px, 6vh, 72px) !important; } }
 [data-testid="world-globe-area"] .globe-float-shadow { display: none; }
@@ -358,6 +356,17 @@ img[src*="/stickers/icon-"] { max-width: 48px; max-height: 48px; object-fit: con
 .tags-one .tag:not(button):not(a)::before { margin-right: 5px; }
 .upload-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background-color: rgba(154,91,60,.18); pointer-events: none; }
 .upload-bar i { display: block; height: 100%; background-color: #9A5B3C; transition: width .2s linear; }
+
+/* ---------- calm onboarding (create flow) ---------- */
+.calm-card { position: relative; background-color: #FFFBF3; border-radius: 24px; box-shadow: 0 12px 40px rgba(59,42,32,.10); padding: 28px 22px; }
+@media (min-width: 1024px) { .calm-card { padding: clamp(20px, 4vh, 48px) 48px; } }
+.step-bar { flex: 1; display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.step-bar i { height: 4px; border-radius: 999px; background-color: rgba(154,91,60,.18); transition: background-color .25s ease; }
+.step-bar i.on { background-color: #9A5B3C; }
+.drop-zone { border: 1.5px dashed #9A5B3C; border-radius: 20px; background-color: rgba(154,91,60,.05); transition: background-color .15s ease; }
+.drop-zone:hover { background-color: rgba(154,91,60,.09); }
+.tip-photo { position: relative; aspect-ratio: 1; border-radius: 12px; overflow: hidden; container-type: size; background-color: var(--paper-2); }
+.frame-tick { position: absolute; right: -4px; top: -4px; z-index: 3; width: 24px; height: 24px; border-radius: 50%; background-color: #9A5B3C; color: #fff; display: flex; align-items: center; justify-content: center; }
 
 /* ---------- stacked actions: label 10px, buttons 12px apart, sections 24px apart with the rule centred ---------- */
 .side-col { display: flex; flex-direction: column; min-width: 0; }

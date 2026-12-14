@@ -88,7 +88,7 @@ const Account = () => {
 };
 
 // each inner page gets its own painted or patterned background
-const BACKS = [["/create", "blobs"], ["/swipe", "sage"], ["/world", "pond"], ["/inbox", "beans"], ["/chat", "beans"], ["/top", "lineart"], ["/match", "lineart"], ["/pet/", "lineart"]];
+const BACKS = [["/create", "quiet"], ["/swipe", "sage"], ["/world", "pond"], ["/inbox", "beans"], ["/chat", "beans"], ["/top", "lineart"], ["/match", "lineart"], ["/pet/", "lineart"]];
 
 const useSolidAfterHero = (on) => {
   const [solid, setSolid] = useState(!on);
