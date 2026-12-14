@@ -17,7 +17,7 @@ import { shrinkPhoto } from "../lib/photo";
 import { http, deviceId, shareLink, getActivePet, setActivePet, errMsg, ev, imgSrc, thumbSrc } from "../lib/api";
 import { deckGeoParams, useArea } from "../lib/theme";
 import { ping } from "../lib/hooks";
-import { autoCrop } from "../lib/crop";
+import { autoCrop, cropCss } from "../lib/crop";
 import { useSwipe, ME_FALLBACK } from "./Swipe";
 
 const active = (p) => ({ id: p.id, name: p.name, photo_url: p.photo_url, species: p.species, crop: p.crop, frame: p.frame });
@@ -131,7 +131,7 @@ const OwnerActions = ({ pet, onPet, onShare, slot }) => {
           <p className="kicker">Second photo</p>
           <p className="caption !text-[16px] lg:hidden">{photo2 ? "Shown on your meet-my-pet card." : "Add one more shot for your meet-my-pet card."}</p>
           <div className="side-row">
-            {photo2 && <img data-testid="second-photo-thumb" src={thumbSrc(photo2)} alt="" width="40" height="40" loading="lazy" className="w-10 h-10 object-cover shrink-0 border border-[var(--rule)]" />}
+            {photo2 && <span className="w-10 h-10 shrink-0 overflow-hidden border border-[var(--rule)]"><img data-testid="second-photo-thumb" src={thumbSrc(photo2)} alt="" width="40" height="40" loading="lazy" className="w-full h-full" style={cropCss(pet.photo2_crop)} /></span>}
             <button type="button" data-testid="second-photo-btn" disabled={busy2} onClick={() => fileRef.current?.click()} className="btn">{busy2 ? "fetching…" : photo2 ? "change photo" : "add a second photo"}</button>
             {photo2 && <button type="button" data-testid="second-photo-remove" disabled={busy2} onClick={() => setSecond({ photo2: "" }, "Second photo removed.")} className="btn btn-danger">remove</button>}
           </div>

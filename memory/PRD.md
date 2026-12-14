@@ -335,3 +335,10 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 - lib/photo.js `shrinkPhoto`: EXIF-aware decode, max side 1600, WebP 0.82 (JPEG fallback), HEIC via heic2any (lazy import), 25 MB limit, friendly errors. Used by Create, pet page second photo, chat photo.
 - Create.jsx: instant local preview, background upload with progress bar (`.upload-bar`), one automatic retry then a "retry" button, default crop at once (face finder refines it unless touched), only save waits for the upload.
 - Backend: services.normalize/to_webp now 1600px q82; a 400px `_t.webp` thumbnail is saved at upload; GET /api/files/{path}?w=400 serves it (and creates it once for older photos). Frontend `thumbSrc` (api.js) used by PetFrame for sm/md/lg, map markers; xl (profile frame) uses the full photo. Seeded Unsplash/Pexels photos use their own w=400 variant.
+
+## Dec 2026 — My Pet side column spacing + photo crop follow-up
+- My Pet right column: one spacing system (`.side-col/.side-sec/.side-row` in index.css): label→content 10px, buttons 12px, sections 24px with centred rule; privacy is a pill switch (`.switch`). Side column min 240px so labels never clip at 1280. Verified by testing agent (iteration_33).
+- 12px button gaps also applied in: chat options sheet, match report actions, share card sheet (grid + close), location sheet, icebreaker/playdate confirm row (ChatBits), World country share ratio pills.
+- Crop is applied at display time everywhere via `CropImg` (PetFrame); map bubbles + second-photo thumb now use `cropCss` (lib/crop.js); `/api/map` returns `crop`. Globe markers and face strip use illustrated faces, not pet photos.
+- Tested: real iPhone HEIC converts in browser (preview takes 4.6–12.7s for HEIC, not instant), save-while-uploading on Slow 3G works (one upload, progress bar, profile opens after), matches list uses 300×400 thumbs with crop. Test accounts/data removed.
+- Preview only; not redeployed.

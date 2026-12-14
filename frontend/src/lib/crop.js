@@ -3,6 +3,8 @@ export const AX = 0.5;
 export const AY = 0.42;
 export const DEFAULT_CROP = { focalX: 0.5, focalY: 0.35, zoom: 1, rotation: 0 };
 export const normCrop = (c) => ({ ...DEFAULT_CROP, ...(c || {}) });
+// small round/square thumbs: keep the saved focal point and zoom
+export const cropCss = (crop) => { const c = normCrop(crop); const o = `${(c.focalX * 100).toFixed(1)}% ${(c.focalY * 100).toFixed(1)}%`; return c.rotation % 360 ? { objectFit: "cover", transform: `rotate(${c.rotation}deg) scale(${c.zoom})` } : { objectFit: "cover", objectPosition: o, transformOrigin: o, transform: `scale(${c.zoom})` }; };
 const cl = (v, a, b) => Math.min(b, Math.max(a, v));
 const r4 = (v) => Math.round(v * 10000) / 10000;
 

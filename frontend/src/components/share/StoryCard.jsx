@@ -132,7 +132,7 @@ export const ShareDialog = ({ card, open, onClose, name = "sniffr-card" }) => {
             <button type="button" data-testid="share-card-download" disabled={busy} onClick={() => run(false)} className="btn btn-red">{busy ? "fetching…" : "download"}</button>
             <button type="button" data-testid="share-card-share" disabled={busy} onClick={() => run(true)} className="btn">share</button>
           </div>
-          <div className="text-center mt-2"><button type="button" data-testid="share-card-close" onClick={onClose} className="btn-text">close</button></div>
+          <div className="text-center mt-3"><button type="button" data-testid="share-card-close" onClick={onClose} className="btn-text">close</button></div>
         </>
       )}
     </Modal>

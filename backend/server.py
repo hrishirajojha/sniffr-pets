@@ -430,7 +430,7 @@ async def pet_map(device_id: str, lat: float = Query(..., ge=-90, le=90), lon: f
     bubbles = []
     for km, p, pos in [x for x in near_list(pets, lat, lon, radius) if x[2]][:60]:
         blat, blon = geo.fuzz(p["id"], *pos)
-        bubbles.append({"id": p["id"], "name": p["name"], "species": p["species"], "photo_url": p["photo_url"], "cutout": p.get("cutout", False),
+        bubbles.append({"id": p["id"], "name": p["name"], "species": p["species"], "photo_url": p["photo_url"], "crop": p.get("crop"), "cutout": p.get("cutout", False),
                         "is_seed": p.get("is_seed", False), "near": p["near"], "lat": round(blat, 4), "lon": round(blon, 4), "radius_m": 500})
     return {"center": {"lat": lat, "lon": lon}, "pets": bubbles}
 

@@ -6,13 +6,15 @@ import "leaflet.markercluster";
 import "leaflet.markercluster/dist/MarkerCluster.css";
 import { useNavigate } from "react-router-dom";
 import { http, deviceId, imgSrc, thumbSrc } from "../lib/api";
+import { cropCss } from "../lib/crop";
 import { useTheme, getFilters } from "../lib/theme";
 import { PawSpinner } from "./PetBits";
 
 const OSM = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 const TINTS = ["#FFD3C2", "#FFE9A8", "#C9EFD8", "#CFE8FF"];
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const img = (p) => `<img src="${esc(thumbSrc(p.photo_url))}" alt="" width="48" height="48" loading="lazy"/>`;
+const css = (p) => { const c = cropCss(p.crop); return `object-position:${c.objectPosition || "50% 50%"};transform-origin:${c.transformOrigin || "50% 50%"};transform:${c.transform}`; };
+const img = (p) => `<img src="${esc(thumbSrc(p.photo_url))}" alt="" width="48" height="48" loading="lazy" style="${css(p)}"/>`;
 
 const petIcon = (p, i) => L.divIcon({
   className: "pet-bubble-icon",

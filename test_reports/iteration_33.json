@@ -1,0 +1,42 @@
+{
+  "summary": "Verified Sniffr My Pet page spacing spec (10/12/24, 40px btn, border-centred gap, no scroll) at 1440x900, 1280x800 and 390x844. All measurements match the spec exactly. Interactions (toggle flip + persistence, copy-link toast, keep-swiping nav, add-another-pet nav, second-photo file input, bite effect) all pass. One regression finding on the Share card sheet (spec says >=12px between stacked buttons across other pages): on StoryCard share dialog the vertical gap between the download/share row and the close button is only 8px (margin `mt-2`). All other spot-checked overlays (Edit profile save/cancel = 12px; Location sheet uses `gap-3` = 12px; Report action row uses `gap-3` = 12px) pass. Chat options sheet and /match/:id action row at 1280x720 could not be reached without a signed-in account with an existing match (no seeded test users available).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "ShareDialog (components/share/StoryCard.jsx line 135)", "issue": "Vertical gap between download/share row and the 'close' button is 8px (margin `mt-2`). Spec requires >=12px between stacked/adjacent buttons on share card sheet. Also button heights in this row are visually inconsistent (download=56px, share=48px, close=38px) because .btn-red is taller and close is .btn-text.", "selector": "[data-testid='share-card-close']", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "verified_measurements": {
+    "pet_page_1440x900": {"label_to_content_px": 10, "section_gap_px": 12, "border_centred_margin_above_12_below_12": true, "button_height_px": 40, "button_font_size_px": 15, "left_edges_aligned": true, "copy_link_right_aligned_12px": true, "clipped_buttons": 0, "frame_scroll_overflow_px": 0, "doc_vertical_scroll": false, "last_btn_bottom_px": 533, "face_strip_top_px": 801},
+    "pet_page_1280x800": {"label_to_content_px": 10, "section_gap_px": 12, "border_centred_margin_above_12_below_12": true, "button_height_px": 40, "button_font_size_px": 15, "left_edges_aligned": true, "copy_link_right_aligned_12px": true, "clipped_buttons": 0, "frame_scroll_overflow_px": 0, "doc_vertical_scroll": false, "last_btn_bottom_px": 531, "face_strip_top_px": 712},
+    "pet_page_390x844_mobile": {"section_gaps_px": [12,12,12,12], "label_to_content_px_sections_1to4": [41,10,10,10], "note": "41 on second-photo section includes the lg:hidden caption that sits between kicker and the row on mobile; kicker->caption is 10px, caption->row is 10px as per `.side-sec > * + * { margin-top: 10px }`. No overlap."},
+    "toggle": {"role": "switch", "size_px": "46x26", "off_bg": "rgb(201, 194, 182)", "on_bg": "rgb(154, 91, 60)", "aria_flip_on_click": true, "persists_after_reload": true},
+    "copy_link_toast": "Visible: '.toast-kraft' element shows 'Link copied.'",
+    "nav": {"btn-swipe-as-pet": "-> /swipe OK", "btn-add-another-pet": "-> /create OK"},
+    "second_photo_input": {"present": true, "accept": "image/*"},
+    "bite_press_effect": ".btn:active { transform: scale(0.96) } present",
+    "share_card_sheet_1280": {"download_share_horizontal_gap_px": 12, "download_close_vertical_gap_px": 8, "share_close_vertical_gap_px": 16, "violation": "8px < 12px"},
+    "edit_profile_overlay_save_cancel_gap_px": 12,
+    "location_sheet": "flex flex-col gap-3 (12px) - OK by code inspection",
+    "match_report_action_row": "flex flex-wrap gap-3 (12px) - OK by code inspection (1280x720 wrap not tested live)"
+  },
+  "test_report_links": [],
+  "action_items": [
+    "StoryCard.jsx line 135: change close button wrapper from `mt-2` to `mt-3` (and consider matching button heights to 40px for visual consistency across download/share/close)",
+    "Optional: verify /match/:id action row at 1280x720 doesn't wrap under face strip (could not reach live without a real matched pet; code uses gap-3 flex-wrap so it should pass but should be measured by main agent)",
+    "Optional: verify chat options sheet (unmatch/report/block) spacing >=12px; could not access without signed-in test user with a match thread"
+  ],
+  "critical_code_review_comments": [
+    "Nice: 24px section gap on pet page is implemented as margin-top:12 + border + padding-top:11 which exactly centres the thin rule between contents - matches spec 12px/12px.",
+    "ShareDialog mixes .btn-red / .btn / .btn-text in the footer, producing unequal button heights (56/48/38) which looks off even if gap is fixed."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a (skipped per request)", "frontend": "95%"},
+  "test_credentials": "none - used demo pet via /?demo=1 (localStorage sniffr_active_pet)",
+  "seed_data_creation": "none - no DB writes; demo pet is client-side localStorage only; show-distance toggle returned to original state after persistence test",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "My Pet owner-side-column spacing is confirmed good at 1440x900, 1280x800 and mobile 390x844 via getBoundingClientRect. Only bug left is StoryCard share dialog close-button vertical gap = 8px (mt-2 → should be mt-3). Chat options sheet and /match/:id at 1280x720 were not reachable without signed-in account + existing match; main agent can self-test these since all other spot-checks were derived from source (all use `gap-3`)."
+}
