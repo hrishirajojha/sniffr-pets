@@ -61,13 +61,13 @@ async def main():
             await pg.click('[data-testid="create-next-btn"]'); await pg.wait_for_timeout(1000); await probe("01-profile-step-6")
             await pg.evaluate("localStorage.removeItem('sniffr_draft')")
         if want("swipe"):
-            await go("/swipe", 5000); await probe("02-near-you")
+            await go("/swipe", 5000); await probe("02-near-you"); await go("/swipe?view=cards", 5000); await probe("02b-cards")
         if want("world"):
             await go("/world", 14000); await probe("03-world")
         mid = None
         if want("chat"):
             await pg.set_viewport_size({"width": 1366, "height": 768})
-            await go("/swipe", 5000)
+            await go("/swipe?view=cards", 5000)
             for _ in range(4):
                 try: await pg.click('[data-testid="btn-swipe-sniff"]', timeout=4000); await pg.wait_for_timeout(2500)
                 except Exception as e: print("swipe", str(e)[:80])

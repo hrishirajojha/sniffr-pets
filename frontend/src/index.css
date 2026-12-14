@@ -357,6 +357,43 @@ img[src*="/stickers/icon-"] { max-width: 48px; max-height: 48px; object-fit: con
 .upload-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background-color: rgba(154,91,60,.18); pointer-events: none; }
 .upload-bar i { display: block; height: 100%; background-color: #9A5B3C; transition: width .2s linear; }
 
+/* ---------- snap-style pet map ---------- */
+.snap-map { position: relative; height: 100%; width: 100%; overflow: hidden; isolation: isolate; background-color: #F6EFE2; }
+.snap-map .maplibregl-map { font-family: 'Instrument Serif', serif; }
+.snap-top { position: absolute; z-index: 5; top: 12px; left: 12px; right: 12px; display: flex; align-items: center; gap: 8px; overflow-x: auto; padding: 4px 4px 10px; }
+.snap-top .tag { height: 36px; min-height: 36px; padding: 0 14px; font-size: 15px; background-color: #FFF8EC; }
+.snap-top .tag:not(.tag-on) { opacity: .78; }
+.snap-top .tag::before { display: none; }
+.snap-top .btn { height: 36px; min-height: 36px; padding: 0 16px; font-size: 15px; }
+.snap-top .dot { width: 10px; height: 10px; border-radius: 3px; background-color: var(--k); flex-shrink: 0; }
+.k-cafe { --k: #A9714B; } .k-vet { --k: #C9655A; } .k-park { --k: #6E8F4E; } .k-shop { --k: #D09A2E; } .k-groomer { --k: #7B83B9; }
+.snap-status { position: absolute; z-index: 4; left: 12px; bottom: 12px; display: flex; flex-wrap: wrap; gap: 8px; max-width: calc(100% - 90px); pointer-events: none; }
+.snap-chip { pointer-events: auto; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 999px; background-color: rgba(255,248,236,.94); box-shadow: 0 2px 8px rgba(59,42,32,.16); font: 400 15px/1 'Instrument Serif', serif; color: #5C544A; white-space: nowrap; }
+.snap-locate { position: absolute; z-index: 4; right: 12px; bottom: 116px; width: 44px; height: 44px; border-radius: 50%; border: 3px solid #fff; background-color: #FFF8EC; color: #3B2A20; box-shadow: 0 3px 8px rgba(59,42,32,.22); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: transform .1s, filter .1s; }
+.snap-locate:hover { filter: brightness(.95); } .snap-locate:active { transform: scale(.94); }
+.snap-map .maplibregl-ctrl-bottom-right { right: 2px; bottom: 2px; }
+.snap-map .maplibregl-ctrl-group { border-radius: 14px; overflow: hidden; background-color: #FFF8EC; box-shadow: 0 3px 8px rgba(59,42,32,.22); border: 3px solid #fff; }
+.snap-map .maplibregl-ctrl-group button { width: 38px; height: 36px; background-color: #FFF8EC; }
+.snap-map .maplibregl-ctrl-attrib { font: 11px/1.4 system-ui, sans-serif; background-color: rgba(255,248,236,.8); }
+.snap-pin, .snap-cluster, .place-sq { padding: 0; cursor: pointer; }
+.snap-map .maplibregl-marker:has(> img, > .sc-faces), .snap-pin, .snap-cluster { z-index: 2; }
+.snap-pin { width: 52px; height: 52px; border-radius: 50%; border: 3px solid #fff; background-color: #EDE4D3; box-shadow: 0 4px 12px rgba(59,42,32,.28); overflow: hidden; }
+.snap-pin img, .snap-cluster i img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.snap-pin:hover, .snap-cluster:hover, button.place-sq:hover { z-index: 3; filter: brightness(1.04); box-shadow: 0 6px 16px rgba(59,42,32,.36); }
+.snap-cluster { position: relative; height: 50px; padding: 0 4px; border: 0; background: none; display: flex; align-items: center; }
+.snap-cluster .sc-faces { display: flex; }
+.snap-cluster i { width: 44px; height: 44px; border-radius: 50%; border: 3px solid #fff; background-color: #EDE4D3; box-shadow: 0 3px 10px rgba(59,42,32,.26); overflow: hidden; margin-left: -20px; }
+.snap-cluster i:first-child { margin-left: 0; }
+.snap-cluster b { position: absolute; right: -6px; top: -6px; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 999px; background-color: #9A5B3C; color: #fff; border: 2px solid #fff; font: 700 13px/20px system-ui, sans-serif; text-align: center; }
+.place-sq { width: 28px; height: 28px; border-radius: 8px; border: 2px solid #fff; background-color: var(--k); color: #fff; box-shadow: 0 2px 6px rgba(59,42,32,.25); display: flex; align-items: center; justify-content: center; }
+.map-sheet .place-sq { width: 40px; height: 40px; border-radius: 11px; }
+.map-sheet { position: absolute; z-index: 6; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(440px, calc(100% - 24px)); background-color: #FFFBF3; border-radius: 22px; box-shadow: 0 14px 40px rgba(59,42,32,.24); padding: 16px 18px 14px; }
+.map-sheet.rise { animation: sheetUp .22s ease-out both; }
+@keyframes sheetUp { from { opacity: 0; transform: translate(-50%, 16px); } to { opacity: 1; transform: translate(-50%, 0); } }
+.map-sheet-x { position: absolute; right: 10px; top: 10px; width: 32px; height: 32px; border-radius: 50%; border: 0; background-color: rgba(59,42,32,.07); color: #3B2A20; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.map-sheet-photo { position: relative; width: 92px; height: 92px; flex-shrink: 0; border-radius: 16px; overflow: hidden; border: 0; padding: 0; cursor: pointer; container-type: size; background-color: var(--paper-2); }
+@media (max-width: 767px) { .snap-locate { bottom: 56px; } .snap-map .maplibregl-ctrl-group { display: none; } }
+
 /* ---------- calm onboarding (create flow) ---------- */
 .calm-card { position: relative; background-color: #FFFBF3; border-radius: 24px; box-shadow: 0 12px 40px rgba(59,42,32,.10); padding: 28px 22px; }
 @media (min-width: 1024px) { .calm-card { padding: clamp(20px, 4vh, 48px) 48px; } }

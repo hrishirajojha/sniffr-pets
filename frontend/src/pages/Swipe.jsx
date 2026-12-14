@@ -17,7 +17,7 @@ import { MostSniffed, ParksCol } from "../components/NearYou";
 import { SignInModal } from "../components/SignInGate";
 import { EmptyState, Loading, Tag, Peek } from "../components/Kit";
 import { http, deviceId, getActivePet, setActivePet, takeDeck, errMsg, getPack, setPack, packParam, isDemo, shareLink, LOOKING } from "../lib/api";
-const MapView = lazy(() => import("../components/MapView").then((m) => ({ default: m.MapView })));
+const SnapMap = lazy(() => import("../components/SnapMap").then((m) => ({ default: m.SnapMap })));
 
 
 export const ME_FALLBACK = { id: null, name: "mystery guest", photo_url: null };
@@ -102,8 +102,8 @@ export default function Swipe() {
   const [askLoc, setAskLoc] = useState(!area && !sessionStorage.getItem("sniffr_loc_asked"));
   const [filt, setFilt] = useState(getFilters());
   const [q, setQ] = useSearchParams();
-  const view = q.get("view") === "map" && area ? "map" : "deck";
-  const setView = (v) => setQ(v === "map" ? { view: "map" } : {});
+  const view = q.get("view") === "cards" ? "deck" : "map";
+  const setView = (v) => setQ(v === "map" ? {} : { view: "cards" });
   const reload = async () => {
     setDeck(null);
     try { const { data } = await http.get("/deck", { params: params() }); setDeck(data.filter((p) => !seen.current.has(p.id))); } catch { setDeck([]); }
@@ -159,6 +159,23 @@ export default function Swipe() {
 
   const areaName = area && !["your area", "near you", "unknown"].includes(area.area) ? area.area : "your patch";
   const tagCls = "shrink-0 !min-h-[44px] lg:!min-h-[36px]";
+  const overlays = (
+    <>
+      {createPortal(<AnimatePresence>
+        {match && <MatchScreen me={me || ME_FALLBACK} pet={match.pet} onClose={() => setMatch(null)} onReport={() => nav(`/match/${match.id}`)} onChat={() => { const id = match.id; setMatch(null); openChat(id); }} />}
+      </AnimatePresence>, document.body)}
+      <LocationCard open={askLoc} onDone={() => { sessionStorage.setItem("sniffr_loc_asked", "1"); setAskLoc(false); }} onClose={() => { sessionStorage.setItem("sniffr_loc_asked", "1"); setAskLoc(false); }} />
+      <SignInModal open={!!gate} next={typeof gate === "string" ? `/chat/${gate}` : "/inbox"} onClose={() => setGate(false)} />
+    </>
+  );
+  if (view === "map") return (
+    <Frame app wide full>
+      <div data-testid="near-you-page" className="h-full w-full">
+        <Suspense fallback={<div className="h-full flex items-center justify-center"><Loading /></div>}><SnapMap area={area} send={send} onCards={() => setView("deck")} onAskCity={() => setAskLoc(true)} /></Suspense>
+      </div>
+      {overlays}
+    </Frame>
+  );
   return (
     <Frame app wide edge clear>
       <div data-testid="near-you-page" className="h-full flex flex-col wrap !px-4 md:!px-8">
@@ -172,7 +189,7 @@ export default function Swipe() {
             <Tag on={!!filt.species} className={tagCls} data-testid="filter-pill-species" onClick={() => setFilters(true)}>{filt.species ? `${filt.species}s` : "all pets"}</Tag>
             <Tag on={!!filt.looking} className={tagCls} data-testid="filter-pill-looking" onClick={() => setFilters(true)}>looking for: {filt.looking || "any"}</Tag>
             {pack && <Tag on className={tagCls} data-testid="active-pack-pill" onClick={() => setFilters(true)}>{pack} pack</Tag>}
-            <Tag on={view === "map"} className={tagCls} data-testid="btn-view-map" onClick={() => (area ? setView(view === "map" ? "deck" : "map") : setAskLoc(true))}>{view === "map" ? "back to cards" : "map"}</Tag>
+            <Tag on={view === "map"} className={tagCls} data-testid="btn-view-map" onClick={() => setView("map")}>map</Tag>
             {phone && <Tag className={tagCls} data-testid="open-most-sniffed" onClick={() => setSheet("top")}>most sniffed</Tag>}
             {phone && <Tag className={tagCls} data-testid="open-parks" onClick={() => setSheet("parks")}>parks</Tag>}
           </div>
@@ -180,7 +197,7 @@ export default function Swipe() {
         <div className="flex-1 min-h-0 grid lg:grid-cols-[280px_minmax(0,1fr)_300px] gap-8 lg:gap-6 mt-2 lg:mt-[1.2vh] pb-2">
           {!phone && <aside data-testid="near-you-left" className="panel !bg-[var(--paper)] min-h-0 overflow-hidden"><div className="scroll-panel h-full p-5"><MostSniffed /></div></aside>}
           <main data-testid="swipe-deck-container" className="min-h-0 flex flex-col w-full max-w-[460px] lg:max-w-[min(100%,max(460px,52vh))] mx-auto">
-            {view === "map" ? <div data-testid="map-view-area" className="relative z-0 flex-1 min-h-[300px]"><Suspense fallback={<Loading />}><MapView area={area} /></Suspense></div> : (
+            {(
               <>
                 <div className="relative flex-1 min-h-[200px] mt-10 lg:mt-[6.4vh]">
                   {deck && deck[0] && <Ledge art="ledge-cat-rolling" e={0.97} className="deck-ledge" />}
@@ -204,13 +221,9 @@ export default function Swipe() {
       </div>
       <Sheet open={sheet === "top"} onClose={() => setSheet(null)} title="Most sniffed" testId="most-sniffed-sheet"><MostSniffed /></Sheet>
       <Sheet open={sheet === "parks"} onClose={() => setSheet(null)} title="Parks" testId="parks-sheet"><ParksCol /></Sheet>
-      {createPortal(<AnimatePresence>
-        {match && <MatchScreen me={me || ME_FALLBACK} pet={match.pet} onClose={() => setMatch(null)} onReport={() => nav(`/match/${match.id}`)} onChat={() => { const id = match.id; setMatch(null); openChat(id); }} />}
-      </AnimatePresence>, document.body)}
+      {overlays}
       <FilterSheet open={filters} onClose={() => setFilters(false)} pack={pack} onPack={switchMode} filters={filt} onFilters={onFilters} />
-      <LocationCard open={askLoc} onDone={() => { sessionStorage.setItem("sniffr_loc_asked", "1"); setAskLoc(false); }} onClose={() => { sessionStorage.setItem("sniffr_loc_asked", "1"); setAskLoc(false); }} />
       <MoreSheet pet={more} onClose={() => setMore(null)} />
-      <SignInModal open={!!gate} next={typeof gate === "string" ? `/chat/${gate}` : "/inbox"} onClose={() => setGate(false)} />
     </Frame>
   );
 }

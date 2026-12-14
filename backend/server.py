@@ -31,6 +31,7 @@ import chat  # noqa: E402
 import core  # noqa: E402
 import admin  # noqa: E402
 import parks  # noqa: E402
+import places  # noqa: E402
 import geo  # noqa: E402
 import world  # noqa: E402
 import hooks  # noqa: E402
@@ -427,10 +428,14 @@ async def pet_map(device_id: str, lat: float = Query(..., ge=-90, le=90), lon: f
     if species:
         q["species"] = species
     pets = await db.pets.find(q, DECK_PROJ).to_list(400)
+    seen = set(await db.swipes.distinct("target_pet_id", {"device_id": device_id}))
     bubbles = []
     for km, p, pos in [x for x in near_list(pets, lat, lon, radius) if x[2]][:60]:
         blat, blon = geo.fuzz(p["id"], *pos)
+        fkm = geo.km_between(lat, lon, blat, blon)
         bubbles.append({"id": p["id"], "name": p["name"], "species": p["species"], "photo_url": p["photo_url"], "crop": p.get("crop"), "cutout": p.get("cutout", False),
+                        "age": p.get("age"), "breed": p.get("breed"), "traits": (p.get("traits") or [])[:3], "motto": p.get("motto") or p.get("bio"), "frame": p.get("frame"),
+                        "away": "under 1 km away" if fkm < 1 else f"~{fkm:.1f} km away", "seen": p["id"] in seen,
                         "is_seed": p.get("is_seed", False), "near": p["near"], "lat": round(blat, 4), "lon": round(blon, 4), "radius_m": 500})
     return {"center": {"lat": lat, "lon": lon}, "pets": bubbles}
 
@@ -652,6 +657,7 @@ app.include_router(chat.router)
 app.include_router(hooks.router)
 app.include_router(admin.router)
 app.include_router(parks.router)
+app.include_router(places.router)
 app.include_router(geo.router)
 app.include_router(world.router)
 app.add_middleware(CORSMiddleware, allow_credentials=True, allow_origins=os.environ.get('CORS_ORIGINS', '*').split(','),

@@ -125,7 +125,7 @@ const OwnerActions = ({ pet, onPet, onShare, slot }) => {
       </div>)}
       <div data-testid="owner-side-column" className="side-col max-lg:mt-6">
         <div data-testid="side-sec-swipe" className="side-sec">
-          <div className="side-row"><button type="button" data-testid="btn-swipe-as-pet" onClick={() => { setActivePet(active(pet)); nav("/swipe"); }} className="btn">{getActivePet()?.id === pet.id ? `keep swiping as ${pet.name}` : `swipe as ${pet.name}`}</button></div>
+          <div className="side-row"><button type="button" data-testid="btn-swipe-as-pet" onClick={() => { setActivePet(active(pet)); nav("/swipe?view=cards"); }} className="btn">{getActivePet()?.id === pet.id ? `keep swiping as ${pet.name}` : `swipe as ${pet.name}`}</button></div>
         </div>
         <div data-testid="second-photo" className="side-sec">
           <p className="kicker">Second photo</p>
@@ -178,7 +178,7 @@ const VisitorActions = ({ pet, onShare }) => {
           <p className="f-display text-[28px] leading-tight">{result.already ? "You already voted." : result.action === "pass" ? "Noted. Ouch." : result.action === "treat" ? "Super treat sent." : "Sniff sent."}</p>
           <p className="caption mt-1">{pet.name} will hear about this.</p>
           <div className="mt-4 flex flex-wrap gap-3">
-            <button type="button" data-testid="btn-sniff-public-pet" onClick={() => nav("/swipe")} className="btn">keep swiping</button>
+            <button type="button" data-testid="btn-sniff-public-pet" onClick={() => nav("/swipe?view=cards")} className="btn">keep swiping</button>
             {!me && <Link to="/create" data-testid="pet-make-profile" className="btn">make my pet's profile</Link>}
           </div>
         </div>
@@ -256,7 +256,7 @@ export default function PetPage() {
   return (
     <Frame wide>
       <div data-testid="pet-page" className="wrap pt-8 pb-[150px] lg:pt-3 lg:pb-1 lg:h-full"><div className="paper-panel p-5 lg:px-5 lg:py-[1.4vh] lg:h-full">
-        {missing && <EmptyState testId="pet-missing" line="This pet ran off. No profile here." action="see who's near you" onAction={() => nav("/swipe")} />}
+        {missing && <EmptyState testId="pet-missing" line="This pet ran off. No profile here." action="see who's near you" onAction={() => nav("/swipe?view=cards")} />}
         {!pet && !missing && <div className="py-24 flex justify-center"><Loading /></div>}
         {pet && (
           <>

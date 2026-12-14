@@ -140,7 +140,7 @@ const FaceStrip = () => (
   </div>
 );
 
-export default function Frame({ children, wide = false, immersive = false, navExtra = null, app = false, edge = false, paws = false, clear = false, bg = null, scroll = false }) {
+export default function Frame({ children, wide = false, immersive = false, navExtra = null, app = false, edge = false, paws = false, clear = false, bg = null, scroll = false, full = false }) {
   const { pathname } = useLocation();
   const kind = bg || (BACKS.find(([p]) => pathname.startsWith(p)) || [])[1] || "paper";
   const solid = useSolidAfterHero(immersive);
@@ -151,7 +151,7 @@ export default function Frame({ children, wide = false, immersive = false, navEx
       <div data-testid="pet-scene" data-tone={kind} className="scene" aria-hidden="true"><SceneBack kind={kind} soft={paws} />{edge && <EdgePets size={130} clear={clear} top={clear && desk ? 196 : undefined} className="top-[60px] md:top-[84px] opacity-90" />}</div>
       <DesktopNav overlay={immersive} extra={navExtra} solid={immersive ? solid : undefined} />
       <div id="frame-scroll" className={`relative z-[10] flex-1 min-h-0 overflow-x-hidden hide-scroll flex flex-col ${fit && desk ? "overflow-y-hidden" : "overflow-y-auto"}`}>
-        <div className={`w-full mx-auto ${wide ? (immersive ? "" : "max-w-[1440px]") : "max-w-[720px]"} ${fit ? "flex-1 min-h-0" : ""}`} style={fit ? undefined : { flex: "1 0 auto" }}>{children}</div>
+        <div className={`w-full mx-auto ${full ? "" : wide ? (immersive ? "" : "max-w-[1440px]") : "max-w-[720px]"} ${fit ? "flex-1 min-h-0" : ""}`} style={fit ? undefined : { flex: "1 0 auto" }}>{children}</div>
         {immersive && <SiteFooter />}
       </div>
       {!immersive && <FaceStrip />}

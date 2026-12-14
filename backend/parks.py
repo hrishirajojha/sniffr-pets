@@ -10,7 +10,8 @@ from core import db, logger
 
 router = APIRouter(prefix="/api")
 OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter",
-            "https://overpass.private.coffee/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter"]
+            "https://overpass.private.coffee/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+            "https://overpass.openstreetmap.fr/api/interpreter"]
 PENDING_S = 35
 TTL = timedelta(days=7)
 FAIL_TTL = timedelta(minutes=10)
@@ -21,13 +22,13 @@ class ParksDown(Exception):
     pass
 
 
-async def overpass_post(q: str):
+async def overpass_post(q: str, first: int = 6):
     # rotate: start at the last endpoint that worked, try the next after 6s or any error; one slower last pass
     n = len(OVERPASS)
     order = [OVERPASS[(_best["i"] + k) % n] for k in range(n)]
     err = None
     async with httpx.AsyncClient(headers={"User-Agent": UA}) as c:
-        for url, tmo in [(u, 6) for u in order] + [(order[0], 20), (order[-1], 20)]:
+        for url, tmo in [(u, first) for u in order] + [(order[0], 20), (order[-1], 20)]:
             try:
                 r = await c.post(url, data={"data": q}, timeout=httpx.Timeout(tmo, connect=3))
                 r.raise_for_status()

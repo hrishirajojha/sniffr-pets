@@ -95,7 +95,7 @@ export default function Report() {
                 <div className="mt-8 lg:mt-[1.4vh] flex flex-wrap gap-3 pet-actions btn-level lg:[&>.btn]:!px-3.5">
                   {data.is_owner && <button data-testid="btn-open-chat" onClick={() => nav(`/chat/${id}`)} className="btn btn-red">say hi to {data.pet.name}'s human</button>}
                   {data.is_owner && <button data-testid="btn-open-share-card" onClick={() => setShare(true)} className="btn">make our card</button>}
-                  <button data-testid="btn-report-keep-swiping" onClick={() => nav("/swipe")} className="btn">keep swiping</button>
+                  <button data-testid="btn-report-keep-swiping" onClick={() => nav("/swipe?view=cards")} className="btn">keep swiping</button>
                 </div></div>
               </div>
             </div>

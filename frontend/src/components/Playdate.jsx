@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "@/lib/toast";
 import { Sheet } from "./Sheet";
 import { Loading, Tag, Peek } from "./Kit";
-import { api, errMsg } from "../lib/api";
+import { api, http, errMsg } from "../lib/api";
+import { KIND_LABEL } from "./SnapMap";
 import { getArea, askArea } from "../lib/theme";
 
 export const PLAYDATE_TIP = "Meet in a public place, bring your own leash, keep it pet-first.";
@@ -22,6 +23,7 @@ export const PlaydateSheet = ({ open, onClose, mid, onPosted, replace = null }) 
   const [time, setTime] = useState("morning");
   const [busy, setBusy] = useState(false);
   const [slow, setSlow] = useState(false);
+  const [near, setNear] = useState([]);
   const run = useRef(0);
 
   useEffect(() => {
@@ -32,6 +34,9 @@ export const PlaydateSheet = ({ open, onClose, mid, onPosted, replace = null }) 
     setSpots(kept.length ? kept : null); setPick(kept[0]?.name || null); setTyped(""); setSlow(false);
     setDay(replace ? DAYS[(DAYS.indexOf(replace.day) + 1) % DAYS.length] : "saturday"); setTime(replace?.time || "morning");
     if (!area) return undefined;
+    // pet cafés, dog parks, shops and the like from the near-you map, closest first
+    http.get("/map/places", { params: { s: area.lat - 0.04, n: area.lat + 0.04, w: area.lon - 0.05, e: area.lon + 0.05 } })
+      .then((r) => { if (run.current === id) setNear(r.data.places.filter((p) => p.kind !== "park" || p.dog_park).slice(0, 5)); }).catch(() => {});
     // after 4s without parks, stop waiting and let the human type one
     const giveUp = setTimeout(() => { if (run.current === id) { setSlow(true); setSpots((s) => s || []); } }, 4000);
     const ask = (n) => api.get(`/conversations/${mid}/playdate-spots`, { params: { lat: area.lat, lon: area.lon }, timeout: 15000 }).then((r) => {
@@ -52,7 +57,7 @@ export const PlaydateSheet = ({ open, onClose, mid, onPosted, replace = null }) 
   const post = async () => {
     setBusy(true);
     try {
-      const { data } = await api.post(`/conversations/${mid}/playdate`, { name, day, time, custom: !!typed.trim(), ...(replace ? { replaces: replace.id } : {}) });
+      const { data } = await api.post(`/conversations/${mid}/playdate`, { name, day, time, custom: !!typed.trim() || (near.some((p) => p.name === name) && !(spots || []).some((x) => x.name === name)), ...(replace ? { replaces: replace.id } : {}) });
       onPosted(data); onClose();
     } catch (e) { toast(errMsg(e, "Couldn't send that. Try again.")); }
     setBusy(false);
@@ -88,6 +93,29 @@ export const PlaydateSheet = ({ open, onClose, mid, onPosted, replace = null }) 
                 );
               })}
             </ul>
+          )}
+          {near.length > 0 && (
+            <>
+              <p className="kicker mt-4">Or a pet place near you</p>
+              <ul data-testid="playdate-places" className="mt-2 border-b border-[var(--rule)]">
+                {near.map((s, i) => {
+                  const on = !typed.trim() && pick === s.name;
+                  return (
+                    <li key={s.id}>
+                      <div role="radio" aria-checked={on} tabIndex={0} data-testid={`playdate-place-${i}`} onClick={() => { setPick(s.name); setTyped(""); }} onKeyDown={(e) => e.key === "Enter" && (setPick(s.name), setTyped(""))}
+                        className={`flex items-center gap-3 px-3 py-2 min-h-[44px] cursor-pointer border-t border-[var(--rule)] ${on ? "bg-[var(--paper)]" : ""}`}>
+                        <img src="/art/prop-paw-stamp.png" alt="" className="w-7 h-7 shrink-0 object-contain" style={{ opacity: on ? 1 : 0.15 }} />
+                        <div className="min-w-0 flex-1">
+                          <div className="f-display text-[21px] leading-tight truncate">{s.name}</div>
+                          <div className="caption !text-[16px]">{s.dog_park ? "Dog park" : KIND_LABEL[s.kind]}</div>
+                        </div>
+                        <a href={mapsLink(s)} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} data-testid={`playdate-place-maps-${i}`} className="btn-text shrink-0"><MapPin size={14} />open in maps</a>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
           )}
           {slow && !spots.length && <p data-testid="playdate-slow" className="t-body !text-[16px] mt-2">Parks are slow to load right now. Type one below; the list fills in if it arrives.</p>}
           <label className="block mt-4">

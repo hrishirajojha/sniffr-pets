@@ -94,7 +94,7 @@ export default function Inbox({ embedded, onOpen, activeId, Pane, chatId }) {
       </div>
       {!items && !err && <div className="h-60 flex items-center justify-center"><Loading /></div>}
       {err && <p className="t-body px-5 mt-10">{err}</p>}
-      {items && items.length === 0 && <EmptyState testId="inbox-empty" line="No matches yet. Go sniff some profiles." action="start swiping" onAction={() => nav("/swipe")} />}
+      {items && items.length === 0 && <EmptyState testId="inbox-empty" line="No matches yet. Go sniff some profiles." action="start swiping" onAction={() => nav("/swipe?view=cards")} />}
       {fresh.length > 0 && <NewRow items={fresh} onOpen={open} />}
       {convos.length > 0 && (
         <div data-testid="inbox-conversations" className="mt-4 border-b border-[var(--rule)]">
@@ -107,7 +107,7 @@ export default function Inbox({ embedded, onOpen, activeId, Pane, chatId }) {
           <img src="/art/critter-golden-sitting.png" alt="" className="w-[110px] h-[110px] object-contain shrink-0" />
           <div>
             <p className="f-display text-[24px] leading-[1.15]">Your pack is small (for now). More sniffs, more friends.</p>
-            <button type="button" data-testid="inbox-keep-sniffing" onClick={() => nav("/swipe")} className="btn btn-red mt-5">keep sniffing</button>
+            <button type="button" data-testid="inbox-keep-sniffing" onClick={() => nav("/swipe?view=cards")} className="btn btn-red mt-5">keep sniffing</button>
           </div>
         </div>
       )}
