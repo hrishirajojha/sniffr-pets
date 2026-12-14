@@ -45,7 +45,7 @@ export const StoryCard = forwardRef(({ card }, ref) => {
         <img src={A("prop-heart")} alt="" style={{ position: "absolute", right: -22, bottom: -40, width: 96, transform: "rotate(12deg)" }} />
       </Photo>
       <div data-testid="story-card-quote" style={{ position: "absolute", left: 0, top: 552, width: 454, height: 515, background: "#F6F0E4", border: "6px solid #fff", boxSizing: "border-box", padding: "0 36px",
-        display: "flex", flexDirection: "column", justifyContent: "center", fontFamily: "'Sniffr Display', sans-serif", fontWeight: 800, color: "#E58AAE", fontSize: fs, lineHeight: 1.02, textAlign: "left" }}>
+        display: "flex", flexDirection: "column", justifyContent: "center", fontFamily: "'Instrument Serif', serif", fontWeight: 400, color: "#E58AAE", fontSize: fs, lineHeight: 1.02, textAlign: "left" }}>
         {q.map((l, i) => <div key={i} style={{ whiteSpace: "nowrap" }}>{l}</div>)}
       </div>
       <img src={A(card.critter || "critter-corgi-lying")} alt="" style={{ position: "absolute", left: 520, top: 610, width: 470, maxHeight: 420, objectFit: "contain" }} />
