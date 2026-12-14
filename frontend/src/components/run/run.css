@@ -3,7 +3,8 @@
   position: relative; width: 100%; height: 100vh; height: 100svh; min-height: 520px; overflow: hidden; isolation: isolate; background: #9DB86E; font-family: 'Instrument Serif', serif; }
 .rh-media { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
 .rh-plate, .rh-vid { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; display: block; }
-.rh-vid { opacity: 0; z-index: 1; }
+.rh-vid { opacity: 0; z-index: 1; transition: none; }
+.rh-intro { z-index: 2; }
 .rh-plate { z-index: 0; }
 .rh-dusk { z-index: 3; }
 /* a soft band of shade behind the logo and stickers so they read over moving pets */

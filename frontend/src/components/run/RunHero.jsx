@@ -32,8 +32,8 @@ const Media = ({ reduced }) => (
       <source srcSet="/hero/plate.webp" type="image/webp" />
       <img className="rh-plate" src="/hero/plate.jpg" alt="" data-testid="rh-plate" />
     </picture>
-    {!reduced && <video className="rh-vid is-on" muted playsInline autoPlay disablePictureInPicture preload="auto" src={clipSrc("run")} data-rh="run" data-testid="rh-run-video" />}
-    {!reduced && [0, 1].map((n) => <video key={n} className="rh-vid" muted playsInline disablePictureInPicture preload="none" data-rh="loop" data-testid={`rh-loop-video-${n}`} />)}
+    {!reduced && <video className="rh-vid is-on" loop muted playsInline disablePictureInPicture preload="auto" src={clipSrc("loop")} data-rh="loop" data-testid="rh-loop-video" />}
+    {!reduced && <video className="rh-vid rh-intro is-on" muted playsInline autoPlay disablePictureInPicture preload="auto" src={clipSrc("intro")} data-rh="run" data-testid="rh-run-video" />}
     <div className="rh-dusk" />
     <div className="rh-shade" data-testid="rh-shade" />
   </div>
