@@ -1,0 +1,34 @@
+{
+  "summary": "Iter-37 /swipe redesign verified end-to-end. Backend: created /app/backend/tests/test_iter37_deck_species.py (6 tests) for GET /api/deck species filter. Initial run exposed a CRITICAL bug: species=other returned 500 due to NameError 're' not defined (server.py line 402 uses re.compile but 're' was never imported). Added 'import re' in /app/backend/server.py; all 6 species tests now pass. Full regression: 6/6 iter37 + 11/11 test_map.py pass. Frontend verified at 1440x900, 1280x800 (desktop) and 390x844 (mobile) with sniffr_area Indiranagar: (1) header has NO chips, only btn-filters (svg icon) next to near-you-title; filter-pill-* count=0; (2) left panel most-sniffed-col has exactly 3 top pets and 'see the top 10' link, NO pet-cafes-col in left; (3) right panel has 3 park-items (each with short 'under 1 km away'/'~N km away'), then pet-cafes-col with 2 cafe-items, then btn-open-map, open-map-note, osm-credit in that order; (4) NO scrolling at 1440x900 or 1280x800 (frame-scroll diff 0, both .scroll-panel diffs 0); (5) filter menu opens on btn-filters click containing filter-radius-near/city, filter-species-all/dog/cat/bunny/other, filter-looking-any, deck-mode-india (role=switch), filter-apply + filter-clear; (6) choosing options does NOT fire /api/deck until apply; clicking apply closes menu, fires GET /api/deck?...&radius=5&species=dog, and btn shows 'filters · 2'; Escape closes menu without applying; filters-count persists across page reload; clear+apply removes count; (7) Map lazy-load: 0 cartocdn/maplibre/SnapMap resources before hover, hover preloads chunk, click opens /swipe?view=map with .maplibregl-canvas visible fast; (8) map top: ONE map-filter-btn (top-left) + btn-view-cards (top-right); NO chips; filter checklist shows 6 checkboxes (pets/cafe/vet/park/shop/groomer) all checked by default with .key swatch beside each; unticking vet shows 'filter · 5/6'; retick removes count; Escape closes checklist; btn-view-cards returns to /swipe deck; (9) mobile 390x844: btn-filters + open-most-sniffed + open-parks links, no chips, no horizontal scroll, filter menu fits (width 358px in 390 viewport), open-parks opens parks-sheet containing btn-open-map; (10) no new console/page errors beyond pre-existing Clerk dev-keys & PostHog bot-filter warnings.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "/api/deck?species=other", "issue": "Returned 500 (NameError: name 're' is not defined at server.py:402). Fixed by adding 'import re' to server.py imports. Retest passes.", "priority": "CRITICAL"}
+    ],
+    "minor": []
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_iter37_deck_species.py",
+    "/app/backend/tests/test_map.py",
+    "/app/test_reports/pytest/iter37_results.xml"
+  ],
+  "action_items": [
+    "Verify the 'import re' addition in server.py is retained (critical hot-fix applied by testing agent to unblock species=other and species=bunny filters)."
+  ],
+  "critical_code_review_comments": [
+    "server.py was missing 'import re' at module scope despite re.compile being used in /api/deck (species branch) – caused 500 for species=other. Fixed in this iteration.",
+    "FilterMenu's useEffect to fetch /packs runs on every open; harmless but could cache at parent to avoid a few extra GET /api/packs calls as the user toggles the menu.",
+    "applyFilters only calls reload() when pack changed but species/radius/looking did not; the useEffect on filt deps covers the other path. Logic is correct but subtle – a comment would help."
+  ],
+  "updated_files": [
+    "/app/backend/server.py (added 'import re')",
+    "/app/backend/tests/test_iter37_deck_species.py (new)"
+  ],
+  "success_rate": {"backend": "100% (6/6 iter37 + 11/11 map after fix)", "frontend": "100% (all spec items)"},
+  "test_credentials": "none; anonymous device ids tdev_iter37_*",
+  "seed_data_creation": "none (read-only /api/deck and /api/nearby/map hits only)",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Iter 37 adds FilterMenu dropdown (replaces chips row) + map filter checklist. Backend /api/deck now supports species=bunny/other via regex on breed, which requires 'import re' in server.py – do not remove. All testids verified. deck-mode-<pack-key> is dynamically rendered from /api/packs; current prod packs list returns [{key:'india'...}] only.",
+  "rca of the issue": "species=other crash: server.py used re.compile('rabbit|bunn', re.I) inside the /api/deck handler to exclude rabbits from 'other' species but never imported the 're' module. Any request with species=other or species=bunny would raise NameError and return HTTP 500. Reproduced via GET /api/deck?device_id=X&lat=12.97&lon=77.64&species=other → 500 with traceback in backend logs. Fix: add 'import re' to server.py top-of-file imports. Verified fix: /api/deck?species=other returns 200 with no rabbit/bunny breeds, /api/deck?species=bunny returns only species=other pets whose breed matches rabbit|bunn."
+}

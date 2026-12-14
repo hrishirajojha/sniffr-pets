@@ -361,3 +361,10 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 - Overpass only from backend: 8 s per mirror (overpass-api.de → kumi → others), 3 s head start then Nominatim fallback (fewer places, kept 2 h), stale cells served while refreshing. Map asks pets + ~5 km places box immediately on mount; thin progress bar while places load.
 - Measured: deployed (old Leaflet map build) map 1.3 s, pets 1.3 s, places 13–22 s (Overpass via /api/places). Preview after: map 0.6 s after click, places 0.9 s, pets 1.5–2.1 s (cached area). Not yet redeployed. Tiles still Carto CDN (no key); MapTiler/Stadia key not provided yet.
 - Tested: iteration_36 (backend 11/11, frontend all pass).
+
+## Dec 2026 — Near you rework: one filters button, map on demand, spread side panels (preview only)
+- Header: single `btn-filters` (sliders icon, "filters · N") beside the title opens `FilterMenu` dropdown (near me 5 km / whole city, species all/dog/cat/bunny/other, looking for, pack switch, clear + apply; applies only on "apply"). Chip row removed. Phone: text links "most sniffed" / "parks & map".
+- `/api/deck` species accepts bunny (species other + breed rabbit/bunn) and other.
+- Left panel: top 3 + "see the top 10" pinned bottom. Right panel (`.side-panel/.side-mid/.side-foot`, `.spot-row` min 12px padding, rows flex to fill): parks, optional "Pet cafés nearby" (2 parks + 2 cafés at ≥860px tall, 2+1 at ≥760, none below; no cafés → 3 parks), then "view the map", note, OSM credit pinned bottom. "open in maps" is small, Instrument Serif.
+- Map (/swipe?view=map): "filter" button top-left → checklist with colour keys; "back to pets" ✕ top-right. Places wait for pet pins (max 1.2 s). Optional `REACT_APP_MAPTILER_KEY` switches tiles to MapTiler positron (falls back to Carto); key not provided yet, untested.
+- Tested: iteration_37 (all pass; tester added missing `import re` in server.py). Side-panel spread self-tested only (no scroll at 1440×900, 1280×800, 1280×720).
