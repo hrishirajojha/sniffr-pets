@@ -38,13 +38,13 @@ export const LocationCard = ({ open, onDone, onClose }) => {
       <DogPin />
       <h2 className="f-display f-hero text-[28px] mt-2">find pets near you for playdates?</h2>
       <p className="text-[16px] font-bold text-[var(--text-muted)] mt-2">we only keep a rough ~1 km area. nobody ever sees your exact spot or address.</p>
-      <div className="flex flex-col gap-2.5 mt-5">
+      <div className="flex flex-col gap-3 mt-5">
         <button data-testid="btn-location-use-gps" onClick={() => run(askArea)} disabled={busy} className="btn btn-red w-full"><MapPin size={18} />use my location</button>
         {blocked && <p data-testid="location-blocked-note" role="status" className="text-[16px] font-extrabold text-[var(--coral-ink)]">location is blocked in your browser settings. type your area instead</p>}
         {!typing ? (
           <button data-testid="btn-location-type-city" onClick={() => setTyping(true)} disabled={busy} className="btn btn-paper w-full">type my city / pincode instead</button>
         ) : (
-          <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (q.trim()) run(() => locateBy({ query: q.trim() })); }}>
+          <form className="flex gap-3" onSubmit={(e) => { e.preventDefault(); if (q.trim()) run(() => locateBy({ query: q.trim() })); }}>
             <input ref={input} data-testid="location-city-input" value={q} onChange={(e) => setQ(e.target.value)} maxLength={80} placeholder="e.g. Indiranagar or 560038" aria-label="city, area or pincode" className="field flex-1" />
             <button data-testid="btn-location-city-submit" type="submit" disabled={busy} aria-label="search" className="btn !px-4"><Search size={18} /></button>
           </form>

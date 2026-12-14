@@ -205,7 +205,7 @@ export default function Thread({ embedId, onClose }) {
         )}
       </div>
       <Sheet open={menu} onClose={() => setMenu(false)} title="chat options" testId="chat-menu-sheet">
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-3">
           <button data-testid="btn-unmatch" onClick={() => act("unmatch", "unmatched. no hard feelings.")} className="btn-text btn-danger">unmatch</button>
           <button data-testid="btn-open-report" onClick={() => { setMenu(false); setReportOpen(true); }} className="btn-text btn-danger"><Flag size={14} />report</button>
           <button data-testid="btn-open-block" onClick={() => { setMenu(false); setBlockOpen(true); }} className="btn-text btn-danger">block</button>

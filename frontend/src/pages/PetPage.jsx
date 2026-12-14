@@ -1,3 +1,4 @@
+import { Paw } from "../components/Doodles";
 import { useEffect, useRef, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { createPortal } from "react-dom";
@@ -122,31 +123,38 @@ const OwnerActions = ({ pet, onPet, onShare, slot }) => {
         </div>}
       <div><button type="button" data-testid="pet-share-card-btn" className="btn btn-red" onClick={onShare}><Peek pet="indie" />share card</button></div>
       </div>)}
-      <button type="button" data-testid="btn-swipe-as-pet" onClick={() => { setActivePet(active(pet)); nav("/swipe"); }} className="btn mt-4 lg:!mt-0 lg:mb-3">{getActivePet()?.id === pet.id ? `keep swiping as ${pet.name}` : `swipe as ${pet.name}`}</button>
-      <div data-testid="second-photo" className="mt-8 pt-5 lg:mt-0 lg:pt-0 border-t lg:border-t-0 border-[var(--rule)]">
-        <p className="kicker">Second photo</p>
-        <div className="mt-3 flex items-center gap-4">
-          {photo2 && <img data-testid="second-photo-thumb" src={thumbSrc(photo2)} alt="" width="72" height="72" loading="lazy" className="w-[72px] h-[72px] object-cover shrink-0 border border-[var(--rule)]" />}
-          <div>
-            <p className="caption !text-[16px] lg:hidden">{photo2 ? "Shown on your meet-my-pet card." : "Add one more shot for your meet-my-pet card."}</p>
-            <div className="flex flex-wrap items-center gap-x-6">
-              <button type="button" data-testid="second-photo-btn" disabled={busy2} onClick={() => fileRef.current?.click()} className="btn-text">{busy2 ? "fetching…" : photo2 ? "change photo" : "add a second photo"}</button>
-              {photo2 && <button type="button" data-testid="second-photo-remove" disabled={busy2} onClick={() => setSecond({ photo2: "" }, "Second photo removed.")} className="btn-text btn-danger">remove</button>}
-            </div>
+      <div data-testid="owner-side-column" className="side-col max-lg:mt-6">
+        <div data-testid="side-sec-swipe" className="side-sec">
+          <div className="side-row"><button type="button" data-testid="btn-swipe-as-pet" onClick={() => { setActivePet(active(pet)); nav("/swipe"); }} className="btn">{getActivePet()?.id === pet.id ? `keep swiping as ${pet.name}` : `swipe as ${pet.name}`}</button></div>
+        </div>
+        <div data-testid="second-photo" className="side-sec">
+          <p className="kicker">Second photo</p>
+          <p className="caption !text-[16px] lg:hidden">{photo2 ? "Shown on your meet-my-pet card." : "Add one more shot for your meet-my-pet card."}</p>
+          <div className="side-row">
+            {photo2 && <img data-testid="second-photo-thumb" src={thumbSrc(photo2)} alt="" width="40" height="40" loading="lazy" className="w-10 h-10 object-cover shrink-0 border border-[var(--rule)]" />}
+            <button type="button" data-testid="second-photo-btn" disabled={busy2} onClick={() => fileRef.current?.click()} className="btn">{busy2 ? "fetching…" : photo2 ? "change photo" : "add a second photo"}</button>
+            {photo2 && <button type="button" data-testid="second-photo-remove" disabled={busy2} onClick={() => setSecond({ photo2: "" }, "Second photo removed.")} className="btn btn-danger">remove</button>}
+          </div>
+          <input ref={fileRef} data-testid="second-photo-input" type="file" accept="image/*" className="hidden" onChange={pickSecond} />
+        </div>
+        <div data-testid="side-sec-link" className="side-sec">
+          <p className="kicker">Fan club link</p>
+          <div className="side-row !flex-nowrap">
+            <p data-testid="pet-share-link" className="text-[16px] text-[var(--ink-2)] truncate flex-1 min-w-0" title={link}>{link}</p>
+            <button type="button" data-testid="btn-copy-pet-link" onClick={copy} className="btn shrink-0">copy link</button>
           </div>
         </div>
-        <input ref={fileRef} data-testid="second-photo-input" type="file" accept="image/*" className="hidden" onChange={pickSecond} />
-      </div>
-      <div className="mt-6 pt-5 lg:mt-3 lg:pt-3 border-t border-[var(--rule)]">
-        <p className="kicker">Fan club link</p>
-        <p data-testid="pet-share-link" className="text-[16px] text-[var(--ink-2)] mt-2 truncate">{link}</p>
-        <div className="flex flex-wrap items-center gap-x-6">
-          <button type="button" data-testid="btn-copy-pet-link" onClick={copy} className="btn-text">copy link</button>
-          <Link to="/create" data-testid="btn-add-another-pet" className="btn-text">add another pet</Link>
+        <div data-testid="side-sec-more" className="side-sec">
+          <p className="kicker">More pets</p>
+          <div className="side-row"><Link to="/create" data-testid="btn-add-another-pet" className="btn">add another pet</Link></div>
         </div>
-        <div data-testid="pet-profile-settings" className="mt-3 lg:mt-1 flex items-center gap-3">
-          <Tag on={showDist} data-testid="toggle-show-distance" role="switch" aria-checked={showDist} onClick={toggleDist}>show my distance: {showDist ? "on" : "off"}</Tag>
-          <span className="caption !text-[16px] lg:hidden">Others only see a rough bucket like "~2 km".</span>
+        <div data-testid="pet-profile-settings" className="side-sec">
+          <p className="kicker">Privacy</p>
+          <div className="side-row !flex-nowrap justify-between">
+            <span id="dist-label" className="flex flex-1 items-center gap-2 text-[17px] min-w-0"><Paw size={16} className="shrink-0" /><span className="truncate">show my distance</span></span>
+            <button type="button" data-testid="toggle-show-distance" role="switch" aria-checked={showDist} aria-labelledby="dist-label" onClick={toggleDist} className={`switch ${showDist ? "is-on" : ""}`}><i /></button>
+          </div>
+          <p className="caption !text-[16px] lg:hidden">Others only see a rough bucket like "~2 km".</p>
         </div>
       </div>
       {adjust && <AdjustOverlay pet={pet} onClose={() => setAdjust(false)} onSaved={saved} />}
@@ -255,7 +263,7 @@ export default function PetPage() {
             <div className={`grid lg:grid-cols-[auto_minmax(0,1fr)] gap-6 lg:gap-8 items-start lg:items-stretch lg:h-full ${tall ? "pet-tall lg:!gap-[4vh] lg:justify-center lg:!grid-cols-[auto_minmax(0,max-content)]" : ""}`}>
               <div className="flex justify-center items-center min-h-0"><PetFrame testId="pet-page-frame" pet={pet} size="xl" style={{ "--pf-w": tall ? "min(calc((100vh - 108px - clamp(70px, 11vh, 120px)) * 0.56), 36vw)" : desk ? "clamp(256px, 41.6vh, 496px)" : "min(460px, 100%, 31vh)" }} /></div>
               <div className={`min-w-0 min-h-0 lg:flex lg:flex-col ${tall ? "lg:justify-center" : ""}`}>
-                <div className={`${tall ? "" : "lg:flex-1"} lg:min-h-0 lg:overflow-y-auto hide-scroll ${pet.is_owner ? `lg:grid lg:gap-8 ${tall ? "lg:grid-cols-[minmax(0,auto)_240px]" : "lg:grid-cols-[minmax(0,620px)_minmax(0,1fr)]"}` : ""}`}>
+                <div className={`${tall ? "" : "lg:flex-1"} lg:min-h-0 lg:overflow-y-auto hide-scroll ${pet.is_owner ? `lg:grid lg:gap-8 ${tall ? "lg:grid-cols-[minmax(0,auto)_240px]" : "lg:grid-cols-[minmax(0,620px)_minmax(240px,1fr)]"}` : ""}`}>
                   <div data-testid="pet-info" className="min-w-0 lg:max-w-[620px]" style={tall ? { maxWidth: "min(46vw, 58vh)" } : undefined}>
                     <p data-testid="pet-kicker" className="kicker">{[pet.near || pet.distance, pet.breed || pet.species, `${pet.age} yrs`].filter(Boolean).join(" · ")}</p>
                     <h1 data-testid="pet-name" className="t-h1 mt-3 lg:mt-0 break-words">{pet.name}</h1>

@@ -92,7 +92,7 @@ export default function Report() {
                 </div></div>
                 <div className="lg:col-start-1 lg:row-start-2 lg:min-h-0 lg:overflow-y-auto hide-scroll"><p className="kicker mt-10 lg:mt-[1.2vh]">The verdict</p>
                 <p data-testid="report-verdict" className="t-h3 lg:!text-[clamp(18px,2.7vh,28px)] lg:leading-[1.15] mt-2">{rep.verdict}</p>
-                <div className="mt-8 lg:mt-[1.4vh] flex flex-wrap gap-3 lg:gap-2 pet-actions btn-level">
+                <div className="mt-8 lg:mt-[1.4vh] flex flex-wrap gap-3 pet-actions btn-level lg:[&>.btn]:!px-3.5">
                   {data.is_owner && <button data-testid="btn-open-chat" onClick={() => nav(`/chat/${id}`)} className="btn btn-red">say hi to {data.pet.name}'s human</button>}
                   {data.is_owner && <button data-testid="btn-open-share-card" onClick={() => setShare(true)} className="btn">make our card</button>}
                   <button data-testid="btn-report-keep-swiping" onClick={() => nav("/swipe")} className="btn">keep swiping</button>

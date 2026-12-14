@@ -230,7 +230,7 @@ const ShareCountry = ({ row, snap, onClose }) => {
   return (
     <Modal open onClose={onClose} title="share cutest country card" testId="country-share-modal" variant="center" className="p-5">
       <BackButton testId="country-share-back" onClick={onClose} className="mb-3" />
-      <div className="flex gap-2 justify-center mb-3">{[["916", "9:16"], ["11", "1:1"]].map(([k, l]) => <button key={k} data-testid={`country-share-ratio-${k}`} onClick={() => setRatio(k)} className={`pill min-h-[40px] ${ratio === k ? "pill-on" : ""}`}>{l}</button>)}</div>
+      <div className="flex gap-3 justify-center mb-3">{[["916", "9:16"], ["11", "1:1"]].map(([k, l]) => <button key={k} data-testid={`country-share-ratio-${k}`} onClick={() => setRatio(k)} className={`pill min-h-[40px] ${ratio === k ? "pill-on" : ""}`}>{l}</button>)}</div>
       <div className="flex justify-center">
         <div ref={node} data-testid="country-share-card" className={`force-light relative overflow-hidden rounded-[26px] bg-[#FFF8F0] p-5 flex flex-col items-center text-center shrink-0 ${ratio === "916" ? "w-[270px] h-[480px]" : "w-[min(320px,calc(100vw-64px))] aspect-square"}`}>
           <WordmarkText className="text-[26px]" />
