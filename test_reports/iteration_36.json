@@ -1,0 +1,47 @@
+{
+  "summary": "Tested the /swipe near-you page end-to-end for iteration 36 (lazy-map + pet cafés + parks right-panel redesign). Backend: 11/11 pytest tests pass in /app/backend/tests/test_map.py including 4 new tests added for /api/nearby (shape, cafés <=5.5 km, fast repeat <1.5s, shared cache with /api/map/places <3s). Frontend verified against all 11 spec items at 1440x900 and 1280x800 and mobile 390x844. KEY RESULTS: (1) /swipe default shows deck with near-you-left (MostSniffed) + near-you-right (ParksCol); NO btn-view-map chip inside deck-filter-row; filter chips open the sheet. (2) Bengaluru (sniffr_area Indiranagar 12.97,77.64): pet-cafes-col shown with kicker 'Grab a puppuccino', 2 cafe-item rows each with name, cafe-item-away '~3 km away' and cafe-item-maps linking to openstreetmap.org with target=_blank; near-you-top-pets has 3 pets; see-top-10 link goes to /top. (3) Mysuru (12.30,76.64): pet-cafes-col hidden and near-you-top-pets has 5 pets. (4) Right panel: 3 park-item rows all with 'under 1 km away' text, scrollWidth==clientWidth (no truncation), park-item-maps is 30px tall; below list in order: btn-open-map (with svg pin icon + 'view the map'), then italic open-map-note 'check clinics, pet-friendly cafés and more nearby', then osm-credit. (5) No scrolling: #frame-scroll scrollHeight-clientHeight == 0 AND both .scroll-panel diffs == 0 at BOTH 1440x900 and 1280x800. (6) Lazy map: initial /swipe load triggered 0 cartocdn tile requests, 0 maplibre chunk requests, 0 SnapMap.chunk.js; hovering btn-open-map fired the SnapMap chunk request (preload). (7) Clicking btn-open-map navigated to /swipe?view=map and .maplibregl-canvas appeared in 1.40s on a warm cache; 19 pet pins + 157 place pins loaded in ~4s; all 6 filter chips map-filter-* present; btn-view-cards returned to deck. (8) map-places-loading progress bar confirmed: role=progressbar, height=3px, at top of map, no spinner overlay. (9) Zero browser requests to overpass or nominatim hosts (Overpass only called from backend). (10) Mobile 390x844: parks chip opens parks-sheet containing btn-open-map which opens the map. (11) Regression: pet sheet opens with map-pet-name + btn-swipe-sniff from a pin click; no console/page errors beyond pre-existing Clerk dev-keys warning and PostHog bot-filter notices.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "verified_measurements": {
+    "desktop_1440x900_bengaluru": {
+      "btn_view_map_in_filter_row": 0,
+      "near_you_left_right": [1, 1],
+      "cafes_col": 1, "cafe_items": 2, "cafe_kicker": "Grab a puppuccino",
+      "cafe_away_sample": "~3 km away",
+      "cafe_maps_href_openstreetmap": true, "cafe_maps_target_blank": true,
+      "top_pets_rows": 3,
+      "park_items": 3, "park_aways": ["under 1 km away", "under 1 km away", "under 1 km away"],
+      "park_away_no_truncation": true,
+      "park_maps_heights_px": [30, 30, 30],
+      "btn_open_map_present": 1, "btn_open_map_text": "view the map", "btn_open_map_svg_icon": 1,
+      "order_button_note_credit": true,
+      "frame_scroll_diff": 0, "panel_scroll_diffs": [0, 0]
+    },
+    "desktop_1280x800_bengaluru": {"frame_scroll_diff": 0, "panel_scroll_diffs": [0, 0]},
+    "mysuru_no_cafes": {"pet_cafes_col": 0, "top_pets_rows": 5, "see_top_10_href": "/top"},
+    "lazy_map_before_click": {"cartocdn_requests": 0, "maplibre_requests": 0, "snapmap_chunks": 0},
+    "preload_on_hover": {"snapmap_chunk_requested": true},
+    "map_open_warm_cache": {"canvas_time_s": 1.40, "pet_pins_within_4s": 19, "place_pins_within_4s": 157},
+    "map_filter_chips": {"pets": 1, "cafe": 1, "vet": 1, "park": 1, "shop": 1, "groomer": 1},
+    "progress_bar_hyderabad_uncached": {"testid_seen": true, "height_px": 3, "role": "progressbar", "spinner_overlay": 0},
+    "overpass_or_nominatim_browser_calls": 0,
+    "mobile_390x844": {"open_parks_chip": 1, "parks_sheet_btn_open_map": 1, "map_opens": true},
+    "regression_pet_sheet": {"map_pet_name": 1, "btn_swipe_sniff": 1, "btn_view_cards_returns_to_deck": true},
+    "backend_pytest": "11/11 passed in 5.55s (/app/test_reports/pytest/map_results.xml)",
+    "console_errors": 0, "page_errors": 0
+  },
+  "test_report_links": ["/app/backend/tests/test_map.py", "/app/test_reports/pytest/map_results.xml"],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "places.py /api/nearby relies on load() and gives pending:true for uncached cells; the frontend useNearby polls up to ~30s (12 x 2.5s) which is fine on warm mirrors but can look empty on first visit if Overpass mirrors refuse connections (handled by Nominatim fallback — expected per agent note).",
+    "SnapMap is lazy-imported via loadMap() and preloaded on hover/focus of btn-open-map; verified no chunk is requested on initial /swipe load. Good separation."
+  ],
+  "updated_files": ["/app/backend/tests/test_map.py"],
+  "success_rate": {"backend": "100% (11/11)", "frontend": "100% (all 11 spec items pass)"},
+  "test_credentials": "none; used throwaway sniffr_device localStorage values (tdev_iter36_*). No DB writes beyond read-only /api/nearby and /api/map/places cache (24h TTL, benign).",
+  "seed_data_creation": "none",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Iteration 36 adds lazy map (view=map), pet-cafes-col in MostSniffed, and btn-open-map + open-map-note + osm-credit sequence in ParksCol. All testids confirmed. Added TestNearby class with 4 tests to /app/backend/tests/test_map.py. The map canvas renders in ~1.4s on warm cache in this preview; uncached cells may show the progress bar for 10-30s waiting on Overpass/Nominatim fallback (expected). Headless Chromium in this env rendered MapLibre fine with default flags.",
+  "rca of the issue": "No defects found."
+}

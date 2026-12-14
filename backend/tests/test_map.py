@@ -79,3 +79,55 @@ class TestMapPlaces:
     def test_places_inverted_bbox_returns_422(self):
         r = requests.get(f"{BASE}/api/map/places", params={"s": 13.0, "w": 77.6, "n": 12.9, "e": 77.7}, timeout=10)
         assert r.status_code == 422
+
+
+class TestNearby:
+    """GET /api/nearby - parks + cafes using same cell cache as /api/map/places"""
+
+    def test_nearby_bengaluru_shape(self):
+        r = requests.get(f"{BASE}/api/nearby", params={"lat": 12.97, "lon": 77.64}, timeout=40)
+        assert r.status_code == 200, r.text
+        data = r.json()
+        assert set(data.keys()) >= {"parks", "cafes", "pending", "failed"}
+        assert isinstance(data["parks"], list) and isinstance(data["cafes"], list)
+        assert len(data["parks"]) <= 3
+        assert len(data["cafes"]) <= 3
+        for row in data["parks"] + data["cafes"]:
+            assert set(row.keys()) >= {"id", "name", "lat", "lon", "away"}
+            # "away" should be either "under 1 km away" or "~N km away"
+            assert row["away"] == "under 1 km away" or row["away"].startswith("~"), row
+
+    def test_nearby_cafes_within_5_5km(self):
+        # math-only check using lat/lon in rows
+        import math
+        r = requests.get(f"{BASE}/api/nearby", params={"lat": 12.97, "lon": 77.64}, timeout=40)
+        data = r.json()
+        def dist(a_lat, a_lon, b_lat, b_lon):
+            R = 6371
+            p1, p2 = math.radians(a_lat), math.radians(b_lat)
+            dp = math.radians(b_lat - a_lat); dl = math.radians(b_lon - a_lon)
+            x = math.sin(dp/2)**2 + math.cos(p1)*math.cos(p2)*math.sin(dl/2)**2
+            return 2 * R * math.asin(math.sqrt(x))
+        for c in data["cafes"]:
+            d = dist(12.97, 77.64, c["lat"], c["lon"])
+            assert d <= 5.5, f"cafe {c['name']} is {d:.2f}km away"
+
+    def test_nearby_repeat_fast(self):
+        # prime
+        requests.get(f"{BASE}/api/nearby", params={"lat": 12.97, "lon": 77.64}, timeout=40)
+        t0 = time.time()
+        r = requests.get(f"{BASE}/api/nearby", params={"lat": 12.97, "lon": 77.64}, timeout=10)
+        dt = time.time() - t0
+        assert r.status_code == 200
+        assert dt < 1.5, f"repeat /api/nearby took {dt:.2f}s"
+
+    def test_nearby_then_map_places_cached_shared(self):
+        # first /api/nearby, then /api/map/places for approx same box should be fast (shared cache)
+        lat, lon = 12.97, 77.64
+        requests.get(f"{BASE}/api/nearby", params={"lat": lat, "lon": lon}, timeout=40)
+        bbox = {"s": lat - 0.045, "w": lon - 0.046, "n": lat + 0.045, "e": lon + 0.046}
+        t0 = time.time()
+        r = requests.get(f"{BASE}/api/map/places", params=bbox, timeout=10)
+        dt = time.time() - t0
+        assert r.status_code == 200
+        assert dt < 3.0, f"shared-cache /api/map/places took {dt:.2f}s"

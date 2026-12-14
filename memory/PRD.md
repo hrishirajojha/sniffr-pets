@@ -354,3 +354,10 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 - Filters: pets/cafés/vets/parks/pet shops/groomers chips. Locate-me + change city. Tested iteration_35 (backend 7/7, frontend pass; locate/zoom overlap fixed after).
 - Old Leaflet MapView removed (leaflet deps still in package.json, unused).
 - Follow-up: cafés with `outdoor_seating=yes` shown as "likely pet-friendly" (dashed pin, `likely` flag, place cache keys now `v2:`). Place sheet has "plan a playdate here" → pick a match (GET /inbox) → PlaydateSheet with `preset` place; playdate POST accepts optional lat/lon/kind for custom spots. Self-tested in demo mode (invite lands in chat with map link); not run through testing agent.
+
+## Dec 2026 — Near you: deck default again, map behind "view the map", shared places cache (preview only)
+- /swipe = card deck (default). Map at /swipe?view=map, opened by "view the map" in the parks panel (hover preloads the lazy SnapMap chunk; `lib/places.js` loadMap). Map chip removed from filter row.
+- `GET /api/nearby?lat&lon` (places.py): parks (3) + confirmed pet cafés (≤3, ≤5.5 km) from the same 24h `place_cells` (v3) cache as `/api/map/places`; non-blocking (≤2.5 s, `pending` flag, client polls). Left column: cafés section + top 3, else top 5. Park/café rows show "~N km away" + small open-in-maps.
+- Overpass only from backend: 8 s per mirror (overpass-api.de → kumi → others), 3 s head start then Nominatim fallback (fewer places, kept 2 h), stale cells served while refreshing. Map asks pets + ~5 km places box immediately on mount; thin progress bar while places load.
+- Measured: deployed (old Leaflet map build) map 1.3 s, pets 1.3 s, places 13–22 s (Overpass via /api/places). Preview after: map 0.6 s after click, places 0.9 s, pets 1.5–2.1 s (cached area). Not yet redeployed. Tiles still Carto CDN (no key); MapTiler/Stadia key not provided yet.
+- Tested: iteration_36 (backend 11/11, frontend all pass).
