@@ -1,53 +1,49 @@
-// trailing edge of the dogs in run.mp4: [seconds, % of video width]
-export const RUN_TRAIL = [
-  [3.30, 0], [3.38, 4], [3.50, 10], [3.62, 16], [3.75, 20], [3.88, 26],
-  [4.00, 32], [4.12, 37], [4.25, 43], [4.38, 49], [4.50, 54], [4.62, 57],
-  [4.75, 61], [4.88, 65], [5.00, 68], [5.12, 70], [5.25, 75], [5.38, 80],
-  [5.50, 85], [5.62, 88], [5.75, 94], [5.88, 100],
-];
-const VW = 1920, VH = 1080, TAIL_Y = .52, PAW_DELAY = .3, HOLD = 1, SPEEDS = [1, .5, .25];
-
-const lerpTable = (rows, v, from, to) => {
-  if (v <= rows[0][from]) return rows[0][to];
-  for (let i = 1; i < rows.length; i++) {
-    const a = rows[i - 1], b = rows[i];
-    if (v <= b[from]) return a[to] + (b[to] - a[to]) * (v - a[from]) / (b[from] - a[from]);
-  }
-  return rows[rows.length - 1][to];
+// homepage hero: pets-run plays once and "sniffr" pops up behind the bunny, then four loops crossfade forever
+const A = "https://customer-assets-lxgj4vgw.emergentagent.net/job_sniffr-pets--71uf70ts/artifacts/";
+export const CLIPS = {
+  run: `${A}c7cc5db397c6d934_pets-run.mp4`,
+  "play-1": `${A}1a99855d4634423e_pets-play-1.mp4`,
+  "play-2": `${A}9443fd70d8c47eb0_pets-play-2.mp4`,
+  "play-3": `${A}f925c63e8d5b691e_pets-play-3.mp4`,
+  "play-4": `${A}365db0cd372e2103_pets-play-4.mp4`,
 };
-export const trailTime = (pct) => lerpTable(RUN_TRAIL, pct, 1, 0);
-const trailPct = (t) => lerpTable(RUN_TRAIL, t, 0, 1);
-const rnd = (a, b) => a + Math.random() * (b - a);
+// 9:16 versions for portrait phones go here later, e.g. { run: ".../pets-run-vertical.mp4", "play-2": "..." }
+export const VERTICAL = {};
+export const clipSrc = (name) => (window.innerHeight > window.innerWidth && VERTICAL[name]) || CLIPS[name];
+
+const VW = 1920, VH = 1080, WORD = [576, 1344], WORD_Y = 835, ORDER = ["play-2", "play-3", "play-4", "play-1"];
+// when each letter pops, in seconds of pets-run.mp4 (the bunny has just passed it)
+export const TIMES = [2.06, 2.17, 2.24, 2.30, 2.37, 2.46];
+const POP = .25, FADE = .12, HOLD = .5, X_RUN = .4, X_LOOP = .6;
 const clamp = (v) => Math.max(0, Math.min(1, v));
-const eo = (u) => 1 - (1 - u) ** 3;
-const eio = (u) => (u < .5 ? 4 * u * u * u : 1 - (-2 * u + 2) ** 3 / 2);
 
 export const INTRO_SEEN = "sniffr_intro_seen";
 
-export function createRun(root, { reduced, debug, onReady }) {
+export function createRun(root, { reduced, onReady }) {
   const q = (s) => root.querySelector(s), qa = (s) => [...root.querySelectorAll(s)];
-  const runV = q('[data-rh="run"]'), plays = qa('[data-rh="play"]'), h1 = q(".rh-h1");
-  const letterEls = qa("[data-rh-l]"), pawEl = q('[data-rh="paw"]');
-  const L = letterEls.map((el) => ({ el, pop: -1, out: -1 }));
-  const dbg = debug && { line: q('[data-rh="dbg-line"]'), txt: q('[data-rh="dbg-txt"]'), ticks: qa('[data-rh="dbg-tick"]'), speed: q('[data-rh="dbg-speed"]') };
-  const S = { W: 0, H: 0, ox: 0, vw: 1, wy: 0, lx: [], pct: [], times: [], pawT: 9, phase: "run", next: 0, paw: -1, readyT: -1, cur: null, prev: -1, timer: 0, speed: 0 };
+  const runV = q('[data-rh="run"]'), loops = qa('[data-rh="loop"]'), h1 = q(".rh-h1"), word = q('[data-rh="word"]');
+  const L = qa("[data-rh-l]").map((el) => ({ el, pop: -1 })), pawEl = q('[data-rh="paw"]');
+  const S = { W: 0, phase: "run", next: 0, readyT: -1, cur: null, idx: -1, fading: false, natural: 0 };
   let raf = 0, last = 0, visible = true, onscreen = true;
 
-  const offX = (el) => { let x = 0; while (el && el !== root) { x += el.offsetLeft; el = el.offsetParent; } return x; };
+  // video pixels -> screen pixels, the same maths as object-fit: cover
   const measure = () => {
-    S.W = root.clientWidth; S.H = root.clientHeight;
-    const sc = Math.max(S.W / VW, S.H / VH); S.vw = VW * sc; S.ox = (S.W - S.vw) / 2;
-    S.wy = (S.H - VH * sc) / 2 + TAIL_Y * VH * sc;
-    const ctas = q(".rh-ctas"), wh = h1.offsetHeight, gap = S.W < 768 ? 20 : 18;
-    const lim = S.H - 40 - (S.W < 768 ? 34 : 0) - (ctas ? ctas.offsetHeight : 0) - gap - wh / 2;
-    S.wy = Math.max(wh / 2 + 60, Math.min(S.wy, lim));
-    root.style.setProperty("--wy", `${S.wy.toFixed(1)}px`);
+    S.W = root.clientWidth; const H = root.clientHeight, portrait = H > S.W;
+    root.dataset.layout = portrait ? "portrait" : "trail";
+    const ctas = q(".rh-ctas"), ch = ctas ? ctas.offsetHeight : 0;
+    let wy;
+    if (portrait) { h1.style.fontSize = ""; wy = H / 3; }
+    else {
+      const sc = Math.max(S.W / VW, H / VH), oy = (H - VH * sc) / 2; // the word is centred on x 960, the video's own centre
+      if (!S.natural) { h1.style.fontSize = "100px"; S.natural = word.offsetWidth; }
+      h1.style.fontSize = `${(100 * (WORD[1] - WORD[0]) * sc / S.natural).toFixed(2)}px`;
+      wy = oy + WORD_Y * sc;
+    }
+    const wh = h1.offsetHeight;
+    // lifted only as far as needed for the two stickers to fit underneath
+    wy = Math.max(wh / 2 + 60, Math.min(wy, H - 28 - ch - 14 - wh / 2));
+    root.style.setProperty("--wy", `${wy.toFixed(1)}px`);
     root.style.setProperty("--wh", `${wh}px`);
-    S.lx = letterEls.map((l) => offX(l) + l.offsetWidth / 2);
-    S.pct = S.lx.map((x) => ((x - S.ox) / S.vw) * 100);
-    S.times = S.pct.map(trailTime);
-    S.pawT = S.times[5] + PAW_DELAY;
-    if (dbg) dbg.ticks.forEach((el, i) => { el.style.left = `${S.lx[i]}px`; el.textContent = `${S.pct[i].toFixed(1)}% → ${S.times[i].toFixed(2)}s`; });
   };
 
   const ready = () => {
@@ -57,130 +53,99 @@ export function createRun(root, { reduced, debug, onReady }) {
     try { sessionStorage.setItem(INTRO_SEEN, "1"); } catch { /* private mode */ }
     onReady?.();
   };
-  const pop = (i) => { L[i].pop = 0; L[i].out = -1; };
-  const landPaw = () => { S.paw = 0; };
+  const settle = () => { L.forEach((l) => { l.pop = 1; }); S.next = 6; };
 
-  const stopClip = () => { clearTimeout(S.timer); S.timer = 0; if (S.cur) { S.cur.pause(); S.cur.classList.remove("is-on"); S.cur = null; } };
-  const nextClip = (wait) => {
-    clearTimeout(S.timer);
-    S.timer = setTimeout(() => {
-      if (S.phase !== "play") return;
-      let i; do { i = Math.floor(Math.random() * plays.length); } while (plays.length > 1 && i === S.prev);
-      S.prev = i; const v = plays[i]; S.cur = v; root.dataset.scene = `play-${i + 1}`;
-      v.muted = true; v.currentTime = 0;
-      v.play().then(() => v.classList.add("is-on")).catch(() => { S.cur = null; nextClip(rnd(4, 6) * 1000); });
-    }, wait);
+  // two stacked loop videos: the next one fades in on top of the current one, then they swap roles
+  const other = () => loops.find((v) => v !== S.cur) || loops[0];
+  const arm = (v, i) => { const src = clipSrc(ORDER[i % ORDER.length]); if (v.dataset.clip !== src) { v.dataset.clip = src; v.src = src; v.preload = "auto"; v.load(); } };
+  const cross = (secs) => {
+    if (S.fading) return;
+    const from = S.cur || runV, to = S.cur ? other() : loops[0];
+    S.idx += 1; arm(to, S.idx); S.fading = true; to.muted = true;
+    try { to.currentTime = 0; } catch { /* not loaded yet */ }
+    const go = () => {
+      to.style.transition = `opacity ${secs}s linear`; to.style.zIndex = 2; to.classList.add("is-on");
+      root.dataset.scene = ORDER[S.idx % ORDER.length]; S.cur = to;
+      setTimeout(() => {
+        if (S.phase === "gone") return;
+        if (from) { from.style.transition = "none"; from.classList.remove("is-on"); from.style.zIndex = 1; from.pause(); }
+        to.style.zIndex = 1; S.fading = false;
+        if (from && from !== runV) arm(from, S.idx + 1);
+        else arm(other(), S.idx + 1);
+      }, secs * 1000 + 60);
+    };
+    to.play().then(go).catch(() => { S.fading = false; S.idx -= 1; });
   };
-  const onClipEnd = (e) => { e.target.classList.remove("is-on"); if (S.cur === e.target) S.cur = null; root.dataset.scene = "rest"; nextClip(rnd(4, 6) * 1000); };
-  const toPlay = (wait) => {
-    S.phase = "play"; root.dataset.scene = "rest"; ready();
-    plays.forEach((v) => { if (v.preload !== "auto") { v.preload = "auto"; v.load(); } });
-    nextClip(wait);
-  };
-
-  const settle = () => {
-    L.forEach((l) => { l.pop = 1; l.out = -1; });
-    S.next = 6;
-  };
-  const finish = () => {
-    if (runV) { runV.pause(); if (runV.duration) runV.currentTime = runV.duration; }
-    settle(); if (S.paw < 0) landPaw(); toPlay(4000);
-  };
+  const toLoops = (secs) => { S.phase = "play"; ready(); cross(secs); };
+  const finish = () => { settle(); toLoops(X_RUN); };
   const startRun = () => {
-    stopClip(); S.phase = "run"; S.next = 0; S.paw = -1; root.dataset.scene = "run"; runV.classList.add("is-on");
-    L.forEach((l) => { if (l.out < 0) l.pop = -1; });
-    runV.currentTime = 0; runV.playbackRate = SPEEDS[S.speed]; runV.muted = true;
+    S.phase = "run"; S.next = 0; root.dataset.scene = "run"; L.forEach((l) => { l.pop = -1; });
+    if (S.cur) { S.cur.pause(); S.cur.classList.remove("is-on"); S.cur = null; }
+    S.idx = -1; S.fading = false; runV.style.transition = "none"; runV.classList.add("is-on");
+    runV.currentTime = 0; runV.muted = true; arm(loops[0], 0);
     runV.play().catch(() => { if (S.phase === "run") finish(); });
-  };
-  const replay = () => {
-    stopClip(); S.phase = "replay"; S.paw = -1;
-    L.forEach((l, i) => { l.out = -(5 - i) * .06; });
-    setTimeout(() => { if (S.phase === "replay") startRun(); }, 700);
   };
 
   const update = (dt) => {
-    if (S.phase === "run" && runV) {
+    if (S.phase === "run") {
       const t = runV.currentTime;
-      while (S.next < 6 && t >= S.times[S.next]) pop(S.next++);
-      if (S.paw < 0 && S.next === 6 && t >= S.pawT) { landPaw(); S.readyT = HOLD; }
-    }
+      while (S.next < 6 && t >= TIMES[S.next]) L[S.next++].pop = 0;
+      if (S.next === 6 && S.readyT < 0 && !root.classList.contains("is-done")) S.readyT = HOLD;
+      if (runV.duration && runV.duration - t <= X_RUN) { settle(); toLoops(X_RUN); }
+    } else if (S.phase === "play" && S.cur && !S.fading && S.cur.duration && S.cur.duration - S.cur.currentTime <= X_LOOP) cross(X_LOOP);
     if (S.readyT > 0) { S.readyT -= dt; if (S.readyT <= 0) ready(); }
-    for (const l of L) {
-      if (l.pop >= 0 && l.pop < 1) l.pop = Math.min(1, l.pop + dt / .45);
-      if (l.out > -1) { l.out += dt / .25; if (l.out >= 1) { l.out = -1; l.pop = -1; } }
-    }
-    if (S.paw >= 0 && S.paw < 1) S.paw = Math.min(1, S.paw + dt / .35);
+    for (const l of L) if (l.pop >= 0 && l.pop < 1) l.pop = Math.min(1, l.pop + dt / POP);
   };
   const render = () => {
     L.forEach((l) => {
-      let op = 0, s = .85, y = 12;
-      if (l.pop >= 0) {
-        const u = l.pop;
-        s = u < .55 ? .85 + .19 * eo(u / .55) : 1.04 - .04 * eio((u - .55) / .45);
-        y = 12 * (1 - eo(u)); op = clamp(u / .45);
-      }
-      if (l.out >= 0) { op *= 1 - l.out; y += 10 * l.out; }
-      l.el.style.transform = `translate3d(0,${y.toFixed(2)}px,0) scale(${s.toFixed(3)})`;
-      l.el.style.opacity = op.toFixed(3);
+      const u = l.pop, s = u < 0 ? .55 : u < .6 ? .55 + .53 * (u / .6) : 1.08 - .08 * ((u - .6) / .4);
+      l.el.style.transform = `scale(${s.toFixed(3)})`;
+      l.el.style.opacity = u < 0 ? 0 : clamp(u * POP / FADE).toFixed(2);
     });
-    pawEl.style.opacity = S.paw < 0 ? 0 : clamp(S.paw * 3).toFixed(2);
-    if (dbg && runV) {
-      const t = runV.currentTime, pc = trailPct(t), x = S.ox + S.vw * pc / 100;
-      dbg.line.style.transform = `translate3d(${x.toFixed(1)}px,0,0)`;
-      dbg.line.style.opacity = t >= RUN_TRAIL[0][0] && t <= RUN_TRAIL[RUN_TRAIL.length - 1][0] ? 1 : .25;
-      dbg.txt.textContent = `run ${t.toFixed(2)}s · trail ${pc.toFixed(1)}% · popped ${Math.min(S.next, 6)}/6 · dot @${S.pawT.toFixed(2)}s · phase ${S.phase}${S.readyT > 0 ? ` · stickers in ${S.readyT.toFixed(1)}s` : ""}${S.cur ? ` (${root.dataset.scene})` : ""} · word y ${Math.round(S.wy)}px (52% of video) · video ${Math.round(S.vw)}px, offset ${Math.round(S.ox)}px`;
-    }
+    pawEl.style.opacity = L[2].el.style.opacity;
   };
-
   const frame = (now) => {
     raf = requestAnimationFrame(frame);
     const dt = last ? Math.min(.05, (now - last) / 1000) : 0; last = now;
     if (dt) { update(dt); render(); }
   };
-  const media = () => [runV, ...plays].filter(Boolean);
+
   const sync = () => {
     const on = visible && onscreen && !reduced;
     if (on && !raf) {
       last = 0; raf = requestAnimationFrame(frame);
       if (S.phase === "run" && runV.paused && !runV.ended) runV.play().catch(() => { if (S.phase === "run") finish(); });
-      if (S.phase === "play") { if (S.cur) S.cur.play().catch(() => {}); else if (!S.timer) nextClip(rnd(4, 6) * 1000); }
+      if (S.phase === "play") { if (S.cur) S.cur.play().catch(() => {}); else cross(X_LOOP); }
     }
-    if (!on && raf) { cancelAnimationFrame(raf); raf = 0; media().forEach((v) => v.pause()); clearTimeout(S.timer); S.timer = 0; }
+    if (!on && raf) { cancelAnimationFrame(raf); raf = 0; [runV, ...loops].forEach((v) => v && v.pause()); }
   };
   const onVis = () => { visible = !document.hidden; sync(); };
   const io = new IntersectionObserver(([e]) => { onscreen = e.isIntersecting; sync(); });
-  const onResize = () => { measure(); if (S.phase === "run" && runV) { while (S.next < 6 && runV.currentTime >= S.times[S.next]) pop(S.next++); } };
   const onClick = (e) => {
-    if (reduced) return;
-    if (dbg && e.target.closest('[data-rh="dbg-speed"]')) {
-      S.speed = (S.speed + 1) % SPEEDS.length; runV.playbackRate = SPEEDS[S.speed]; dbg.speed.textContent = `speed ${SPEEDS[S.speed]}×`; return;
-    }
-    if (e.target.closest(".rh-ctas, .rh-nav, .rh-cue, .rh-emergent")) return;
-    if (S.phase === "run") { finish(); return; }
-    if (S.phase === "play" && e.target.closest('[data-rh="word"]')) replay();
+    if (reduced || e.target.closest(".rh-ctas, .rh-nav, .rh-cue, .rh-emergent")) return;
+    if (S.phase === "run") finish();
+    else if (S.phase === "play" && !S.fading && e.target.closest('[data-rh="word"]')) startRun();
   };
-  const onRunEnd = () => { if (S.phase !== "run") return; while (S.next < 6) pop(S.next++); if (S.paw < 0) landPaw(); toPlay(1500); };
+  const onRunEnd = () => { if (S.phase === "run") finish(); };
 
   measure();
   let seen = false;
   try { seen = sessionStorage.getItem(INTRO_SEEN) === "1"; } catch { /* private mode */ }
-  if (reduced || !runV) { root.classList.add("is-instant"); settle(); S.paw = 1; ready(); render(); }
-  else if (seen) { root.classList.add("is-instant"); settle(); S.paw = 1; runV.classList.remove("is-on"); toPlay(600); render(); }
+  if (reduced || !runV) { root.classList.add("is-instant"); settle(); ready(); render(); }
+  else if (seen) { root.classList.add("is-instant"); settle(); runV.classList.remove("is-on"); S.phase = "play"; ready(); render(); }
   else { render(); startRun(); }
   runV?.addEventListener("ended", onRunEnd);
-  plays.forEach((v) => v.addEventListener("ended", onClipEnd));
   root.addEventListener("click", onClick);
-  window.addEventListener("resize", onResize);
+  window.addEventListener("resize", measure);
   document.addEventListener("visibilitychange", onVis);
   io.observe(root); onVis();
-  document.fonts?.ready.then(() => { if (S.W) { measure(); if (reduced) render(); } });
+  document.fonts?.ready.then(() => { if (S.W) { S.natural = 0; measure(); } });
 
   return () => {
-    S.W = 0; S.phase = "gone"; cancelAnimationFrame(raf); raf = 0; io.disconnect(); clearTimeout(S.timer);
-    media().forEach((v) => v.pause());
+    S.W = 0; S.phase = "gone"; cancelAnimationFrame(raf); raf = 0; io.disconnect();
+    [runV, ...loops].forEach((v) => v && v.pause());
     runV?.removeEventListener("ended", onRunEnd);
-    plays.forEach((v) => v.removeEventListener("ended", onClipEnd));
     root.removeEventListener("click", onClick);
-    window.removeEventListener("resize", onResize); document.removeEventListener("visibilitychange", onVis);
+    window.removeEventListener("resize", measure); document.removeEventListener("visibilitychange", onVis);
   };
 }
