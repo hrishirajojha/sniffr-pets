@@ -133,7 +133,7 @@ const CountryPanel = ({ country, focusId, onClose, onDone }) => {
         <div data-testid="country-all-rated" className="py-10 flex flex-col items-center text-center">
           <SleepingPet size={130} />
           <p className="f-display text-[22px] mt-3">{allRated || !skipped ? `you've rated every pet in ${country.name}` : `that's everyone in ${country.name}`}</p>
-          <div className="flex flex-wrap gap-2 justify-center mt-4">
+          <div data-testid="country-done-actions" className="btn-row btn-level btn-stack flex-wrap mt-4">
             <button data-testid="btn-try-another-country" onClick={() => onDone("globe")} className="btn btn-red"><Peek pet="bunny" />try another country</button>
             <button data-testid="btn-see-leaderboard" onClick={() => onDone("board")} className="btn">see the leaderboard</button>
           </div>
@@ -155,9 +155,9 @@ const CountryPanel = ({ country, focusId, onClose, onDone }) => {
                 {mine ? `you gave ${mine} paw${mine > 1 ? "s" : ""}${(done?.avg ?? pet.avg) ? ` · avg ${fmt1(done?.avg ?? pet.avg)} from ${done?.ratings ?? pet.ratings} ratings` : ""}` : pet.avg ? `${pet.ratings} ratings so far` : "be the first to rate"}
               </p>
             </div>
-            <div className="flex gap-2 mt-3">
-              <button data-testid="btn-send-paw" onClick={paw} className="btn btn-red flex-1"><Peek pet="bunny" /><Paw size={16} />send a paw</button>
-              <button data-testid="btn-skip-pet" onClick={skip} className="btn flex-1">next pet</button>
+            <div data-testid="paw-actions" className="btn-row btn-level btn-stack mt-[9px]">
+              <button data-testid="btn-send-paw" onClick={paw} className="btn btn-red"><Peek pet="bunny" /><Paw size={16} />send a paw</button>
+              <button data-testid="btn-skip-pet" onClick={skip} className="btn">next pet</button>
             </div>
           </motion.div>
         </AnimatePresence>

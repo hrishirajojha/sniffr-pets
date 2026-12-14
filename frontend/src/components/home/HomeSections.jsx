@@ -52,7 +52,7 @@ const PetOfDay = () => {
                   <div key={k} className="flex justify-between gap-6 py-3 border-b border-[var(--rule)]"><dt className="text-[var(--ink-2)]">{k}</dt><dd className="text-right">{v}</dd></div>
                 ))}
               </dl>
-              <div className="mt-8 flex flex-wrap gap-3">
+              <div className="mt-8 flex flex-wrap gap-3 btn-level btn-stack max-[479px]:!items-start">
                 <button type="button" data-testid="potd-sniff-btn" className="btn btn-red" onClick={() => nav(`/pet/${pet.id}`)}>sniff {pet.name}</button>
                 <button type="button" data-testid="potd-share-btn" className="btn" onClick={() => setShare(true)}>share card</button>
               </div>

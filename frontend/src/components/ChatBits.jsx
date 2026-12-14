@@ -29,7 +29,7 @@ const Invite = ({ msg, onAnswer, onShare, busy, title, where, children, mine }) 
     {children}
     <p data-testid="date-safety-tip" className="caption !text-[16px] mt-3">{PLAYDATE_TIP}</p>
     {msg.status === "proposed" && mine ? <p data-testid="playdate-waiting" className="text-[16px] mt-3">Sent. Waiting for their answer.</p> : msg.status === "proposed" ? (
-      <div className="flex flex-wrap gap-2 mt-4">
+      <div className="flex flex-wrap gap-2 mt-4 btn-level">
         <button type="button" data-testid="btn-date-yes" disabled={busy} onClick={() => onAnswer(msg, "yes")} className="btn btn-red">we're in</button>
         <button type="button" data-testid="btn-date-another" disabled={busy} onClick={() => onAnswer(msg, "another")} className="btn">another day</button>
       </div>

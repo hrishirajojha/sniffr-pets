@@ -66,7 +66,7 @@ const EditSheet = ({ pet, open, onClose, onSaved }) => {
         <Field label="Motto"><input data-testid="edit-motto" className="field mt-1 w-full" maxLength={80} placeholder="e.g. zoomies at 9pm sharp" value={f.motto} onChange={set("motto")} /></Field>
         {f.q.map((v, i) => <Field key={i} label={`Quirk ${i + 1}`}><input data-testid={`edit-quirk-${i}`} className="field mt-1 w-full" maxLength={40} placeholder="e.g. steals socks" value={v} onChange={(e) => setF({ ...f, q: f.q.map((x, k) => (k === i ? e.target.value : x)) })} /></Field>)}
       </div>
-      <div className="mt-6 flex gap-3">
+      <div className="mt-6 flex gap-3 btn-level">
         <button type="button" data-testid="edit-save-btn" disabled={busy} onClick={save} className="btn btn-red">{busy ? "fetching…" : "save"}</button>
         <button type="button" data-testid="edit-cancel-btn" onClick={onClose} className="btn">cancel</button>
       </div>

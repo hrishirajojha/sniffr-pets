@@ -95,7 +95,7 @@ export const AdjustOverlay = ({ pet, onClose, onSaved }) => {
         <p className="kicker">Adjust photo</p>
         <h2 className="t-h2 text-center mt-2">Get the <em>good</em> side</h2>
         <div className="mt-6 w-full">{auto && crop ? <PhotoAdjust src={src} crop={crop} auto={auto} onChange={setCrop} /> : <Finding />}</div>
-        <div className="mt-8 flex gap-3">
+        <div className="mt-8 flex gap-3 btn-level">
           <button type="button" data-testid="adjust-save-btn" disabled={busy || !crop} className="btn btn-red" onClick={save}>{busy ? "fetching…" : "save"}</button>
           <button type="button" data-testid="adjust-cancel-btn" className="btn" onClick={onClose}>cancel</button>
         </div>

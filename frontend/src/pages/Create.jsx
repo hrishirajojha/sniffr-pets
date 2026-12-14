@@ -197,11 +197,11 @@ export default function Create() {
                   </div>
                 )}
               </div>
-              <div data-testid="create-actions" className="create-bar shrink-0 mt-8 lg:mt-0 pt-5 flex flex-wrap items-end justify-between gap-3">
+              <div data-testid="create-actions" className="create-bar btn-level shrink-0 mt-8 lg:mt-0 flex flex-wrap items-center justify-between gap-3">
                 {step > 0 ? <button type="button" data-testid="create-back-btn" className={`btn-text ${step === 5 ? "max-lg:!hidden" : ""}`} onClick={() => setStep(step - 1)}><ArrowLeft size={14} />back</button> : <span />}
                 {step < 5 && <button type="button" data-testid="create-next-btn" className="btn btn-red btn-lg peek-tight" onClick={next}><Peek pet="golden" />next</button>}
                 {step === 5 && (
-                  <div className="flex lg:flex-wrap items-end justify-end gap-3 max-lg:w-full">
+                  <div className="btn-level flex lg:flex-wrap items-center justify-end gap-3 max-lg:w-full">
                     <button type="button" data-testid="make-card-btn" disabled={saving} className="btn max-lg:flex-1 max-lg:!px-2 max-lg:!text-[16px]" onClick={async () => { if (await save()) setCard(true); }}>make my card</button>
                     <button type="button" data-testid="save-profile-btn" disabled={saving} className="btn btn-red btn-lg peek-tight max-lg:flex-1 max-lg:!px-2 max-lg:!text-[16px]" onClick={async () => { const d = await save(); if (d) nav(`/pet/${d.id}`); }}><Peek pet="golden" />{saving ? "fetching…" : "save profile"}</button>
                   </div>

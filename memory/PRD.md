@@ -324,3 +324,7 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 - Guest/test rows removed (2 demo pets, 4 swipes, 46 treat jars, 10 ai_usage, 4 orphan messages, 25 upload rows); 118 unreferenced photo files soft-deleted (files.is_deleted). Kept: 116 seeded pets, 2 user accounts + their matches/messages/swipes, flappy, bajru; fwr stays soft-deleted. events (analytics counters, 33 rows) NOT reset.
 - frontend/public/review removed. Console check (/tmp-style script): home, near you, world, matches, chat, pet page, profile 1–6 at 1366×768 + 390×844 = no console errors, page errors or failed requests. All "made with emergent" links use EMERGENT_URL in lib/api.js.
 - Admin activity counters zeroed before launch (events.n = 0 on all 33 rows, rows kept).
+
+## Button-row alignment (Dec 2026, after first deploy; preview only until redeploy) — self-checked by measurement + fit_check (0 failures)
+- Removed the global margin-top push on peeking buttons inside rows. New classes in index.css: `.btn-level` (all pills 56px, margins 0, row gets 36px top padding when it holds a peeking pet), `.btn-row` (centred, 16px gap, main pill wider), `.btn-stack` (<480px: column, equal width).
+- Applied: World pet card (send a paw / next pet), World "try another country / see the leaderboard", Create step bar (back/next, make my card/save profile), pet edit sheet save/cancel, photo adjust save/cancel, playdate invite "we're in / another day", report bottom buttons, homepage pet of the day (sniff / share card). Match screen grid was already level.
