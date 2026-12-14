@@ -10,11 +10,12 @@ import { MatchScreen } from "../components/MatchScreen";
 import { ping, badgeNote } from "../lib/hooks";
 import { maybeEmergentToast } from "../components/EmergentToast";
 import { LocationCard } from "../components/Location";
-import { useArea, getFilters, setFilters as saveFilters, RADII, deckGeoParams } from "../lib/theme";
+import { useArea, getFilters, setFilters as saveFilters, deckGeoParams } from "../lib/theme";
 import { Sheet } from "../components/Sheet";
 import { useSignedIn } from "../lib/session";
 import { MostSniffed, ParksCol } from "../components/NearYou";
 import { SignInModal } from "../components/SignInGate";
+import { SlidersHorizontal } from "lucide-react";
 import { EmptyState, Loading, Tag, Peek } from "../components/Kit";
 import { http, deviceId, getActivePet, setActivePet, takeDeck, errMsg, getPack, setPack, packParam, isDemo, shareLink, LOOKING } from "../lib/api";
 import { loadMap } from "../lib/places";
@@ -48,24 +49,43 @@ export const useSwipe = () => {
 };
 
 const Opt = ({ on, onClick, testId, children }) => <Tag on={on} data-testid={testId} onClick={onClick}>{children}</Tag>;
-const FilterSheet = ({ open, onClose, pack, onPack, filters, onFilters }) => {
+const SPECIES = [["", "all pets"], ["dog", "dogs"], ["cat", "cats"], ["bunny", "bunnies"], ["other", "others"]];
+const countOn = (f, pack) => (f.radius < 30 ? 1 : 0) + (f.species ? 1 : 0) + (f.looking ? 1 : 0) + (pack ? 1 : 0);
+// one small dropdown instead of a row of chips; nothing changes until "apply"
+const FilterMenu = ({ onClose, pack, filters, onApply }) => {
   const [packs, setPacks] = useState([]);
-  useEffect(() => { if (open && !packs.length) http.get("/packs").then((r) => setPacks(r.data)).catch(() => {}); }, [open, packs.length]);
+  const [f, setF] = useState(filters);
+  const [pk, setPk] = useState(pack);
+  const box = useRef(null);
+  useEffect(() => { http.get("/packs").then((r) => setPacks(r.data)).catch(() => {}); }, []);
+  useEffect(() => {
+    const out = (e) => { if (!box.current?.contains(e.target) && !e.target.closest?.('[data-testid="btn-filters"]')) onClose(); };
+    const esc = (e) => e.key === "Escape" && onClose();
+    document.addEventListener("pointerdown", out); window.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("pointerdown", out); window.removeEventListener("keydown", esc); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <Sheet open={open} onClose={onClose} title="Filters" testId="deck-filter-sheet">
-      <p className="kicker">How far</p>
-      <div className="flex flex-wrap gap-2 mt-2 mb-4">{RADII.map(([v, l]) => <Opt key={v} testId={`filter-radius-${v}`} on={filters.radius === v} onClick={() => onFilters({ ...filters, radius: v })}>{l}</Opt>)}</div>
-      <p className="kicker">Which pets</p>
-      <div className="flex flex-wrap gap-2 mt-2 mb-4">{[["", "all pets"], ["dog", "dogs"], ["cat", "cats"]].map(([v, l]) => <Opt key={l} testId={`filter-species-${v || "all"}`} on={filters.species === v} onClick={() => onFilters({ ...filters, species: v })}>{l}</Opt>)}</div>
-      <p className="kicker">Looking for</p>
-      <div className="flex flex-wrap gap-2 mt-2 mb-4">{["", ...LOOKING].map((v) => <Opt key={v || "any"} testId={`filter-looking-${(v || "any").replace(/ /g, "-")}`} on={filters.looking === v} onClick={() => onFilters({ ...filters, looking: v })}>{v || "anything"}</Opt>)}</div>
-      <p className="kicker">Who shows up in your deck</p>
-      <div className="flex flex-wrap gap-2 mt-2">
-        <Opt testId="deck-mode-everyone" on={!pack} onClick={() => onPack("")}>everyone</Opt>
-        {packs.map((p) => <Opt key={p.key} testId={`deck-mode-${p.key}`} on={pack === p.key} onClick={() => onPack(p.key)}>{p.label}</Opt>)}
+    <div ref={box} data-testid="deck-filter-menu" role="dialog" aria-label="filters" className="filter-menu">
+      <p className="kicker">Distance</p>
+      <div className="fm-row">
+        <Opt testId="filter-radius-near" on={f.radius < 30} onClick={() => setF({ ...f, radius: 5 })}>near me</Opt>
+        <Opt testId="filter-radius-city" on={f.radius >= 30} onClick={() => setF({ ...f, radius: 30 })}>my whole city</Opt>
       </div>
-      {packs.filter((p) => p.key === pack).map((p) => <p key={p.key} data-testid="pack-note" className="caption mt-4">{p.note}. First dates go local too.</p>)}
-    </Sheet>
+      <p className="kicker">Species</p>
+      <div className="fm-row">{SPECIES.map(([v, l]) => <Opt key={l} testId={`filter-species-${v || "all"}`} on={f.species === v} onClick={() => setF({ ...f, species: v })}>{l}</Opt>)}</div>
+      <p className="kicker">Looking for</p>
+      <div className="fm-row">{["", ...LOOKING].map((v) => <Opt key={v || "any"} testId={`filter-looking-${(v || "any").replace(/ /g, "-")}`} on={f.looking === v} onClick={() => setF({ ...f, looking: v })}>{v || "any"}</Opt>)}</div>
+      {packs.map((p) => (
+        <div key={p.key} className="fm-toggle">
+          <span className="min-w-0"><span className="f-display text-[19px] block">{p.label}</span><span className="caption !text-[14px] block">{p.note}</span></span>
+          <button type="button" role="switch" aria-checked={pk === p.key} aria-label={p.label} data-testid={`deck-mode-${p.key}`} onClick={() => setPk(pk === p.key ? "" : p.key)} className={`switch ${pk === p.key ? "is-on" : ""}`}><i /></button>
+        </div>
+      ))}
+      <div className="fm-foot">
+        <button type="button" data-testid="filter-clear" className="btn-text" onClick={() => { setF({ ...f, radius: 30, species: "", looking: "" }); setPk(""); }}>clear</button>
+        <button type="button" data-testid="filter-apply" className="btn" onClick={() => onApply(f, pk)}>apply</button>
+      </div>
+    </div>
   );
 };
 
@@ -119,12 +139,11 @@ export default function Swipe() {
       .then(({ data: p }) => setActivePet({ id: p.id, name: p.name, photo_url: p.photo_url, species: p.species, crop: p.crop, frame: p.frame })).catch(() => {});
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const switchMode = async (key) => {
+  const applyFilters = (f, key) => {
     setFilters(false);
-    if (key === pack) return;
-    setPack(key); setPackState(key); setDeck(null);
-    const { data } = await http.get("/deck", { params: params() });
-    setDeck(data.filter((p) => !seen.current.has(p.id)));
+    const same = f.radius === filt.radius && f.species === filt.species && f.looking === filt.looking;
+    if (key !== pack) { setPack(key); setPackState(key); }
+    if (!same) onFilters(f); else if (key !== pack) reload();
   };
 
   const refill = async () => {
@@ -159,7 +178,7 @@ export default function Swipe() {
   }); // eslint-disable-line react-hooks/exhaustive-deps
 
   const areaName = area && !["your area", "near you", "unknown"].includes(area.area) ? area.area : "your patch";
-  const tagCls = "shrink-0 !min-h-[44px] lg:!min-h-[36px]";
+  const nOn = countOn(filt, pack);
   const overlays = (
     <>
       {createPortal(<AnimatePresence>
@@ -184,15 +203,13 @@ export default function Swipe() {
           <div className="min-w-0"><p className="kicker flex items-center gap-3 min-w-0"><span data-testid="near-you-area" className="truncate">Near you · {areaName}</span>
             <button type="button" data-testid="btn-change-location" onClick={() => setAskLoc(true)} className="btn-text shrink-0">{area ? "change" : "set location"}</button>
           </p>
-          <h1 data-testid="near-you-title" className="t-h2 !text-[30px] mt-1">Who's <em>sniffing</em> around</h1></div>
-          <div data-testid="deck-filter-row" className="mt-2 lg:mt-0 lg:pb-1 flex items-center gap-2 overflow-x-auto hide-scroll">
-            <Tag on className={tagCls} data-testid="filter-pill-radius" onClick={() => setFilters(true)}>{(RADII.find(([v]) => v === filt.radius) || RADII[4])[1]}</Tag>
-            <Tag on={!!filt.species} className={tagCls} data-testid="filter-pill-species" onClick={() => setFilters(true)}>{filt.species ? `${filt.species}s` : "all pets"}</Tag>
-            <Tag on={!!filt.looking} className={tagCls} data-testid="filter-pill-looking" onClick={() => setFilters(true)}>looking for: {filt.looking || "any"}</Tag>
-            {pack && <Tag on className={tagCls} data-testid="active-pack-pill" onClick={() => setFilters(true)}>{pack} pack</Tag>}
-            {phone && <Tag className={tagCls} data-testid="open-most-sniffed" onClick={() => setSheet("top")}>most sniffed</Tag>}
-            {phone && <Tag className={tagCls} data-testid="open-parks" onClick={() => setSheet("parks")}>parks</Tag>}
-          </div>
+          <div data-testid="deck-filter-row" className="relative mt-1 flex items-center flex-wrap gap-x-4 gap-y-2">
+            <h1 data-testid="near-you-title" className="t-h2 !text-[30px]">Who's <em>sniffing</em> around</h1>
+            <button type="button" data-testid="btn-filters" aria-haspopup="dialog" aria-expanded={filters} onClick={() => setFilters((o) => !o)} className="btn btn-sm"><SlidersHorizontal size={15} />filters{nOn > 0 && <span data-testid="filters-count"> · {nOn}</span>}</button>
+            {phone && <button type="button" className="btn-text" data-testid="open-most-sniffed" onClick={() => setSheet("top")}>most sniffed</button>}
+            {phone && <button type="button" className="btn-text" data-testid="open-parks" onClick={() => setSheet("parks")}>parks &amp; map</button>}
+            {filters && <FilterMenu onClose={() => setFilters(false)} pack={pack} filters={filt} onApply={applyFilters} />}
+          </div></div>
         </header>
         <div className="flex-1 min-h-0 grid lg:grid-cols-[280px_minmax(0,1fr)_300px] gap-8 lg:gap-6 mt-2 lg:mt-[1.2vh] pb-2">
           {!phone && <aside data-testid="near-you-left" className="panel !bg-[var(--paper)] min-h-0 overflow-hidden"><div className="scroll-panel near-col h-full p-5"><MostSniffed /></div></aside>}
@@ -222,7 +239,6 @@ export default function Swipe() {
       <Sheet open={sheet === "top"} onClose={() => setSheet(null)} title="Most sniffed" testId="most-sniffed-sheet"><MostSniffed /></Sheet>
       <Sheet open={sheet === "parks"} onClose={() => setSheet(null)} title="Parks" testId="parks-sheet"><ParksCol onMap={() => { setSheet(null); setView("map"); }} /></Sheet>
       {overlays}
-      <FilterSheet open={filters} onClose={() => setFilters(false)} pack={pack} onPack={switchMode} filters={filt} onFilters={onFilters} />
       <MoreSheet pet={more} onClose={() => setMore(null)} />
     </Frame>
   );

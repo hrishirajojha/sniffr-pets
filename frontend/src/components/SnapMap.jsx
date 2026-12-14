@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { LocateFixed, MapPin, Navigation, X, Clock, ArrowLeft } from "lucide-react";
+import { LocateFixed, MapPin, Navigation, X, Clock, ArrowLeft, SlidersHorizontal, Check } from "lucide-react";
 import { toast } from "@/lib/toast";
 import { PlaydateSheet } from "./Playdate";
 import { PetFrame, CropImg } from "./PetFrame";
@@ -10,10 +10,12 @@ import { http, api, deviceId, thumbSrc } from "../lib/api";
 import { cropCss } from "../lib/crop";
 import { askArea } from "../lib/theme";
 import { SwipeButtons } from "./SwipeDeck";
-import { Tag } from "./Kit";
 import { KIND_LABEL } from "../lib/places";
 
-const STYLE = "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json";
+const CARTO = "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json";
+const TILE_KEY = process.env.REACT_APP_MAPTILER_KEY;
+const KEYED = TILE_KEY ? `https://api.maptiler.com/maps/positron/style.json?key=${TILE_KEY}` : null;
+const getStyle = (u) => fetch(u).then((r) => (r.ok ? r.json() : Promise.reject(new Error("style"))));
 const RASTER = { version: 8, sources: { r: { type: "raster", tiles: ["a", "b", "c", "d"].map((s) => `https://${s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}.png`), tileSize: 256, attribution: "© OpenStreetMap contributors © CARTO" } },
   layers: [{ id: "bg", type: "background", paint: { "background-color": "#F6EFE2" } }, { id: "r", type: "raster", source: "r", paint: { "raster-saturation": -0.4, "raster-opacity": 0.85 } }] };
 const CREAM = "#F6EFE2", SAGE = "#C9D6B5", WATER = "#CDE1E9", ROAD = "#E6E1D8", CASE = "#D9D2C6", TEXT = "#8A7B6C";
@@ -127,8 +129,11 @@ export const SnapMap = ({ area, send, onCards, onAskCity, allowed, onGate }) => 
   const [on, setOn] = useState(() => Object.fromEntries(KINDS.map(([k]) => [k, true])));
   const [sel, setSel] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [petsUp, setPetsUp] = useState(false);
   const [note, setNote] = useState(null);
   const [locating, setLocating] = useState(false);
+  const off = KINDS.filter(([k]) => !on[k]).length;
   const live = useRef({}); live.current = { on, pets, setSel };
   const askRef = useRef(null);
   askRef.current = (b, n = 0) => {
@@ -159,7 +164,7 @@ export const SnapMap = ({ area, send, onCards, onAskCity, allowed, onGate }) => 
         mapRef.current = map; setReady(true);
       });
     };
-    fetch(STYLE).then((r) => r.json()).then((s) => start(soften(s))).catch(() => start(RASTER));
+    (KEYED ? getStyle(KEYED).catch(() => getStyle(CARTO)) : getStyle(CARTO)).then((s) => start(soften(s))).catch(() => start(RASTER));
     return () => { dead = true; clearTimeout(poll.current); map?.remove(); mapRef.current = null; };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -188,6 +193,7 @@ export const SnapMap = ({ area, send, onCards, onAskCity, allowed, onGate }) => 
       const want = new Map();
       map.querySourceFeatures("pets").forEach((f) => { const key = f.properties.cluster ? `c${f.properties.cluster_id}:${f.properties.point_count}` : `p${f.properties.pid}`; if (!want.has(key)) want.set(key, f); });
       pins.current.forEach((m, key) => { if (!want.has(key)) { m.remove(); pins.current.delete(key); } });
+      setPetsUp(true);
       want.forEach((f, key) => {
         if (pins.current.has(key)) return;
         const el = document.createElement("button"); el.type = "button";
@@ -233,6 +239,7 @@ export const SnapMap = ({ area, send, onCards, onAskCity, allowed, onGate }) => 
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready) return;
+    if (!petsUp) return;
     const want = new Map(places.filter((p) => on[p.kind]).map((p) => [p.id, p]));
     spots.current.forEach((m, id) => { if (!want.has(id)) { m.remove(); spots.current.delete(id); } });
     want.forEach((p, id) => {
@@ -241,9 +248,10 @@ export const SnapMap = ({ area, send, onCards, onAskCity, allowed, onGate }) => 
       el.innerHTML = svg(p.kind); el.onclick = () => live.current.setSel({ place: p });
       spots.current.set(id, new maplibregl.Marker({ element: el }).setLngLat([p.lon, p.lat]).addTo(map)); el.setAttribute("aria-label", el.title);
     });
-  }, [places, on, ready]);
+  }, [places, on, ready, petsUp]);
+  useEffect(() => { if (!ready) return undefined; const t = setTimeout(() => setPetsUp(true), 1200); return () => clearTimeout(t); }, [ready]);
   useEffect(() => () => { spots.current.forEach((m) => m.remove()); }, []);
-  useEffect(() => { const k = (e) => e.key === "Escape" && setSel(null); window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, []);
+  useEffect(() => { const k = (e) => e.key === "Escape" && (setSel(null), setMenu(false)); window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, []);
 
   const act = async (action) => {
     const pet = sel.pet; setBusy(true);
@@ -261,10 +269,22 @@ export const SnapMap = ({ area, send, onCards, onAskCity, allowed, onGate }) => 
     <div data-testid="pet-map-view" className="snap-map">
       <div ref={box} data-testid="map-canvas" style={{ position: "absolute", inset: 0 }} />
       {note === "places" && <div data-testid="map-places-loading" role="progressbar" aria-label="loading pet places" className="snap-bar"><i /></div>}
-      <div data-testid="map-filters" role="group" aria-label="what to show on the map" className="snap-top hide-scroll">
-        {KINDS.map(([k, l]) => <Tag key={k} on={on[k]} data-testid={`map-filter-${k}`} className="shrink-0" onClick={() => setOn((o) => ({ ...o, [k]: !o[k] }))}>{k !== "pets" && <span className={`dot k-${k}`} />}{l}</Tag>)}
-        <button type="button" data-testid="btn-view-cards" className="btn shrink-0 ml-auto" onClick={onCards}>cards</button>
+      <div className="snap-top">
+        <button type="button" data-testid="map-filter-btn" aria-haspopup="dialog" aria-expanded={menu} onClick={() => setMenu((o) => !o)} className="btn btn-sm"><SlidersHorizontal size={15} />filter{off > 0 && <span data-testid="map-filter-count"> · {KINDS.length - off}/{KINDS.length}</span>}</button>
+        <button type="button" data-testid="btn-view-cards" aria-label="back to pets" onClick={onCards} className="btn btn-sm ml-auto"><X size={15} />back to pets</button>
       </div>
+      {menu && (
+        <div data-testid="map-filters" role="group" aria-label="what to show on the map" className="snap-menu">
+          {KINDS.map(([k, l]) => (
+            <label key={k} className="snap-check">
+              <input type="checkbox" data-testid={`map-filter-${k}`} checked={on[k]} onChange={() => setOn((o) => ({ ...o, [k]: !o[k] }))} />
+              <span className="box"><Check size={13} strokeWidth={3} /></span>
+              <span className={k === "pets" ? "key key-pet" : `key k-${k}`} aria-hidden="true" />
+              <span>{l}</span>
+            </label>
+          ))}
+        </div>
+      )}
       <div className="snap-status">
         <span data-testid="near-you-area" className="snap-chip"><MapPin size={14} />{areaName}<button type="button" data-testid="btn-change-location" className="underline bg-transparent border-0 p-0 cursor-pointer text-inherit" onClick={onAskCity}>{area ? "change" : "set location"}</button></span>
         {note === "zoom" && <span data-testid="map-zoom-note" role="status" className="snap-chip">zoom in to see pet places</span>}

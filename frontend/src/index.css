@@ -360,12 +360,25 @@ img[src*="/stickers/icon-"] { max-width: 48px; max-height: 48px; object-fit: con
 /* ---------- snap-style pet map ---------- */
 .snap-map { position: relative; height: 100%; width: 100%; overflow: hidden; isolation: isolate; background-color: #F6EFE2; }
 .snap-map .maplibregl-map { font-family: 'Instrument Serif', serif; }
-.snap-top { position: absolute; z-index: 5; top: 12px; left: 12px; right: 12px; display: flex; align-items: center; gap: 8px; overflow-x: auto; padding: 4px 4px 10px; }
-.snap-top .tag { height: 36px; min-height: 36px; padding: 0 14px; font-size: 15px; background-color: #FFF8EC; }
-.snap-top .tag:not(.tag-on) { opacity: .78; }
-.snap-top .tag::before { display: none; }
-.snap-top .btn { height: 36px; min-height: 36px; padding: 0 16px; font-size: 15px; }
-.snap-top .dot { width: 10px; height: 10px; border-radius: 3px; background-color: var(--k); flex-shrink: 0; }
+.snap-top { position: absolute; z-index: 5; top: 12px; left: 12px; right: 12px; display: flex; align-items: center; gap: 8px; pointer-events: none; }
+.snap-top > * { pointer-events: auto; }
+.btn.btn-sm { height: 36px; min-height: 36px; padding: 0 14px; font-size: 15px; gap: 6px; }
+.snap-menu { position: absolute; z-index: 6; top: 56px; left: 12px; width: 200px; padding: 10px 12px; border-radius: 16px; background-color: #FFFBF3; box-shadow: 0 10px 30px rgba(59,42,32,.22); display: flex; flex-direction: column; gap: 2px; animation: fadeIn .15s ease-out both; }
+.snap-check { display: flex; align-items: center; gap: 10px; height: 34px; cursor: pointer; font: 400 18px/1 'Instrument Serif', serif; color: #3B2A20; }
+.snap-check input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.snap-check .box { width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid #9A5B3C; display: flex; align-items: center; justify-content: center; color: transparent; flex-shrink: 0; }
+.snap-check input:checked + .box { background-color: #9A5B3C; color: #fff; }
+.snap-check input:focus-visible + .box { outline: 3px solid #2F4B7C; outline-offset: 2px; }
+.snap-check .key { width: 14px; height: 14px; border-radius: 4px; background-color: var(--k); flex-shrink: 0; }
+.snap-check .key-pet { border-radius: 50%; background-color: #EDE4D3; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(59,42,32,.4); }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.filter-menu { position: absolute; z-index: 40; top: calc(100% + 6px); left: 0; width: min(380px, calc(100vw - 32px)); padding: 16px 18px; border-radius: 20px; background-color: #FFFBF3; box-shadow: 0 14px 40px rgba(59,42,32,.24); animation: fadeIn .15s ease-out both; }
+.filter-menu .kicker { margin-top: 12px; } .filter-menu .kicker:first-child { margin-top: 0; }
+.filter-menu .fm-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.filter-menu .tag { height: 34px; min-height: 34px; padding: 0 12px; font-size: 14px; }
+.filter-menu .fm-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--rule); }
+.filter-menu .fm-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; }
+.filter-menu .fm-foot .btn { height: 40px; min-height: 40px; padding: 0 22px; }
 .k-cafe { --k: #A9714B; } .k-vet { --k: #C9655A; } .k-park { --k: #6E8F4E; } .k-shop { --k: #D09A2E; } .k-groomer { --k: #7B83B9; }
 .snap-status { position: absolute; z-index: 4; left: 12px; bottom: 12px; display: flex; flex-wrap: wrap; gap: 8px; max-width: calc(100% - 90px); pointer-events: none; }
 .snap-chip { pointer-events: auto; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 999px; background-color: rgba(255,248,236,.94); box-shadow: 0 2px 8px rgba(59,42,32,.16); font: 400 15px/1 'Instrument Serif', serif; color: #5C544A; white-space: nowrap; }
@@ -412,6 +425,11 @@ img[src*="/stickers/icon-"] { max-width: 48px; max-height: 48px; object-fit: con
   .near-col ol .f-display.block { font-size: clamp(18px, 2.5vh, 22px); line-height: 1.1; }
   .near-col ol .caption { font-size: 14px !important; line-height: 1.1; }
   .near-col .kicker { font-size: 13px; }
+  .near-col [data-testid="parks-col"] > .kicker { display: none; }
+  .near-col [data-testid="parks-col"] > .t-h3 { margin-top: 0; }
+  .near-col [data-testid="parks-col"] > div:first-of-type, .near-col [data-testid="parks-col"] > .mt-4 { margin-top: 1vh; }
+  .near-col [data-testid="open-map-note"] { margin-top: .6vh; font-size: 14px !important; line-height: 1.2; }
+  .near-col [data-testid="osm-credit"] { margin-top: .6vh; font-size: 12px; }
   .near-col .btn { height: 40px; min-height: 40px; font-size: 15px; padding: 0 16px; margin-top: 1.4vh; }
 }
 

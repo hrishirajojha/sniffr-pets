@@ -385,7 +385,7 @@ DECK_PROJ = {"_id": 0, "owner_device": 0}
 @api.get("/deck")
 async def deck(device_id: str, limit: int = Query(30, ge=1, le=60), pack: Optional[str] = None,
                lat: Optional[float] = Query(None, ge=-90, le=90), lon: Optional[float] = Query(None, ge=-180, le=180),
-               radius: float = Query(geo.CITY_KM, gt=0, le=geo.CITY_KM), species: Optional[Literal["dog", "cat"]] = None,
+               radius: float = Query(geo.CITY_KM, gt=0, le=geo.CITY_KM), species: Optional[Literal["dog", "cat", "bunny", "other"]] = None,
                looking: Optional[Literal["playdate", "nap buddy", "partner in crime", "treat-sharing", "situationship"]] = None):
     seen = await db.swipes.distinct("target_pet_id", {"device_id": device_id})
     bl = await db.blocks.find({"$or": [{"blocker": device_id}, {"blocked": device_id}]}, {"_id": 0}).to_list(500)
@@ -397,7 +397,10 @@ async def deck(device_id: str, limit: int = Query(30, ge=1, le=60), pack: Option
         if pack not in PACKS:
             raise HTTPException(422, "unknown pack")
         q["pack"] = pack
-    if species:
+    if species in ("bunny", "other"):
+        q["species"] = "other"
+        q["breed"] = {"$regex": "rabbit|bunn", "$options": "i"} if species == "bunny" else {"$not": re.compile("rabbit|bunn", re.I)}
+    elif species:
         q["species"] = species
     if looking:
         q["looking_for"] = looking
