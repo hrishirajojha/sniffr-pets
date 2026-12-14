@@ -378,3 +378,8 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 - Licence note: uploaded font EULA is personal/demo use only; user chose to use it anyway.
 - Hero fish sticker label aligned with bone label (.stk-fish .stk-box top 47% / bottom 25%). Self-tested only (font scan + fit_check FAILS 0).
 - Hero stickers: 224px wide (70%), 48px apart, label kept at 19px and centred in bone bar / fish body, ~32px under logo, hover scale 1.03; phones stack vertically 16px apart. Self-tested (1440×900, 1280×800, 390×844).
+
+## Dec 2026 — Homepage hero video rebuild (preview only)
+- `components/run/engine.js` rewritten: pets-run once → loops play-2 → 3 → 4 → 1 forever; run video + two stacked loop `<video>`s crossfade (0.4s run→loop, 0.6s between), next clip armed only while current plays. Clips are public customer-assets URLs in `CLIPS`; `VERTICAL = {}` hook for 9:16 files on portrait (`clipSrc`).
+- Logo trail: fixed TIMES [2.06…2.46] vs run currentTime (rAF); word width = video x 576→1344 via cover maths; y = video 835 lifted so stickers fit. Portrait: logo at top third, same times. Cream #F5EEDF letters, shadow 0 4px 14px .25, soft `.rh-shade` band (18%).
+- Old /hero run/play files deleted; plate.jpg/webp regenerated from new footage; debug overlay removed. Tested iteration_39 (all pass).

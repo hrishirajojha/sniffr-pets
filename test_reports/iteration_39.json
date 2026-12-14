@@ -1,0 +1,24 @@
+{
+  "summary": "Iter-39 RunHero follow-up frontend verification focused on the items the main agent had not yet checked: (a) replay-by-clicking-the-logo during loops, (b) returning-visitor path, (c) prefers-reduced-motion, (d) window-resize re-fit, (e) sticker bite/navigation, (f) network preload order, (g) portrait stickers, (h) old-file references. All passed.\n\nResults:\n1) Network preload during run (first ~2.5s fresh session @1440x900): ONLY pets-run.mp4 and pets-play-2.mp4 were fetched - no play-1/3/4 loaded until later. Matches spec.\n2) After pets-run ends all six letters stay opacity=1 and the hero reaches scene=play-2.\n3) REPLAY: clicking [data-testid='rh-replay-btn'] (the .rh-word) during loops reset data-scene='run', letter opacities fell to [0,0,0,0,0,0] immediately, and after ~3s re-settled to [1,1,1,1,1,1]. Replay works.\n4) RETURNING VISITOR (sessionStorage sniffr_intro_seen='1' + reload): hero got classes is-instant + is-done immediately, data-scene='play-2', run video is-on=false, letters [1,1,1,1,1,1]. Loops start directly with play-2. Matches spec.\n5) GEOMETRY: @1440x900 .rh-word bb [399.28, 1040.72] vs expected [400.00, 1040.00] - delta 0.72px each edge. After resize to 1100x800 the word re-fits to bb [263.86, 836.14] vs expected [265.56, 834.44] - delta 1.70px. Well under the 12px tolerance. resize listener + document.fonts.ready re-measure both work.\n6) REDUCED MOTION (page.emulate_media reduced): 0 <video> elements rendered, [data-testid='rh-plate'] visible, bone + fish visible, letters opacity all 1, data-reduced='true', is-done + is-instant set.\n7) STICKERS DESKTOP (1440x900, returning visitor so stickers visible): bone and fish both 224px wide, same centre-Y (773.2), gap=48px. Clicking [data-testid='rh-cta-create'] navigates to /my-pet, clicking [data-testid='rh-cta-near'] navigates to /swipe.\n8) PORTRAIT 390x844: data-layout='portrait', stickers stacked (both centre-X=195), vertical gap=16px, both fully inside viewport, no horizontal page scroll (bodyScrollW=390).\n9) OLD FILE CLEANUP: /hero/run.mp4 and /hero/play-1.mp4 return the SPA shell HTML (as expected for client routing under a 200-everything SPA) and the three main JS bundles (array.js, bundle.js, surveys.js) contain NO references to '/hero/run.mp4' or '/hero/play-1.mp4'. No code still points at the deleted files - meets spec ('404 or the SPA shell ... and nothing references them').\n10) No console errors; only PostHog bot-filter warnings and the Clerk dev-keys notice (both unrelated to RunHero).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "engine.js uses h1.style.fontSize measurement based on S.natural (word offsetWidth at 100px) captured once per page - good, the document.fonts.ready re-measure resets it correctly after web font swap.",
+    "onClick replay handler correctly guards against clicking the CTAs/nav/cue/emergent link so those regions still navigate rather than trigger a run.",
+    "No references to deleted /hero/run.mp4 or /hero/play-1.mp4 in bundles - deletion is clean. (Note the SPA still returns index.html for those URLs because the server has a catch-all; this is expected behaviour, not a bug.)"
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a (frontend only per request)", "frontend": "100% of requested RunHero checks pass"},
+  "test_credentials": "none; sessionStorage key sniffr_intro_seen toggled to emulate fresh vs returning visitor",
+  "seed_data_creation": "none",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "RunHero is fully verified end-to-end: fresh-session run with per-letter pops, resize re-fit, replay-on-logo-click, returning-visitor instant path, reduced-motion plate fallback, sticker 48px/16px layouts with bone -> /my-pet and fish -> /swipe navigation, selective preload (only run + play-2 during run phase), and clean deletion of old /hero/run.mp4 + /hero/play-1.mp4 refs. The letter-timing/geometry/sequence/shade/style checks were already verified by the main agent and were spot-checked again this round with the same results.",
+  "rca of the issue": "n/a - no issues found this iteration"
+}
