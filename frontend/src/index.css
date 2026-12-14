@@ -353,3 +353,6 @@ img[src*="/stickers/icon-"] { max-width: 48px; max-height: 48px; object-fit: con
 .btn-row > .btn-red { padding-left: 38px; padding-right: 38px; }
 @media (max-width: 1023px) { .create-bar.btn-level { padding-top: 40px; } }
 @media (max-width: 479px) { .btn-stack { flex-direction: column; flex-wrap: nowrap; gap: 12px; } .btn-stack > .btn { width: min(100%, 260px); } }
+.tags-one { flex-wrap: nowrap; gap: 6px; }
+.tags-one .tag:not(button):not(a) { display: block; flex: 0 1 auto; min-width: 0; height: 28px; min-height: 28px; line-height: 25px; padding: 0 8px; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tags-one .tag:not(button):not(a)::before { margin-right: 5px; }

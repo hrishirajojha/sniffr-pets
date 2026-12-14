@@ -75,7 +75,19 @@ const PawRating = ({ value, onRate, disabled }) => (
   </div>
 );
 
-const CountryPanel = ({ country, focusId, onClose, onDone }) => {
+// laptops: the frame is the only flexible row in the panel, so it is sized from the room that is left
+const FitFrame = ({ pet, fit }) => {
+  const ref = useRef(null);
+  const [w, setW] = useState(fit ? 0 : 170);
+  useEffect(() => {
+    if (!fit || !ref.current) return undefined;
+    const size = () => { const r = ref.current.getBoundingClientRect(); setW(Math.max(70, Math.floor(Math.min((Math.min(r.height, window.innerHeight * 0.32) - 6) / 1.34, r.width - 20)))); };
+    const ro = new ResizeObserver(size); ro.observe(ref.current); size();
+    return () => ro.disconnect();
+  }, [fit]);
+  return <div ref={ref} data-testid="country-pet-frame" className={`flex items-center justify-center ${fit ? "flex-1 min-h-0 overflow-hidden" : ""}`}>{w > 0 && <Sticker pet={pet} size={w} />}</div>;
+};
+const CountryPanel = ({ country, focusId, onClose, onDone, fit }) => {
   const [pets, setPets] = useState(null);
   const [i, setI] = useState(0);
   const [done, setDone] = useState(null);
@@ -117,13 +129,11 @@ const CountryPanel = ({ country, focusId, onClose, onDone }) => {
   const mine = done?.mine || pet?.my_rating;
   const allRated = pets?.every((p) => p.my_rating);
   return (
-    <div data-testid="country-panel" className="px-5 pb-6 pt-3">
-      <BackButton testId="country-panel-back" onClick={onClose} className="mb-2" />
-      <div className="flex items-center justify-between gap-2">
+    <div data-testid="country-panel" className={`px-5 pt-3 ${fit ? "h-full flex flex-col pb-4" : "pb-6"}`}>
+      <div className="shrink-0 flex items-center justify-between gap-2">
         <h2 className="f-display f-hero text-[28px]">pets of {country.name}</h2>
         <button data-testid="country-panel-close" aria-label="close" onClick={onClose} className="min-tap rounded-full flex items-center justify-center hover:bg-[var(--surface-2)]"><X size={20} /></button>
       </div>
-      <p className="text-[16px] font-bold text-[var(--text-muted)]">rate them for fun. matches and chats stay local.</p>
       {!pets ? <div className="py-16 flex justify-center"><PawSpinner /></div> : !pets.length ? (
         <div data-testid="country-empty" className="py-10 flex flex-col items-center text-center">
           <SleepingPet size={140} />
@@ -141,21 +151,21 @@ const CountryPanel = ({ country, focusId, onClose, onDone }) => {
       ) : (
         <AnimatePresence mode="wait">
           <motion.div key={pet.id} data-testid="country-pet-card" initial={{ x: 80, opacity: 0, rotate: 3 }} animate={{ x: 0, opacity: 1, rotate: 0 }} exit={{ x: -80, opacity: 0, rotate: -3 }} transition={{ type: "spring", stiffness: 300, damping: 26 }}
-            className="mt-4 rounded-[28px] bg-[var(--surface-2)] p-4">
-            <div className="flex justify-center"><Sticker pet={pet} size={190} rotate={-3} /></div>
-            <div className="flex items-baseline justify-between mt-2">
-              <h3 data-testid="country-pet-name" className="f-display f-hero text-[28px]">{pet.name}, <span className="text-[var(--text-muted)] font-medium">{pet.age}</span></h3>
-              <span className="text-[16px] font-black text-[var(--text-muted)]">{pet.species}{pet.demo ? " · demo pet" : ""}</span>
+            className={`mt-3 rounded-[28px] bg-[var(--surface-2)] p-4 flex flex-col gap-3 ${fit ? "flex-1 min-h-0" : ""}`}>
+            <FitFrame pet={pet} fit={fit} />
+            <div className="shrink-0 flex items-baseline justify-between gap-3">
+              <h3 data-testid="country-pet-name" className="f-display f-hero text-[28px] leading-none min-w-0 truncate">{pet.name}, <span className="text-[var(--text-muted)] font-medium">{pet.age}</span></h3>
+              <span data-testid="country-pet-species" className="text-[16px] font-black text-[var(--text-muted)] shrink-0">{pet.species}</span>
             </div>
-            <p className="text-[16px] font-bold whitespace-pre-line mt-1">{pet.bio}</p>
-            <ul className="labels flex flex-wrap gap-1 mt-2">{(pet.traits || []).slice(0, 3).map((t) => <li key={t} className="tag">{t}</li>)}</ul>
-            <div className="mt-4">
+            {pet.bio && <p data-testid="country-pet-bio" className="shrink-0 text-[16px] leading-snug font-bold line-clamp-2">{pet.bio}</p>}
+            {(pet.traits || []).length > 0 && <ul data-testid="country-pet-quirks" className="labels tags-one shrink-0">{pet.traits.slice(0, 3).map((t) => <li key={t} className="tag" title={t}>{t}</li>)}</ul>}
+            <div className="shrink-0">
               {mine ? <LockedPaws value={mine} /> : <PawRating value={0} onRate={rate} disabled={busy} />}
-              <p data-testid="country-pet-score" className="text-center text-[16px] font-black mt-2 min-h-[20px]">
+              <p data-testid="country-pet-score" className="text-center f-display italic text-[14px] leading-none mt-1 text-[var(--text-muted)]">
                 {mine ? `you gave ${mine} paw${mine > 1 ? "s" : ""}${(done?.avg ?? pet.avg) ? ` · avg ${fmt1(done?.avg ?? pet.avg)} from ${done?.ratings ?? pet.ratings} ratings` : ""}` : pet.avg ? `${pet.ratings} ratings so far` : "be the first to rate"}
               </p>
             </div>
-            <div data-testid="paw-actions" className="btn-row btn-level btn-stack mt-[9px]">
+            <div data-testid="paw-actions" className="btn-row btn-level btn-stack shrink-0 -mt-3">
               <button data-testid="btn-send-paw" onClick={paw} className="btn btn-red"><Peek pet="bunny" /><Paw size={16} />send a paw</button>
               <button data-testid="btn-skip-pet" onClick={skip} className="btn">next pet</button>
             </div>
@@ -340,16 +350,16 @@ export default function World() {
     return () => window.removeEventListener("keydown", on);
   }); // eslint-disable-line react-hooks/exhaustive-deps
   const openShare = (row) => open({ share: row.cc });
-  const panel = country && <CountryPanel key={country.cc} country={country} focusId={country.focusId} onClose={close} onDone={onDone} />;
+  const panel = country && <CountryPanel key={country.cc} country={country} focusId={country.focusId} onClose={close} onDone={onDone} fit={desk} />;
   const board$ = <Leaderboard data={board} names={names} onShare={openShare} onPet={(c, id) => open({ country: c, pet: id })} />;
   return (
     <Frame app wide={desk}>
       <div data-testid="world-page" className={desk ? "h-full overflow-hidden grid grid-cols-[minmax(0,1fr)_440px] gap-4 px-4 pb-2" : "flex flex-col"}>
         <div className={desk ? "relative min-h-0 h-full" : "flex flex-col"}>
           {desk && <Paddlers w={box.w} h={box.h} />}
-          <div className={desk ? "absolute left-3 top-3 z-[6]" : "px-3 pt-4"}><div data-testid="world-title" className="paper-panel inline-block px-5 py-4"><p className="kicker">The world</p><h1 className="t-h2 !text-[36px] md:!text-[56px] mt-2">Explore the <em>world</em></h1><p data-testid="world-subtitle" className="caption mt-2">drag to spin · tap a country · arrow keys + enter</p></div></div>
+          <div className={desk ? "absolute left-3 top-3 z-[6]" : "px-3 pt-4"}><div data-testid="world-title" className="paper-panel inline-block px-5 py-4" style={{ backgroundColor: "var(--paper)" }}><p className="kicker">The world</p><h1 className="t-h2 !text-[36px] md:!text-[56px] mt-2">Explore the <em>world</em></h1><p data-testid="world-subtitle" className="caption mt-2">drag to spin · tap a country · arrow keys + enter</p></div></div>
           {/* pins live inside this box, so they always keep >=24px from the subtitle */}
-          <div ref={boxRef} data-testid="world-globe-area" className={`overflow-hidden ${desk ? "absolute inset-y-0 right-0 left-[15%]" : `relative mt-6 ${still ? "" : "h-[46vh] min-h-[300px]"}`}`}>
+          <div ref={boxRef} data-testid="world-globe-area" className={`overflow-hidden isolate z-0 ${desk ? "absolute inset-y-0 right-0 left-[15%]" : `relative mt-6 ${still ? "" : "h-[46vh] min-h-[300px]"}`}`}>
             {!still && box.w > 0 && <><Reflection w={box.w} h={box.h} r={(desk ? GLOBE_PART : GLOBE_PART_M) * Math.min(box.w, box.h) / 2} ready={globeUp} /><Rings w={box.w} h={box.h} r={(desk ? GLOBE_PART : GLOBE_PART_M) * Math.min(box.w, box.h) / 2} /><Rings front w={box.w} h={box.h} r={(desk ? GLOBE_PART : GLOBE_PART_M) * Math.min(box.w, box.h) / 2} /></>}
             {!desk && !still && ["corgi", "ginger"].map((n, i) => <img key={n} data-testid={`paddler-${n}`} src={`/art/paddle-${n}.webp`} alt="" aria-hidden="true" draggable="false" className="absolute top-2 h-[44px] w-auto pointer-events-none" style={i ? { right: 8, transform: "scaleX(-1)" } : { left: 8 }} />)}
             {still ? <StillGlobe stats={stats} features={geoList} onPick={pick} names={names} />
@@ -358,8 +368,8 @@ export default function World() {
           </div>
         </div>
         {desk ? (
-          <aside data-testid="world-side-panel" className="paper-panel overflow-hidden min-h-0 mt-4 mb-2"><div className="scroll-panel h-full">
-            <AnimatePresence mode="wait">{country ? <motion.div key={country.cc} initial={{ x: 40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: 40, opacity: 0 }}>{panel}</motion.div>
+          <aside data-testid="world-side-panel" className="paper-panel overflow-hidden min-h-0 mt-4 mb-2"><div className={country ? "h-full overflow-hidden" : "scroll-panel h-full"}>
+            <AnimatePresence mode="wait">{country ? <motion.div key={country.cc} className="h-full" initial={{ x: 40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: 40, opacity: 0 }}>{panel}</motion.div>
               : <motion.div key="board" ref={boardRef} initial={{ opacity: 0 }} animate={{ opacity: 1 }}>{board$}</motion.div>}</AnimatePresence>
           </div></aside>
         ) : (
