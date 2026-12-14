@@ -346,3 +346,10 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 ## Dec 2026 — Calm create flow redesign (preview only)
 - /create: plain cream back with 5% line-art pattern (SceneBack "quiet"), `.calm-card` (24px radius, soft shadow), `.drop-zone` (1.5px dashed, line icon), 6-segment `.step-bar`, clean 12px-radius tip photos, check badge on picked frame. Removed KraftCard paw border, blobs, ledge pup, doodles. Only the main action button peeks.
 - Kept: themed pet frames on steps 2–6 (product content), nav, face strip, upload behaviour. Tested: iteration_34 (100%).
+
+## Dec 2026 — Near you rebuilt as Snap-style map (preview only)
+- /swipe = full-bleed MapLibre GL map (`components/SnapMap.jsx`, maplibre-gl 4.7.1, Carto positron vector style repainted in `soften()`; raster fallback). Classic deck at `/swipe?view=cards` ("cards" button; "keep swiping" links go there).
+- Pets: `/api/map` (fixed ~100–350 m nudge per pet via geo.fuzz, show_distance only) → avatar pins, clusters (3 faces + count), heatmap glow, bottom sheet with pass/treat/sniff then next pet.
+- Places: `backend/places.py` GET `/api/map/places?s&w&n&e` — Overpass (vets, pet shops, groomers, dog parks, named parks, dog-friendly/pet-named cafés), cached per 0.05° cell 24h in `db.place_cells`, pending/failed flags; place sheet with directions link. Playdate sheet lists nearby pet places.
+- Filters: pets/cafés/vets/parks/pet shops/groomers chips. Locate-me + change city. Tested iteration_35 (backend 7/7, frontend pass; locate/zoom overlap fixed after).
+- Old Leaflet MapView removed (leaflet deps still in package.json, unused).
