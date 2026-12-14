@@ -64,9 +64,8 @@ export const StickerCta = ({ to, label, art, kind, testId }) => {
   useLayoutEffect(() => {
     const fit = () => {
       const el = txt.current, b = box.current;
-      const mobile = window.innerWidth < 768;
-      let size = mobile ? 13 : 18;
-      const min = mobile ? 11 : 12;
+      let size = 18;
+      const min = 12;
       el.style.fontSize = `${size}px`;
       while (size > min && el.scrollWidth > b.clientWidth) { size -= 1; el.style.fontSize = `${size}px`; }
       size += 1; el.style.fontSize = `${size}px`;
