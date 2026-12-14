@@ -4,7 +4,7 @@ import { toast } from "@/lib/toast";
 import { Sheet } from "./Sheet";
 import { Loading, Tag, Peek } from "./Kit";
 import { api, http, errMsg } from "../lib/api";
-import { KIND_LABEL } from "./SnapMap";
+import { KIND_LABEL } from "../lib/places";
 import { getArea, askArea } from "../lib/theme";
 
 export const PLAYDATE_TIP = "Meet in a public place, bring your own leash, keep it pet-first.";

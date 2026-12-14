@@ -11,6 +11,7 @@ import { cropCss } from "../lib/crop";
 import { askArea } from "../lib/theme";
 import { SwipeButtons } from "./SwipeDeck";
 import { Tag } from "./Kit";
+import { KIND_LABEL } from "../lib/places";
 
 const STYLE = "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json";
 const RASTER = { version: 8, sources: { r: { type: "raster", tiles: ["a", "b", "c", "d"].map((s) => `https://${s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}.png`), tileSize: 256, attribution: "© OpenStreetMap contributors © CARTO" } },
@@ -37,7 +38,6 @@ const soften = (st) => {
 };
 
 export const KINDS = [["pets", "pets"], ["cafe", "cafés"], ["vet", "vets"], ["park", "parks"], ["shop", "pet shops"], ["groomer", "groomers"]];
-export const KIND_LABEL = { cafe: "Pet-friendly café", vet: "Vet & pet clinic", park: "Park", shop: "Pet shop", groomer: "Groomer" };
 const ICON = {
   cafe: '<path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 10h2a2.5 2.5 0 0 1 0 5h-2M8 3v3M12 3v3"/>',
   vet: '<path d="M12 5v14M5 12h14"/>',
@@ -130,6 +130,15 @@ export const SnapMap = ({ area, send, onCards, onAskCity, allowed, onGate }) => 
   const [note, setNote] = useState(null);
   const [locating, setLocating] = useState(false);
   const live = useRef({}); live.current = { on, pets, setSel };
+  const askRef = useRef(null);
+  askRef.current = (b, n = 0) => {
+      setNote("places");
+    http.get("/map/places", { params: b }).then((r) => {
+      setPlaces((cur) => { const m = new Map(cur.map((p) => [p.id, p])); r.data.places.forEach((p) => m.set(p.id, p)); return [...m.values()].slice(-700); });
+      if (r.data.pending && n < 12) poll.current = setTimeout(() => askRef.current(b, n + 1), 2000); else { setNote(r.data.failed || r.data.pending ? "failed" : null); if (r.data.failed || r.data.pending) got.current = null; }
+    }).catch(() => { got.current = null; setNote("failed"); });
+  };
+
 
   useEffect(() => {
     let dead = false, map;
@@ -138,7 +147,7 @@ export const SnapMap = ({ area, send, onCards, onAskCity, allowed, onGate }) => 
       map = new maplibregl.Map({ container: box.current, style, center: area ? [area.lon, area.lat] : [20, 25], zoom: area ? 13 : 1.6, minZoom: 1.5, maxZoom: 18, attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false });
       map.touchZoomRotate.disableRotation();
       map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
-      map.on("load", () => {
+      map.once("style.load", () => {
         const empty = { type: "FeatureCollection", features: [] };
         map.addSource("heat", { type: "geojson", data: empty });
         map.addSource("pets", { type: "geojson", data: empty, cluster: true, clusterRadius: 58, clusterMaxZoom: 15 });
@@ -155,11 +164,16 @@ export const SnapMap = ({ area, send, onCards, onAskCity, allowed, onGate }) => 
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // pets around the chosen area (the server nudges every pet ~500 m, the same way each time)
+  // asked straight away, while the map code and tiles are still arriving: our own pets first, places right behind
   useEffect(() => {
     if (!area) return;
     http.get("/map", { params: { device_id: deviceId(), lat: area.lat, lon: area.lon } }).then((r) => setPets(r.data.pets)).catch(() => setPets([]));
-    mapRef.current?.flyTo({ center: [area.lon, area.lat], zoom: 13, duration: 900 });
-  }, [area?.lat, area?.lon, ready]); // eslint-disable-line react-hooks/exhaustive-deps
+    const dy = 5 / 111, dx = 5 / (111 * Math.max(0.2, Math.cos((area.lat * Math.PI) / 180)));
+    got.current = { lat: area.lat, lon: area.lon }; clearTimeout(poll.current);
+    askRef.current({ s: +(area.lat - dy).toFixed(4), n: +(area.lat + dy).toFixed(4), w: +(area.lon - dx).toFixed(4), e: +(area.lon + dx).toFixed(4) });
+    const m = mapRef.current;
+    if (m && km(m.getCenter().lat, m.getCenter().lng, area.lat, area.lon) > 0.2) m.flyTo({ center: [area.lon, area.lat], zoom: 13, duration: 900 });
+  }, [area?.lat, area?.lon]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // pet pins: single faces, or 2–3 overlapping faces with a count when they sit close together
   useEffect(() => {
@@ -190,8 +204,9 @@ export const SnapMap = ({ area, send, onCards, onAskCity, allowed, onGate }) => 
         pins.current.set(key, new maplibregl.Marker({ element: el }).setLngLat(f.geometry.coordinates).addTo(map)); el.setAttribute("aria-label", el.title);
       });
     };
-    map.on("move", sync); map.on("idle", sync); map.setLayoutProperty("pet-glow", "visibility", on.pets ? "visible" : "none");
-    return () => { map.off("move", sync); map.off("idle", sync); pins.current.forEach((m) => m.remove()); pins.current.clear(); };
+    const src = (e) => e.sourceId === "pets" && sync();
+    map.on("move", sync); map.on("idle", sync); map.on("sourcedata", src); map.setLayoutProperty("pet-glow", "visibility", on.pets ? "visible" : "none");
+    return () => { map.off("move", sync); map.off("idle", sync); map.off("sourcedata", src); pins.current.forEach((m) => m.remove()); pins.current.clear(); };
   }, [pets, on.pets, ready]);
 
   // pet places from OpenStreetMap: asked again only when the view leaves the box already fetched
@@ -199,24 +214,18 @@ export const SnapMap = ({ area, send, onCards, onAskCity, allowed, onGate }) => 
     const map = mapRef.current;
     if (!map || !ready) return undefined;
     let timer;
-    const ask = (b, n = 0) => {
-      setNote(n ? "places" : null);
-      http.get("/map/places", { params: b }).then((r) => {
-        setPlaces((cur) => { const m = new Map(cur.map((p) => [p.id, p])); r.data.places.forEach((p) => m.set(p.id, p)); return [...m.values()].slice(-700); });
-        if (r.data.pending && n < 8) { setNote("places"); poll.current = setTimeout(() => ask(b, n + 1), 5000); } else { setNote(r.data.failed || r.data.pending ? "failed" : null); if (r.data.failed) got.current = null; }
-      }).catch(() => { got.current = null; setNote("failed"); });
-    };
+    // ~5 km around the centre (the same box the near-you lists warm up); asked again only after a real move
     const look = () => {
-      if (map.getZoom() < 11.5) { setNote("zoom"); return; }
+      if (map.getZoom() < 11.5) { setNote((x) => (x === "places" ? x : "zoom")); return; }
       setNote((x) => (x === "zoom" ? null : x));
-      const v = map.getBounds(), g = got.current;
-      if (g && v.getSouth() >= g.s && v.getNorth() <= g.n && v.getWest() >= g.w && v.getEast() <= g.e) return;
-      const c = map.getCenter(), dy = Math.min(0.24, (v.getNorth() - v.getSouth()) * 0.75), dx = Math.min(0.34, (v.getEast() - v.getWest()) * 0.75);
-      const b = { s: +(c.lat - dy).toFixed(4), n: +(c.lat + dy).toFixed(4), w: +(c.lng - dx).toFixed(4), e: +(c.lng + dx).toFixed(4) };
-      got.current = b; clearTimeout(poll.current); ask(b);
+      const c = map.getCenter(), g = got.current;
+      if (g && km(g.lat, g.lon, c.lat, c.lng) < 3) return;
+      const dy = 5 / 111, dx = 5 / (111 * Math.max(0.2, Math.cos((c.lat * Math.PI) / 180)));
+      got.current = { lat: c.lat, lon: c.lng }; clearTimeout(poll.current);
+      askRef.current({ s: +(c.lat - dy).toFixed(4), n: +(c.lat + dy).toFixed(4), w: +(c.lng - dx).toFixed(4), e: +(c.lng + dx).toFixed(4) });
     };
     const later = () => { clearTimeout(timer); timer = setTimeout(look, 450); };
-    map.on("moveend", later); later();
+    map.on("moveend", later);
     window.__mapRetry = () => { got.current = null; look(); };
     return () => { map.off("moveend", later); clearTimeout(timer); delete window.__mapRetry; };
   }, [ready]);
@@ -251,6 +260,7 @@ export const SnapMap = ({ area, send, onCards, onAskCity, allowed, onGate }) => 
   return (
     <div data-testid="pet-map-view" className="snap-map">
       <div ref={box} data-testid="map-canvas" style={{ position: "absolute", inset: 0 }} />
+      {note === "places" && <div data-testid="map-places-loading" role="progressbar" aria-label="loading pet places" className="snap-bar"><i /></div>}
       <div data-testid="map-filters" role="group" aria-label="what to show on the map" className="snap-top hide-scroll">
         {KINDS.map(([k, l]) => <Tag key={k} on={on[k]} data-testid={`map-filter-${k}`} className="shrink-0" onClick={() => setOn((o) => ({ ...o, [k]: !o[k] }))}>{k !== "pets" && <span className={`dot k-${k}`} />}{l}</Tag>)}
         <button type="button" data-testid="btn-view-cards" className="btn shrink-0 ml-auto" onClick={onCards}>cards</button>
@@ -258,7 +268,6 @@ export const SnapMap = ({ area, send, onCards, onAskCity, allowed, onGate }) => 
       <div className="snap-status">
         <span data-testid="near-you-area" className="snap-chip"><MapPin size={14} />{areaName}<button type="button" data-testid="btn-change-location" className="underline bg-transparent border-0 p-0 cursor-pointer text-inherit" onClick={onAskCity}>{area ? "change" : "set location"}</button></span>
         {note === "zoom" && <span data-testid="map-zoom-note" role="status" className="snap-chip">zoom in to see pet places</span>}
-        {note === "places" && <span data-testid="map-places-loading" role="status" className="snap-chip">sniffing out pet places…</span>}
         {note === "failed" && <span data-testid="map-places-failed" role="status" className="snap-chip">places are napping <button type="button" data-testid="map-places-retry" className="underline bg-transparent border-0 p-0 cursor-pointer text-inherit" onClick={() => window.__mapRetry?.()}>retry</button></span>}
       </div>
       <button type="button" data-testid="map-locate-btn" aria-label="locate me" title="locate me" disabled={locating} onClick={locate} className="snap-locate"><LocateFixed size={20} /></button>

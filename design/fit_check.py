@@ -61,7 +61,7 @@ async def main():
             await pg.click('[data-testid="create-next-btn"]'); await pg.wait_for_timeout(1000); await probe("01-profile-step-6")
             await pg.evaluate("localStorage.removeItem('sniffr_draft')")
         if want("swipe"):
-            await go("/swipe", 5000); await probe("02-near-you"); await go("/swipe?view=cards", 5000); await probe("02b-cards")
+            await go("/swipe", 5000); await probe("02-near-you"); await go("/swipe?view=map", 6000); await probe("02b-map")
         if want("world"):
             await go("/world", 14000); await probe("03-world")
         mid = None

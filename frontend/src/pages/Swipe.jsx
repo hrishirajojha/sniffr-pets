@@ -17,7 +17,8 @@ import { MostSniffed, ParksCol } from "../components/NearYou";
 import { SignInModal } from "../components/SignInGate";
 import { EmptyState, Loading, Tag, Peek } from "../components/Kit";
 import { http, deviceId, getActivePet, setActivePet, takeDeck, errMsg, getPack, setPack, packParam, isDemo, shareLink, LOOKING } from "../lib/api";
-const SnapMap = lazy(() => import("../components/SnapMap").then((m) => ({ default: m.SnapMap })));
+import { loadMap } from "../lib/places";
+const SnapMap = lazy(() => loadMap().then((m) => ({ default: m.SnapMap })));
 
 
 export const ME_FALLBACK = { id: null, name: "mystery guest", photo_url: null };
@@ -102,8 +103,8 @@ export default function Swipe() {
   const [askLoc, setAskLoc] = useState(!area && !sessionStorage.getItem("sniffr_loc_asked"));
   const [filt, setFilt] = useState(getFilters());
   const [q, setQ] = useSearchParams();
-  const view = q.get("view") === "cards" ? "deck" : "map";
-  const setView = (v) => setQ(v === "map" ? {} : { view: "cards" });
+  const view = q.get("view") === "map" ? "map" : "deck";
+  const setView = (v) => setQ(v === "map" ? { view: "map" } : {});
   const reload = async () => {
     setDeck(null);
     try { const { data } = await http.get("/deck", { params: params() }); setDeck(data.filter((p) => !seen.current.has(p.id))); } catch { setDeck([]); }
@@ -189,13 +190,12 @@ export default function Swipe() {
             <Tag on={!!filt.species} className={tagCls} data-testid="filter-pill-species" onClick={() => setFilters(true)}>{filt.species ? `${filt.species}s` : "all pets"}</Tag>
             <Tag on={!!filt.looking} className={tagCls} data-testid="filter-pill-looking" onClick={() => setFilters(true)}>looking for: {filt.looking || "any"}</Tag>
             {pack && <Tag on className={tagCls} data-testid="active-pack-pill" onClick={() => setFilters(true)}>{pack} pack</Tag>}
-            <Tag on={view === "map"} className={tagCls} data-testid="btn-view-map" onClick={() => setView("map")}>map</Tag>
             {phone && <Tag className={tagCls} data-testid="open-most-sniffed" onClick={() => setSheet("top")}>most sniffed</Tag>}
             {phone && <Tag className={tagCls} data-testid="open-parks" onClick={() => setSheet("parks")}>parks</Tag>}
           </div>
         </header>
         <div className="flex-1 min-h-0 grid lg:grid-cols-[280px_minmax(0,1fr)_300px] gap-8 lg:gap-6 mt-2 lg:mt-[1.2vh] pb-2">
-          {!phone && <aside data-testid="near-you-left" className="panel !bg-[var(--paper)] min-h-0 overflow-hidden"><div className="scroll-panel h-full p-5"><MostSniffed /></div></aside>}
+          {!phone && <aside data-testid="near-you-left" className="panel !bg-[var(--paper)] min-h-0 overflow-hidden"><div className="scroll-panel near-col h-full p-5"><MostSniffed /></div></aside>}
           <main data-testid="swipe-deck-container" className="min-h-0 flex flex-col w-full max-w-[460px] lg:max-w-[min(100%,max(460px,52vh))] mx-auto">
             {(
               <>
@@ -216,11 +216,11 @@ export default function Swipe() {
             )}
             {!phone && window.innerHeight >= 880 && view !== "map" && deck?.length > 0 && <p data-testid="keyboard-hint" className="caption text-center mt-3">← pass · → sniff · ↑ super treat · space flip</p>}
           </main>
-          {!phone && <aside data-testid="near-you-right" className="panel !bg-[var(--paper)] min-h-0 overflow-hidden"><div className="scroll-panel h-full p-5"><ParksCol /></div></aside>}
+          {!phone && <aside data-testid="near-you-right" className="panel !bg-[var(--paper)] min-h-0 overflow-hidden"><div className="scroll-panel near-col h-full p-5"><ParksCol onMap={() => setView("map")} /></div></aside>}
         </div>
       </div>
       <Sheet open={sheet === "top"} onClose={() => setSheet(null)} title="Most sniffed" testId="most-sniffed-sheet"><MostSniffed /></Sheet>
-      <Sheet open={sheet === "parks"} onClose={() => setSheet(null)} title="Parks" testId="parks-sheet"><ParksCol /></Sheet>
+      <Sheet open={sheet === "parks"} onClose={() => setSheet(null)} title="Parks" testId="parks-sheet"><ParksCol onMap={() => { setSheet(null); setView("map"); }} /></Sheet>
       {overlays}
       <FilterSheet open={filters} onClose={() => setFilters(false)} pack={pack} onPack={switchMode} filters={filt} onFilters={onFilters} />
       <MoreSheet pet={more} onClose={() => setMore(null)} />
