@@ -342,3 +342,7 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 - Crop is applied at display time everywhere via `CropImg` (PetFrame); map bubbles + second-photo thumb now use `cropCss` (lib/crop.js); `/api/map` returns `crop`. Globe markers and face strip use illustrated faces, not pet photos.
 - Tested: real iPhone HEIC converts in browser (preview takes 4.6–12.7s for HEIC, not instant), save-while-uploading on Slow 3G works (one upload, progress bar, profile opens after), matches list uses 300×400 thumbs with crop. Test accounts/data removed.
 - Preview only; not redeployed.
+
+## Dec 2026 — Calm create flow redesign (preview only)
+- /create: plain cream back with 5% line-art pattern (SceneBack "quiet"), `.calm-card` (24px radius, soft shadow), `.drop-zone` (1.5px dashed, line icon), 6-segment `.step-bar`, clean 12px-radius tip photos, check badge on picked frame. Removed KraftCard paw border, blobs, ledge pup, doodles. Only the main action button peeks.
+- Kept: themed pet frames on steps 2–6 (product content), nav, face strip, upload behaviour. Tested: iteration_34 (100%).
