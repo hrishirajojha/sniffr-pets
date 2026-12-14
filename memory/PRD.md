@@ -372,3 +372,8 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 ## Dec 2026 — Fonts + favicon (preview only)
 - Type system: Sniffr Display = logo only (.f-wm, .rh-word); Bricolage Grotesque 500/600 (`--ui`, Google Fonts) = all controls (buttons, chips, nav, inputs, placeholders, toasts, counters, Clerk widget); Instrument Serif = headings/reading text, kickers, read-only dashed quirk labels. Button sizes: 56/18 (.btn-red/.btn-lg), 44/15 (.btn), 30/13 + 14px icon (.btn-text/.btn-sm). Tested iteration_38 (pass; tester fixed Clerk social button/input font).
 - Favicon: public/favicon.ico, favicon.svg, apple-touch-icon.png, icon-192.png, icon-512.png, site.webmanifest; head links + theme-color #3B2A20 in public/index.html.
+
+## Dec 2026 — Voyage button font (preview only)
+- `--ui` = 'Voyage' (Sensatype, single Regular file self-hosted at public/fonts/Voyage-Regular.woff2, registered for 400 and 500, preloaded), fallback Instrument Serif, Georgia. Bricolage Grotesque removed. Per user: all --ui text is bold (font-weight 700, browser-synthesised since only Regular exists). Sizes: large 20px, medium 17px, small 14px; letter-spacing 0. Inputs, placeholders, toasts back to Instrument Serif. Sniffr Display = logo only.
+- Licence note: uploaded font EULA is personal/demo use only; user chose to use it anyway.
+- Hero fish sticker label aligned with bone label (.stk-fish .stk-box top 47% / bottom 25%). Self-tested only (font scan + fit_check FAILS 0).

@@ -93,7 +93,7 @@ const Toasts = () => {
     window.addEventListener("resize", calc);
     return () => { clearInterval(t); window.removeEventListener("resize", calc); };
   }, [pathname]);
-  return <Toaster position="bottom-center" offset={{ bottom: off }} mobileOffset={{ bottom: off, left: 16, right: 16 }} duration={3000} toastOptions={{ className: "toast-kraft", style: { fontFamily: "var(--ui)", fontSize: 14, fontWeight: 500, letterSpacing: "0.01em", color: "var(--ink)", border: "1px solid var(--rule)", borderRadius: 6, boxShadow: "none", background: "var(--kraft)" } }} style={{ zIndex: 200 }} />;
+  return <Toaster position="bottom-center" offset={{ bottom: off }} mobileOffset={{ bottom: off, left: 16, right: 16 }} duration={3000} toastOptions={{ className: "toast-kraft", style: { fontFamily: "'Instrument Serif', serif", fontSize: 17, fontWeight: 400, color: "var(--ink)", border: "1px solid var(--rule)", borderRadius: 6, boxShadow: "none", background: "var(--kraft)" } }} style={{ zIndex: 200 }} />;
 };
 
 const Wait = () => <Frame><div className="h-full" /></Frame>;

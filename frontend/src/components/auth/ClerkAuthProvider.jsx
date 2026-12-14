@@ -12,11 +12,11 @@ const appearanceFor = (theme) => {
   const t = TOKENS[theme] || TOKENS.light;
   return {
     elements: {
-      formFieldInput: { border: `2px solid ${t.border}`, borderRadius: "20px", minHeight: "44px", caretColor: t.text, fontFamily: "'Bricolage Grotesque', 'DM Sans', system-ui, sans-serif", fontWeight: 500, fontSize: "15px", letterSpacing: "0.01em", ...(theme === "dark" ? {} : { color: "#1F1B16" }) },
-      formFieldLabel: { fontFamily: "'Bricolage Grotesque', 'DM Sans', system-ui, sans-serif", fontWeight: 500, fontSize: "13px", letterSpacing: "0.01em" },
-      formButtonPrimary: { minHeight: "48px", borderRadius: "999px", color: "#3B2A20", backgroundColor: "#FFF8EC", backgroundImage: "none", border: "4px solid #fff", boxShadow: "0 3px 8px rgba(59,42,32,.22)", textTransform: "lowercase", overflow: "visible", "&:hover": { backgroundColor: "#F2EBDD" }, "&:focus": { boxShadow: "0 3px 8px rgba(59,42,32,.22)" }, fontFamily: "'Bricolage Grotesque', 'DM Sans', system-ui, sans-serif", fontWeight: 600, fontSize: "15px", letterSpacing: "0.01em", textTransform: "none" },
-      socialButtonsBlockButton: { minHeight: "48px", borderRadius: "999px", color: "#3B2A20", backgroundColor: "#FFF8EC", border: "4px solid #fff", boxShadow: "0 3px 8px rgba(59,42,32,.22)", fontFamily: "'Bricolage Grotesque', 'DM Sans', system-ui, sans-serif", fontWeight: 600, fontSize: "15px", letterSpacing: "0.01em", "&:hover": { backgroundColor: "#F2EBDD" } },
-      socialButtonsBlockButtonText: { fontFamily: "'Bricolage Grotesque', 'DM Sans', system-ui, sans-serif", fontWeight: 600, fontSize: "15px", letterSpacing: "0.01em" },
+      formFieldInput: { border: `2px solid ${t.border}`, borderRadius: "20px", minHeight: "44px", caretColor: t.text, fontFamily: "'Instrument Serif', serif", fontWeight: 500, fontSize: "15px", letterSpacing: "0", ...(theme === "dark" ? {} : { color: "#1F1B16" }) },
+      formFieldLabel: { fontFamily: "'Instrument Serif', serif", fontWeight: 500, fontSize: "13px", letterSpacing: "0" },
+      formButtonPrimary: { minHeight: "48px", borderRadius: "999px", color: "#3B2A20", backgroundColor: "#FFF8EC", backgroundImage: "none", border: "4px solid #fff", boxShadow: "0 3px 8px rgba(59,42,32,.22)", textTransform: "lowercase", overflow: "visible", "&:hover": { backgroundColor: "#F2EBDD" }, "&:focus": { boxShadow: "0 3px 8px rgba(59,42,32,.22)" }, fontFamily: "'Voyage', 'Instrument Serif', Georgia, serif", fontWeight: 700, fontSize: "17px", letterSpacing: "0", textTransform: "none" },
+      socialButtonsBlockButton: { minHeight: "48px", borderRadius: "999px", color: "#3B2A20", backgroundColor: "#FFF8EC", border: "4px solid #fff", boxShadow: "0 3px 8px rgba(59,42,32,.22)", fontFamily: "'Voyage', 'Instrument Serif', Georgia, serif", fontWeight: 700, fontSize: "17px", letterSpacing: "0", "&:hover": { backgroundColor: "#F2EBDD" } },
+      socialButtonsBlockButtonText: { fontFamily: "'Voyage', 'Instrument Serif', Georgia, serif", fontWeight: 700, fontSize: "17px", letterSpacing: "0" },
       footer: { background: t.surface }, footerActionText: { color: t.muted }, footerActionLink: { color: theme === "dark" ? "#FF9A85" : "#B9452F" },
     },
     variables: {
