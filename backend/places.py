@@ -10,6 +10,9 @@ from fastapi import APIRouter, HTTPException, Query
 
 from core import db, logger
 import httpx
+import logging
+
+logging.getLogger("httpx").setLevel(logging.WARNING)  # request URLs carry the Geoapify key: keep them out of the logs
 
 from parks import UA, _dist, cached_places
 
@@ -83,12 +86,12 @@ async def _geoapify(flt, bias):
             continue
         if tags.get("amenity") == "cafe" and any(c_.startswith("dogs") for c_ in cats):
             tags["dog"] = "no" if "dogs.no" in cats else "yes"
-        tags.update({k: v for k, v in {"name": x.get("name"), "opening_hours": x.get("opening_hours"), "addr:housenumber": x.get("housenumber"), "addr:street": x.get("street"),
+        tags.update({k: str(v) for k, v in {"name": x.get("name"), "opening_hours": x.get("opening_hours"), "addr:housenumber": x.get("housenumber"), "addr:street": x.get("street"),
                                        "addr:suburb": x.get("suburb"), "addr:city": x.get("city")}.items() if v})
         p = _place({"type": "g", "id": str(x.get("place_id"))[-20:], "lat": x["lat"], "lon": x["lon"], "tags": tags})
         if p:
             out.append(p)
-    return out
+    return out, len(feats) >= 500
 
 
 async def _geo_box(s, w, n, e):
@@ -169,13 +172,13 @@ async def _nominatim(s, w, n, e):
     return list(out.values())
 
 
-async def _save(s, w, n, e, places, at, source="overpass"):
+async def _save(s, w, n, e, places, at, source="overpass", empty_at=None):
     by = {}
     for p in places:
         by.setdefault((math.floor(p["lat"] / CELL), math.floor(p["lon"] / CELL)), {})[p["id"]] = p
     for i in range(math.floor(s / CELL + 1e-6), math.floor(n / CELL - 1e-6) + 1):
         for k in range(math.floor(w / CELL + 1e-6), math.floor(e / CELL - 1e-6) + 1):
-            await db.place_cells.update_one({"key": f"v3:{i}:{k}"}, {"$set": {"key": f"v3:{i}:{k}", "places": list(by.get((i, k), {}).values()), "at": at.isoformat(), "source": source}}, upsert=True)
+            await db.place_cells.update_one({"key": f"v3:{i}:{k}"}, {"$set": {"key": f"v3:{i}:{k}", "places": list(by.get((i, k), {}).values()), "at": (at if by.get((i, k)) or not empty_at else empty_at).isoformat(), "source": source}}, upsert=True)
 
 
 async def _fetch(cells):
@@ -183,7 +186,9 @@ async def _fetch(cells):
     w, e = min(c[1] for c in cells) * CELL, (max(c[1] for c in cells) + 1) * CELL
     now = datetime.now(timezone.utc)
     try:
-        return await _save(s, w, n, e, await _geo_box(s, w, n, e), now, "geoapify")
+        found, cut = await _geo_box(s, w, n, e)
+        # a full (cut-off) answer can leave far cells wrongly empty: those are kept only 2h, the rest the full 7 days
+        return await _save(s, w, n, e, found, now, "geoapify", now - TTL + timedelta(hours=2) if cut else None)
     except Exception as err:
         logger.info("geoapify skipped, trying overpass: %s", err)
     try:

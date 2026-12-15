@@ -405,3 +405,10 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 - `/api/places/health` lists the last outbound attempts (no keys).
 - Attribution "Powered by Geoapify" in the parks panel footer and the map attribution control.
 - Self-tested only (Lisbon with Overpass forced off; simulated 429). Testing agent not run for this change.
+
+### Update (iteration_42) - Geoapify first
+- Order now: 7-day cache -> Geoapify (ONE request per area: parks, dog parks, vets, pet shops, groomers, cafes; `conditions=named`, limit 500, proximity bias) -> Overpass (3 mirrors) -> Nominatim (2h) -> old `park_cache` for the parks list.
+- Fixed after iteration_42: Geoapify numeric names crashed parsing (Lisbon/Whitefield fell through to Nominatim/park_cache); httpx request logging silenced (URLs carried the Geoapify key); cells left empty by a cut-off (500) Geoapify answer are cached 2h instead of 7 days.
+- Known: cafes share the 500 limit, so dense cities get fewer parks/vets/groomers than a pets-only request (Lisbon 81 kept of 500). Dog-friendly cafes from Geoapify are rare; section hidden when empty.
+- Open from iteration_42: Overpass retry loop can take up to ~60s when mirrors hang; cached_places not distance-filtered; `retired:` test cache docs in `place_cells` are inert.
+- GEOAPIFY_API_KEY saved in both test and live slots (live reaches production on next publish). Key appeared in preview backend log before logging was silenced: rotation recommended.
