@@ -424,3 +424,6 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 - Geoapify main request limit 300 -> 100; overall 20s budget (`BUDGET`) across Geoapify -> Overpass -> Nominatim, then cache or "napping"; nearby no longer starts a second Overpass parks fetch after a failed area load (serves the `pk1:` cache only).
 - `retired:` / `retired2:` cache docs removed (57) at the user's request.
 - Sanity: Edinburgh uncached -> parks in 6.8s, no console errors; budget test stops at 20.0s with failed=true.
+
+### Update - match screen background
+- MatchScreen: bean (sticker paw) tile removed; plain cream bg; `MatchLegs` = hand-drawn legs on edges only (7 top/bottom, 3 left/right; phones 5 top/bottom), same size, +-10deg tilt, 0.4s slide-in, >=80px from the card (69px on short laptops). Self-tested via screenshots with a mocked match; not deployed.
