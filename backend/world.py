@@ -186,8 +186,9 @@ async def add_paw(device_id, pet_id, from_country=None):
     day = now().strftime("%Y-%m-%d")
     if await db.paws.find_one({"device_id": device_id, "pet_id": pet_id, "day": day}):
         return False
-    await db.paws.insert_one({"device_id": device_id, "pet_id": pet_id, "owner_device": p.get("owner_device"), "pet_name": p["name"],
-                              "from_country": (from_country or "").upper() or None, "day": day, "at": now().isoformat(), "read": False})
+    doc = {"device_id": device_id, "pet_id": pet_id, "owner_device": p.get("owner_device"), "pet_name": p["name"],
+           "from_country": (from_country or "").upper() or None, "day": day, "at": now().isoformat(), "read": False}
+    await db.paws.insert_one(doc)
     if p.get("owner_device") and not p.get("is_seed"):
         asyncio.create_task(email_owner(p))
     return True

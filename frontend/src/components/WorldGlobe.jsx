@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Globe from "react-globe.gl";
 import * as THREE from "three";
 import { useTheme } from "../lib/theme";
@@ -76,7 +76,7 @@ const useRenderBudget = (globeRef, box, ready) => {
     let down = false, last = 0, cost = 0;
     const el = box.current;
     const on = () => { down = true; bump(1200); };
-    const off = () => { down = false; bump(1200); };
+    const off = () => { if (!down) return; down = false; bump(1200); }; // a tap elsewhere on the page must not wake the globe
     const poke = () => bump(400);
     const wheel = () => bump(800);
     el.addEventListener("pointerdown", on); window.addEventListener("pointerup", off);
@@ -84,6 +84,8 @@ const useRenderBudget = (globeRef, box, ready) => {
     const loop = (now) => {
       if (down || now < activity.until) { g.resumeAnimation(); return; }
       g.pauseAnimation();
+      // nothing moves while the globe is not spinning, so no idle frames are drawn at all (keeps taps elsewhere instant)
+      if (!c.autoRotate) return;
       // slow GPUs: idle frames take at most ~20% of the time, so taps never queue behind renders
       const gap = c.autoRotate ? Math.max(33, cost * 4) : Math.max(70, cost * 4);
       if (now - last >= gap) { last = now; const t0 = performance.now(); g.resumeAnimation(); g.pauseAnimation(); cost = cost * 0.7 + (performance.now() - t0) * 0.3; }
@@ -120,7 +122,8 @@ const pinEl = (d, g, onPick) => {
   return wrap;
 };
 
-export const WorldGlobe = ({ stats, onPick, selected, globeRef, width, height, onReady, top = [], fit }) => {
+const NO_TOP = [];
+export const WorldGlobe = memo(({ stats, onPick, selected, globeRef, width, height, onReady, top = NO_TOP, fit }) => {
   const dark = useTheme() === "dark";
   const [geo, setGeo] = useState([]);
   const [hover, setHover] = useState(null);
@@ -181,7 +184,7 @@ export const WorldGlobe = ({ stats, onPick, selected, globeRef, width, height, o
     beads.current?.setSel(selected || null);
     bump(600);
   }, [hover, kbd, selected, ready]);
-  useEffect(() => { bump(1500); }, [pins]);
+  useEffect(() => { bump(1500); }, [pins, width, height]);
   const pickRef = useRef(onPick);
   pickRef.current = onPick;
   const htmlEl = useCallback((d) => pinEl(d, g, (f) => pickRef.current(f)), []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -215,7 +218,7 @@ export const WorldGlobe = ({ stats, onPick, selected, globeRef, width, height, o
         htmlElementsData={pins} htmlAltitude={0.06} htmlElement={htmlEl} />
     </div>
   );
-};
+});
 
 // off-screen globe used only for the share card: centred on the country, country in coral
 export const SnapGlobe = ({ features, cc, onSnap }) => {

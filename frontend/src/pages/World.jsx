@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams, useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "@/lib/toast";
@@ -11,7 +11,7 @@ import { Sticker } from "../components/Sticker";
 import { Modal } from "../components/Modal";
 import { Paw } from "../components/Doodles";
 import { PawSpinner, SleepingPet, traitIcon } from "../components/PetBits";
-import { http, deviceId, errMsg, EMERGENT_URL, ev } from "../lib/api";
+import { http, deviceId, errMsg, EMERGENT_URL, ev, thumbSrc } from "../lib/api";
 import { getArea } from "../lib/theme";
 import { Loading, Peek } from "../components/Kit";
 
@@ -65,12 +65,12 @@ const Reflection = ({ w, h, r, ready }) => {
 const REGION = typeof Intl !== "undefined" && Intl.DisplayNames ? new Intl.DisplayNames(["en"], { type: "region" }) : null;
 const regionName = (cc) => { if (typeof cc !== "string" || !/^[A-Z]{2}$/.test(cc)) return undefined; try { return REGION?.of(cc) || cc; } catch { return cc; } };
 
-const PawRating = ({ value, onRate, disabled }) => (
-  <div role="radiogroup" aria-label="rate with paws" className="flex gap-1.5 justify-center">
+// plain buttons: hover and press are pure CSS, so nothing re-renders until a paw is tapped
+const PawRating = ({ onRate }) => (
+  <div role="radiogroup" aria-label="rate with paws" className="paw-row flex gap-1.5 justify-center">
     {[1, 2, 3, 4, 5].map((n) => (
-      <motion.button key={n} role="radio" aria-checked={value === n} aria-label={`${n} paw${n > 1 ? "s" : ""}`} data-testid={`rate-paw-${n}`} disabled={disabled}
-        onClick={() => onRate(n)} whileTap={{ scale: 0.7 }} animate={value >= n ? { scale: [1, 1.35, 1], rotate: [0, -12, 0] } : { scale: 1 }} transition={{ type: "spring", stiffness: 500, damping: 12, delay: (n - 1) * 0.05 }}
-        className={`min-tap rounded-full flex items-center justify-center ${value >= n ? "text-[var(--coral-dark)]" : "text-[var(--border)] paw-unrated"}`}><Paw size={34} /></motion.button>
+      <button key={n} type="button" role="radio" aria-checked="false" aria-label={`${n} paw${n > 1 ? "s" : ""}`} data-testid={`rate-paw-${n}`} onClick={() => onRate(n)}
+        className="paw-btn min-tap rounded-full flex items-center justify-center"><Paw size={34} /></button>
     ))}
   </div>
 );
@@ -99,8 +99,6 @@ const CountryPanel = ({ country, focusId, onClose, onDone, fit }) => {
   const [pets, setPets] = useState(null);
   const [i, setI] = useState(0);
   const [done, setDone] = useState(null);
-  const [busy, setBusy] = useState(false);
-  const [pick, setPick] = useState(0);
   const [skipped, setSkipped] = useState(false);
   const next = useRef(null);
   useEffect(() => () => clearTimeout(next.current), []);
@@ -115,29 +113,31 @@ const CountryPanel = ({ country, focusId, onClose, onDone, fit }) => {
     return () => { alive = false; };
   }, [country.cc, focusId]);
   const pet = pets?.[i];
+  // the next two pets' photos are fetched while this card is on screen, so the auto-advance never waits on an image
+  useEffect(() => { (pets || []).slice(i + 1, i + 3).forEach((p) => { if (p.photo_url) { const im = new Image(); im.decoding = "async"; im.src = thumbSrc(p.photo_url); } }); }, [pets?.length, i]); // eslint-disable-line react-hooks/exhaustive-deps
   const lock = (patch) => setPets((ps) => ps.map((p) => (p.id === pet.id ? { ...p, ...patch } : p)));
-  const rate = async (n) => {
-    setBusy(true); setPick(n);
-    try {
-      // one request saves the rating and sends the paw
-      const { data } = await http.post("/world/rate", { device_id: deviceId(), pet_id: pet.id, paws: n, send_paw: true, from_country: getArea()?.country });
-      lock({ my_rating: n, avg: data.avg, ratings: data.ratings });
-      if (data.paw === "limit") toast("one paw per pet per day");
-      else {
-        setDone({ id: pet.id });
-        clearTimeout(next.current);
-        next.current = setTimeout(() => { setDone(null); setPick(0); setI((x) => x + 1); }, 1100);
-      }
-    } catch (e) {
-      if (e?.response?.status === 409) {
-        const r = await http.get(`/world/country/${country.cc}`, { params: { device_id: deviceId() } }).catch(() => null);
-        const fresh = r?.data.find((p) => p.id === pet.id);
-        lock({ my_rating: fresh?.my_rating || n, avg: fresh?.avg ?? pet.avg, ratings: fresh?.ratings ?? pet.ratings });
-      } else toast.error(errMsg(e));
-    }
-    setBusy(false); setPick(0);
+  // optimistic: the paws fill and the note shows on the tap itself; the save runs behind it
+  const rate = (n) => {
+    if (!pet || pet.my_rating || done) return;
+    const id = pet.id, before = { my_rating: pet.my_rating, ratings: pet.ratings, avg: pet.avg };
+    const patch = (v) => setPets((ps) => ps.map((p) => (p.id === id ? { ...p, ...v } : p)));
+    patch({ my_rating: n, ratings: (pet.ratings || 0) + 1 });
+    setDone({ id });
+    clearTimeout(next.current);
+    const timer = setTimeout(() => { setDone(null); setI((x) => x + 1); }, 700);
+    next.current = timer;
+    // stay on this pet if the save turns out not to count, as long as the card has not moved on yet
+    const hold = () => { if (next.current === timer) { clearTimeout(timer); setDone(null); } };
+    http.post("/world/rate", { device_id: deviceId(), pet_id: id, paws: n, send_paw: true, from_country: getArea()?.country }).then(({ data }) => {
+      patch({ avg: data.avg, ratings: data.ratings });
+      if (data.paw === "limit") { hold(); toast("one paw per pet per day"); }
+    }).catch((e) => {
+      if (e?.response?.status === 409) return;
+      hold(); patch(before);
+      toast(e?.response?.status === 429 || e?.response?.status === 400 ? errMsg(e) : "couldn't save, try again");
+    });
   };
-  const skip = () => { if (!pet.my_rating) setSkipped(true); clearTimeout(next.current); setDone(null); setI((x) => x + 1); };
+  const skip = () => { if (!pet.my_rating) setSkipped(true); clearTimeout(next.current); next.current = null; setDone(null); setI((x) => x + 1); };
   const mine = pet?.my_rating, sent = done?.id === pet?.id;
   const allRated = pets?.every((p) => p.my_rating);
   return (
@@ -172,7 +172,7 @@ const CountryPanel = ({ country, focusId, onClose, onDone, fit }) => {
             {pet.bio && <p data-testid="country-pet-bio" className="shrink-0 text-[16px] leading-snug font-bold line-clamp-2">{pet.bio}</p>}
             <Quirks traits={pet.traits} />
             <div className="shrink-0">
-              {mine ? <LockedPaws value={mine} /> : <PawRating value={pick} onRate={rate} disabled={busy} />}
+              {mine ? <LockedPaws value={mine} pop={sent} /> : <PawRating onRate={rate} />}
               <p data-testid="country-pet-score" className="text-center f-display italic text-[14px] leading-none mt-1 text-[var(--text-muted)]">
                 {sent ? <span data-testid="paw-sent-note" className="inline-flex items-center gap-1">paw sent to {pet.name} <Paw size={13} /></span>
                   : mine ? `you gave ${mine} paw${mine > 1 ? "s" : ""} · ${pet.ratings} rating${pet.ratings === 1 ? "" : "s"} so far` : "tap to rate + send a paw"}
@@ -188,9 +188,9 @@ const CountryPanel = ({ country, focusId, onClose, onDone, fit }) => {
   );
 };
 
-const LockedPaws = ({ value }) => (
+const LockedPaws = ({ value, pop }) => (
   <div data-testid="country-pet-locked" role="img" aria-label={`you gave ${value} paws`} className="flex gap-1.5 justify-center">
-    {[1, 2, 3, 4, 5].map((n) => <span key={n} data-testid={`locked-paw-${n}`} className={`w-11 h-11 flex items-center justify-center ${n <= value ? "text-[var(--coral-dark)]" : "text-[var(--border)]"}`}><Paw size={34} /></span>)}
+    {[1, 2, 3, 4, 5].map((n) => <span key={n} data-testid={`locked-paw-${n}`} style={pop && n <= value ? { animationDelay: `${(n - 1) * 50}ms` } : undefined} className={`w-11 h-11 flex items-center justify-center ${n <= value ? `text-[var(--coral-dark)] ${pop ? "paw-pop" : ""}` : "text-[var(--border)]"}`}><Paw size={34} /></span>)}
   </div>
 );
 
@@ -348,7 +348,11 @@ export default function World() {
   }, [country?.cc]); // eslint-disable-line react-hooks/exhaustive-deps
   const snapCc = shareCc && snaps[shareCc] === undefined ? shareCc : pre && snaps[pre] === undefined ? pre : null;
   const geoList = Object.values(feats).filter((f) => f.properties.ISO_A3 !== "ATA");
-  const pick = (f) => open({ country: ccOf(f) });
+  const pickNow = useRef(null);
+  pickNow.current = (f) => open({ country: ccOf(f) });
+  const pick = useCallback((f) => pickNow.current(f), []);
+  const globeReady = useCallback(() => setGlobeUp(true), []);
+  const top10 = useMemo(() => (board?.countries || []).slice(0, 10).map((c) => c.cc), [board]);
   const still = useStillGlobe();
   const onDone = (where) => {
     close();
@@ -375,7 +379,7 @@ export default function World() {
             {!still && box.w > 0 && <><Reflection w={box.w} h={box.h} r={(desk ? GLOBE_PART : GLOBE_PART_M) * Math.min(box.w, box.h) / 2} ready={globeUp} /><Rings w={box.w} h={box.h} r={(desk ? GLOBE_PART : GLOBE_PART_M) * Math.min(box.w, box.h) / 2} /><Rings front w={box.w} h={box.h} r={(desk ? GLOBE_PART : GLOBE_PART_M) * Math.min(box.w, box.h) / 2} /></>}
             {!desk && !still && ["corgi", "ginger"].map((n, i) => <img key={n} data-testid={`paddler-${n}`} src={`/art/paddle-${n}.webp`} alt="" aria-hidden="true" draggable="false" className="absolute top-2 h-[44px] w-auto pointer-events-none" style={i ? { right: 8, transform: "scaleX(-1)" } : { left: 8 }} />)}
             {still ? <StillGlobe stats={stats} features={geoList} onPick={pick} names={names} />
-              : box.w > 0 && box.h > 0 && <WorldGlobe stats={stats} onPick={pick} selected={country?.cc} globeRef={globeRef} width={box.w} height={box.h} onReady={() => setGlobeUp(true)} fit={desk ? GLOBE_PART : GLOBE_PART_M} top={(board?.countries || []).slice(0, 10).map((c) => c.cc)} />}
+              : box.w > 0 && box.h > 0 && <WorldGlobe stats={stats} onPick={pick} selected={country?.cc} globeRef={globeRef} width={box.w} height={box.h} onReady={globeReady} fit={desk ? GLOBE_PART : GLOBE_PART_M} top={top10} />}
             {!((still || globeUp) && stats && Object.keys(feats).length) && <div data-testid="world-globe-loading" className="absolute inset-0 z-[5] flex items-center justify-center"><span className="paper-panel px-5 py-3"><Loading /></span></div>}
           </div>
         </div>
