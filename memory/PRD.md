@@ -388,3 +388,7 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 ## Dec 2026 — World: rating = send a paw (preview only)
 - "send a paw" button removed. `POST /api/world/rate` takes `send_paw` + `from_country` and returns `paw: "sent" | "limit"` (shared `add_paw()` in world.py; `/world/paw` kept). Real owners: one in-app note (`/world/notifications` toast on near-you) + one email per pet/device/day; seed pets only counted in `db.paws`.
 - Panel: "tap to rate + send a paw" → "paw sent to X" ~1.1s → next pet; rated pets show "you gave N paws · M ratings so far"; "next pet" centred. Max 2 quirks shown whole (drops to 1 if they don't fit). Self-tested 1440×900 / 1280×800.
+
+## Dec 2026 — Pre-deploy check (preview)
+- All 12 items verified (iteration_40 + own scripts in /tmp/pre): world paw limit toast, fonts, hero intro→loop, near-you, map timing (0.5s map, 0.9–3.4s pins), create flow phone/laptop, My Pet spacing 10/24/12 + switch, favicon files/tags, 10 MB upload (preview 0.04–0.18s), crop on frames/map pins, no scroll at 1440×900/1280×800, emergent links. No code changes needed. Test pets/ratings/paws/devices removed.
+- Notes: TEST_ pets are hidden from public lists (NOT_TEST), so matches-list crop was checked by code path (Inbox uses PetFrame) not a live match this round. `/api/locate` body is `{query}` not `{city}`.
