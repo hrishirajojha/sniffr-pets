@@ -22,6 +22,7 @@ TTL = timedelta(days=7)
 PET_NAME = re.compile(r"(^|[^a-z])(pets?|paws?|dogs?|cats?|barks?|meows?)([^a-z]|$)", re.I)
 LABEL = {"cafe": "Pet-friendly café", "vet": "Vet clinic", "park": "Park", "shop": "Pet shop", "groomer": "Groomer"}
 _busy, _failed = {}, {}
+BUDGET = 20
 MIRRORS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter", "https://overpass.private.coffee/api/interpreter"]
 ATTEMPTS = deque(maxlen=30)
 
@@ -59,11 +60,11 @@ GEO_TAGS = [("pet.dog_park", {"leisure": "dog_park"}), ("leisure.park", {"leisur
 
 
 async def _geoapify(flt, bias, dogs=False):
-    # first source, two requests per area: parks/vets/pet shops/groomers (300) and dog-friendly cafés (20); skipped until GEOAPIFY_API_KEY is set
+    # first source, two requests per area: parks/vets/pet shops/groomers (100) and dog-friendly cafés (20); skipped until GEOAPIFY_API_KEY is set
     key = os.environ.get("GEOAPIFY_API_KEY")
     if not key:
         raise RuntimeError("geoapify key not set")
-    categories, limit = ("catering.cafe", 20) if dogs else (",".join(c for c, _ in GEO_TAGS), 300)
+    categories, limit = ("catering.cafe", 20) if dogs else (",".join(c for c, _ in GEO_TAGS), 100)
     params = {"categories": categories, "conditions": "dogs" if dogs else "named", "filter": flt, "bias": bias, "limit": limit, "lang": "en", "apiKey": key}
     t0, status = time.time(), None
     try:
@@ -220,7 +221,8 @@ async def load(s, w, n, e, wait=2.5):
         tag = ",".join(sorted(f"{i}:{k}" for i, k in need))
         task = _busy.get(tag)
         if not task and time.time() - _failed.get(tag, 0) > 45:
-            task = _busy[tag] = asyncio.create_task(_fetch(need))
+            # 20s for Geoapify -> Overpass -> Nominatim together; past that the rest is cancelled and the cache (or "napping") answers
+            task = _busy[tag] = asyncio.create_task(asyncio.wait_for(_fetch(need), BUDGET))
 
             def done(t, tag=tag):
                 _busy.pop(tag, None)
@@ -236,7 +238,7 @@ async def load(s, w, n, e, wait=2.5):
                     await asyncio.wait_for(asyncio.shield(task), wait)
                     hits = {h["key"]: h async for h in find()}
                 except asyncio.TimeoutError:
-                    pending = True
+                    pending, failed = not task.done(), task.done()
                 except Exception:
                     failed = True
     seen, out = set(), []
@@ -266,12 +268,14 @@ async def _parks_fetch(key, lat, lon):
     await db.place_cells.update_one({"key": key}, {"$set": {"key": key, "places": rows, "at": datetime.now(timezone.utc).isoformat(), "source": source}}, upsert=True)
 
 
-async def parks_near(lat, lon, wait=2.5):
+async def parks_near(lat, lon, wait=2.5, fetch=True):
     """Parks within ~3 km from a 7-day grid cache (~2 km squares). A failed refresh serves the old result."""
     key = f"pk1:{round(lat / PGRID)}:{round(lon / PGRID)}"
     hit = await db.place_cells.find_one({"key": key}, {"_id": 0})
     if hit and datetime.fromisoformat(hit["at"]) > datetime.now(timezone.utc) - TTL:
         return hit["places"], hit.get("source"), False, False
+    if not fetch:
+        return (hit["places"], hit.get("source"), False, False) if hit else ([], None, False, True)
     task = _busy.get(key)
     if not task and time.time() - _failed.get(key, 0) > 20:
         task = _busy[key] = asyncio.create_task(_parks_fetch(key, round(lat / PGRID) * PGRID, round(lon / PGRID) * PGRID))
@@ -306,7 +310,7 @@ async def nearby(lat: float = Query(..., ge=-90, le=90), lon: float = Query(...,
     named = [p for p in out if p["kind"] == "park" and p["name"] not in ("Park", "Dog park") and _dist(lat, lon, p["lat"], p["lon"]) <= 3]
     source, p_pending, p_failed = (named[0].get("src") or "overpass") if named else None, False, False
     if not named and failed:
-        quick, source, p_pending, p_failed = await parks_near(lat, lon)
+        quick, source, p_pending, p_failed = await parks_near(lat, lon, fetch=False)
         seen = set()
         out = [p for p in quick + out if not (p["id"] in seen or seen.add(p["id"]))]
     for p in out:

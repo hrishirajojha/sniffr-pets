@@ -419,3 +419,8 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 - httpx request logging silenced (no URLs with the key in logs); key rotated by user, set in test + live.
 - iteration_43: backend 13/14 (one external Geoapify ReadTimeout on Lisbon main request -> Overpass fallback served parks), frontend all green. NOT exercised: phone /create flow and World paw rating (no active Clerk test user in test_credentials.md).
 - Open: Geoapify main request 15s timeout occasionally hit; no overall deadline across the fallback chain; `retired:`/`retired2:` inert cache docs in place_cells.
+
+### Update - pre-republish tweaks (self-tested)
+- Geoapify main request limit 300 -> 100; overall 20s budget (`BUDGET`) across Geoapify -> Overpass -> Nominatim, then cache or "napping"; nearby no longer starts a second Overpass parks fetch after a failed area load (serves the `pk1:` cache only).
+- `retired:` / `retired2:` cache docs removed (57) at the user's request.
+- Sanity: Edinburgh uncached -> parks in 6.8s, no console errors; budget test stops at 20.0s with failed=true.
