@@ -392,3 +392,8 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 ## Dec 2026 — Pre-deploy check (preview)
 - All 12 items verified (iteration_40 + own scripts in /tmp/pre): world paw limit toast, fonts, hero intro→loop, near-you, map timing (0.5s map, 0.9–3.4s pins), create flow phone/laptop, My Pet spacing 10/24/12 + switch, favicon files/tags, 10 MB upload (preview 0.04–0.18s), crop on frames/map pins, no scroll at 1440×900/1280×800, emergent links. No code changes needed. Test pets/ratings/paws/devices removed.
 - Notes: TEST_ pets are hidden from public lists (NOT_TEST), so matches-list crop was checked by code path (Inbox uses PetFrame) not a live match this round. `/api/locate` body is `{query}` not `{city}`.
+
+## Dec 2026 — World paw tap made instant (preview only)
+- Cause: globe drew idle frames forever (and any pointerup on the page woke it for 1.2s), blocking the main thread; "paw sent" waited for the server.
+- Fix: optimistic rate in `CountryPanel.rate` (fill + note on tap, save in background, revert + "couldn't save, try again" on failure, limit → toast and stay); plain CSS paw buttons (`.paw-row/.paw-btn/.paw-pop`); `WorldGlobe` memo'd, no idle frames unless auto-rotating, `off()` ignores taps elsewhere; next 2 thumbnails preloaded; auto-advance 0.7s. Owner email is a background task.
+- Measured (headless): tap→filled+note 18–36ms (was note at 1.3–3.1s), frames 17ms (was 300–750ms), next card ~1.27s with photo ready. Tested iteration_41 (all pass; tester saw 99ms desktop / 55ms phone under its own polling).
