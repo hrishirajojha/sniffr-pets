@@ -81,17 +81,26 @@ const FitFrame = ({ pet, fit }) => {
   const [w, setW] = useState(fit ? 0 : 170);
   useEffect(() => {
     if (!fit || !ref.current) return undefined;
-    const size = () => { const r = ref.current.getBoundingClientRect(); setW(Math.max(70, Math.floor(Math.min((Math.min(r.height, window.innerHeight * 0.32) - 6) / 1.34, r.width - 20)))); };
+    const size = () => { if (!ref.current) return; const r = ref.current.getBoundingClientRect(); setW(Math.max(70, Math.floor(Math.min((Math.min(r.height, window.innerHeight * 0.32) - 6) / 1.34, r.width - 20)))); };
     const ro = new ResizeObserver(size); ro.observe(ref.current); size();
     return () => ro.disconnect();
   }, [fit]);
   return <div ref={ref} data-testid="country-pet-frame" className={`flex items-center justify-center ${fit ? "flex-1 min-h-0 overflow-hidden" : ""}`}>{w > 0 && <Sticker pet={pet} size={w} />}</div>;
 };
+// at most two quirks, and only as many as fit whole on one row
+const Quirks = ({ traits }) => {
+  const list = (traits || []).slice(0, 2), ref = useRef(null), [n, setN] = useState(list.length);
+  useLayoutEffect(() => { const el = ref.current; if (el && n > 1 && el.scrollWidth > el.clientWidth + 1) setN(1); }, [n]);
+  if (!list.length) return null;
+  return <ul ref={ref} data-testid="country-pet-quirks" className="labels tags-one tags-whole shrink-0">{list.slice(0, n).map((t) => <li key={t} className="tag">{t}</li>)}</ul>;
+};
+
 const CountryPanel = ({ country, focusId, onClose, onDone, fit }) => {
   const [pets, setPets] = useState(null);
   const [i, setI] = useState(0);
   const [done, setDone] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [pick, setPick] = useState(0);
   const [skipped, setSkipped] = useState(false);
   const next = useRef(null);
   useEffect(() => () => clearTimeout(next.current), []);
@@ -108,13 +117,17 @@ const CountryPanel = ({ country, focusId, onClose, onDone, fit }) => {
   const pet = pets?.[i];
   const lock = (patch) => setPets((ps) => ps.map((p) => (p.id === pet.id ? { ...p, ...patch } : p)));
   const rate = async (n) => {
-    setBusy(true);
+    setBusy(true); setPick(n);
     try {
-      const { data } = await http.post("/world/rate", { device_id: deviceId(), pet_id: pet.id, paws: n });
-      setDone({ ...data, mine: n });
+      // one request saves the rating and sends the paw
+      const { data } = await http.post("/world/rate", { device_id: deviceId(), pet_id: pet.id, paws: n, send_paw: true, from_country: getArea()?.country });
       lock({ my_rating: n, avg: data.avg, ratings: data.ratings });
-      clearTimeout(next.current);
-      next.current = setTimeout(() => { setDone(null); setI((x) => x + 1); }, 1700);
+      if (data.paw === "limit") toast("one paw per pet per day");
+      else {
+        setDone({ id: pet.id });
+        clearTimeout(next.current);
+        next.current = setTimeout(() => { setDone(null); setPick(0); setI((x) => x + 1); }, 1100);
+      }
     } catch (e) {
       if (e?.response?.status === 409) {
         const r = await http.get(`/world/country/${country.cc}`, { params: { device_id: deviceId() } }).catch(() => null);
@@ -122,11 +135,10 @@ const CountryPanel = ({ country, focusId, onClose, onDone, fit }) => {
         lock({ my_rating: fresh?.my_rating || n, avg: fresh?.avg ?? pet.avg, ratings: fresh?.ratings ?? pet.ratings });
       } else toast.error(errMsg(e));
     }
-    setBusy(false);
+    setBusy(false); setPick(0);
   };
-  const skip = () => { if (!pet.my_rating) setSkipped(true); setI((x) => x + 1); };
-  const paw = async () => { try { await http.post("/world/paw", { device_id: deviceId(), pet_id: pet.id, from_country: getArea()?.country }); toast.success(`paw sent to ${pet.name}`); } catch (e) { toast(errMsg(e)); } };
-  const mine = done?.mine || pet?.my_rating;
+  const skip = () => { if (!pet.my_rating) setSkipped(true); clearTimeout(next.current); setDone(null); setI((x) => x + 1); };
+  const mine = pet?.my_rating, sent = done?.id === pet?.id;
   const allRated = pets?.every((p) => p.my_rating);
   return (
     <div data-testid="country-panel" className={`px-5 pt-3 ${fit ? "h-full flex flex-col pb-4" : "pb-6"}`}>
@@ -158,15 +170,15 @@ const CountryPanel = ({ country, focusId, onClose, onDone, fit }) => {
               <span data-testid="country-pet-species" className="text-[16px] font-black text-[var(--text-muted)] shrink-0">{pet.species}</span>
             </div>
             {pet.bio && <p data-testid="country-pet-bio" className="shrink-0 text-[16px] leading-snug font-bold line-clamp-2">{pet.bio}</p>}
-            {(pet.traits || []).length > 0 && <ul data-testid="country-pet-quirks" className="labels tags-one shrink-0">{pet.traits.slice(0, 3).map((t) => <li key={t} className="tag" title={t}>{t}</li>)}</ul>}
+            <Quirks traits={pet.traits} />
             <div className="shrink-0">
-              {mine ? <LockedPaws value={mine} /> : <PawRating value={0} onRate={rate} disabled={busy} />}
+              {mine ? <LockedPaws value={mine} /> : <PawRating value={pick} onRate={rate} disabled={busy} />}
               <p data-testid="country-pet-score" className="text-center f-display italic text-[14px] leading-none mt-1 text-[var(--text-muted)]">
-                {mine ? `you gave ${mine} paw${mine > 1 ? "s" : ""}${(done?.avg ?? pet.avg) ? ` · avg ${fmt1(done?.avg ?? pet.avg)} from ${done?.ratings ?? pet.ratings} ratings` : ""}` : pet.avg ? `${pet.ratings} ratings so far` : "be the first to rate"}
+                {sent ? <span data-testid="paw-sent-note" className="inline-flex items-center gap-1">paw sent to {pet.name} <Paw size={13} /></span>
+                  : mine ? `you gave ${mine} paw${mine > 1 ? "s" : ""} · ${pet.ratings} rating${pet.ratings === 1 ? "" : "s"} so far` : "tap to rate + send a paw"}
               </p>
             </div>
-            <div data-testid="paw-actions" className="btn-row btn-level btn-stack shrink-0 -mt-3">
-              <button data-testid="btn-send-paw" onClick={paw} className="btn btn-red"><Peek pet="bunny" /><Paw size={16} />send a paw</button>
+            <div data-testid="paw-actions" className="flex justify-center shrink-0">
               <button data-testid="btn-skip-pet" onClick={skip} className="btn">next pet</button>
             </div>
           </motion.div>

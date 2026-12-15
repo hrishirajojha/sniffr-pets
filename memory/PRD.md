@@ -384,3 +384,7 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 - Logo trail: fixed TIMES [2.06…2.46] vs run currentTime (rAF); word width = video x 576→1344 via cover maths; y = video 835 lifted so stickers fit. Portrait: logo at top third, same times. Cream #F5EEDF letters, shadow 0 4px 14px .25, soft `.rh-shade` band (18%).
 - Old /hero run/play files deleted; plate.jpg/webp regenerated from new footage; debug overlay removed. Tested iteration_39 (all pass).
 - Hero v3: two pre-edited clips (`CLIPS.intro` 3.6s once, `CLIPS.loop` 23.8s with `loop` attr). Loop video sits paused on frame 0 under the intro; at intro end (ended or t ≥ duration−0.05) loop.play() then intro hidden, no fade. Letter trail unchanged, driven by intro currentTime. Old pets-run/pets-play assets set back to private. Self-tested (frame-diff at swap and loop wrap, no dark frames).
+
+## Dec 2026 — World: rating = send a paw (preview only)
+- "send a paw" button removed. `POST /api/world/rate` takes `send_paw` + `from_country` and returns `paw: "sent" | "limit"` (shared `add_paw()` in world.py; `/world/paw` kept). Real owners: one in-app note (`/world/notifications` toast on near-you) + one email per pet/device/day; seed pets only counted in `db.paws`.
+- Panel: "tap to rate + send a paw" → "paw sent to X" ~1.1s → next pet; rated pets show "you gave N paws · M ratings so far"; "next pet" centred. Max 2 quirks shown whole (drops to 1 if they don't fit). Self-tested 1440×900 / 1280×800.

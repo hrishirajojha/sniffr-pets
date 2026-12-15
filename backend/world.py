@@ -135,6 +135,8 @@ class RateIn(BaseModel):
     device_id: str = Field(min_length=8, max_length=64)
     pet_id: str = Field(min_length=1, max_length=40)
     paws: int = Field(ge=1, le=5)
+    send_paw: bool = False
+    from_country: Optional[str] = Field(None, max_length=3)
 
 
 async def device_age_h(device_id):
@@ -164,7 +166,10 @@ async def rate(body: RateIn):
     # one atomic update for sum + weight + count; the totals returned are exactly the ones this vote produced
     q = await db.pets.find_one_and_update({"id": body.pet_id}, {"$inc": {"rating_sum": body.paws * w, "rating_w": w, "rating_n": 1}},
                                           projection={"_id": 0, "rating_sum": 1, "rating_w": 1, "rating_n": 1}, return_document=ReturnDocument.AFTER)
-    return {"avg": avg(q), "ratings": q.get("rating_n", 0), "weight": w}
+    out = {"avg": avg(q), "ratings": q.get("rating_n", 0), "weight": w}
+    if body.send_paw:
+        out["paw"] = "sent" if await add_paw(body.device_id, body.pet_id, body.from_country) else "limit"
+    return out
 
 
 class PawIn(BaseModel):
@@ -173,18 +178,25 @@ class PawIn(BaseModel):
     from_country: Optional[str] = Field(None, max_length=3)
 
 
-@router.post("/paw")
-async def send_paw(body: PawIn):
-    p = await db.pets.find_one({"id": body.pet_id, **country_q()}, {"_id": 0, "id": 1, "name": 1, "owner_device": 1, "is_seed": 1})
+# one paw per pet per device per day; demo pets are only counted, real owners get one in-app note and one email
+async def add_paw(device_id, pet_id, from_country=None):
+    p = await db.pets.find_one({"id": pet_id, **country_q()}, {"_id": 0, "id": 1, "name": 1, "owner_device": 1, "is_seed": 1})
     if not p:
         raise HTTPException(404, "pet not found")
     day = now().strftime("%Y-%m-%d")
-    if await db.paws.find_one({"device_id": body.device_id, "pet_id": body.pet_id, "day": day}):
-        raise HTTPException(429, "one paw per pet per day")
-    await db.paws.insert_one({"device_id": body.device_id, "pet_id": body.pet_id, "owner_device": p.get("owner_device"), "pet_name": p["name"],
-                              "from_country": (body.from_country or "").upper() or None, "day": day, "at": now().isoformat(), "read": False})
+    if await db.paws.find_one({"device_id": device_id, "pet_id": pet_id, "day": day}):
+        return False
+    await db.paws.insert_one({"device_id": device_id, "pet_id": pet_id, "owner_device": p.get("owner_device"), "pet_name": p["name"],
+                              "from_country": (from_country or "").upper() or None, "day": day, "at": now().isoformat(), "read": False})
     if p.get("owner_device") and not p.get("is_seed"):
-        await email_owner(p)
+        asyncio.create_task(email_owner(p))
+    return True
+
+
+@router.post("/paw")
+async def send_paw(body: PawIn):
+    if not await add_paw(body.device_id, body.pet_id, body.from_country):
+        raise HTTPException(429, "one paw per pet per day")
     return {"ok": True}
 
 
