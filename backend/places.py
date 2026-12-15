@@ -55,17 +55,16 @@ async def _post(q: str):
     raise RuntimeError(f"overpass unavailable: {err}")
 
 
-GEO_TAGS = [("pet.dog_park", {"leisure": "dog_park"}), ("leisure.park", {"leisure": "park"}), ("pet.veterinary", {"amenity": "veterinary"}), ("pet.shop", {"shop": "pet"}), ("pet.service", {"shop": "pet_grooming"}),
-            ("catering.cafe", {"amenity": "cafe"})]
+GEO_TAGS = [("pet.dog_park", {"leisure": "dog_park"}), ("leisure.park", {"leisure": "park"}), ("pet.veterinary", {"amenity": "veterinary"}), ("pet.shop", {"shop": "pet"}), ("pet.service", {"shop": "pet_grooming"})]
 
 
-async def _geoapify(flt, bias):
-    # first source: parks, vets, pet shops, groomers and cafés for the whole area in one request; skipped until GEOAPIFY_API_KEY is set
+async def _geoapify(flt, bias, dogs=False):
+    # first source, two requests per area: parks/vets/pet shops/groomers (300) and dog-friendly cafés (20); skipped until GEOAPIFY_API_KEY is set
     key = os.environ.get("GEOAPIFY_API_KEY")
     if not key:
         raise RuntimeError("geoapify key not set")
-    categories = ",".join(c for c, _ in GEO_TAGS)
-    params = {"categories": categories, "conditions": "named", "filter": flt, "bias": bias, "limit": 500, "lang": "en", "apiKey": key}
+    categories, limit = ("catering.cafe", 20) if dogs else (",".join(c for c, _ in GEO_TAGS), 300)
+    params = {"categories": categories, "conditions": "dogs" if dogs else "named", "filter": flt, "bias": bias, "limit": limit, "lang": "en", "apiKey": key}
     t0, status = time.time(), None
     try:
         async with httpx.AsyncClient(timeout=httpx.Timeout(15, connect=4), headers={"User-Agent": UA}) as c:
@@ -75,27 +74,29 @@ async def _geoapify(flt, bias):
             feats = r.json().get("features", [])
     except Exception as e:
         _note("geoapify", "api.geoapify.com", status, round((time.time() - t0) * 1000), "key rejected" if status in (401, 403) else "rate limited" if status == 429 else type(e).__name__, f"{categories} {flt}")
-        raise RuntimeError(f"geoapify failed ({status})")
+        raise RuntimeError(f"geoapify failed ({status})") from None
     _note("geoapify", "api.geoapify.com", status, round((time.time() - t0) * 1000))
     out = []
     for f in feats:
         x = f.get("properties") or {}
         cats = x.get("categories") or []
-        tags = next((dict(t) for c_, t in GEO_TAGS if c_ in cats), None)
-        if not tags or x.get("lat") is None:
+        tags = {"amenity": "cafe", "dog": "yes"} if dogs else next((dict(t) for c_, t in GEO_TAGS if c_ in cats), None)
+        if not tags or x.get("lat") is None or (dogs and "dogs.no" in cats):
             continue
-        if tags.get("amenity") == "cafe" and any(c_.startswith("dogs") for c_ in cats):
-            tags["dog"] = "no" if "dogs.no" in cats else "yes"
         tags.update({k: str(v) for k, v in {"name": x.get("name"), "opening_hours": x.get("opening_hours"), "addr:housenumber": x.get("housenumber"), "addr:street": x.get("street"),
                                        "addr:suburb": x.get("suburb"), "addr:city": x.get("city")}.items() if v})
         p = _place({"type": "g", "id": str(x.get("place_id"))[-20:], "lat": x["lat"], "lon": x["lon"], "tags": tags})
         if p:
             out.append(p)
-    return out, len(feats) >= 500
+    return out, len(feats) >= limit
 
 
 async def _geo_box(s, w, n, e):
-    return await _geoapify(f"rect:{w:.4f},{s:.4f},{e:.4f},{n:.4f}", f"proximity:{(w + e) / 2:.4f},{(s + n) / 2:.4f}")
+    rect, bias = f"rect:{w:.4f},{s:.4f},{e:.4f},{n:.4f}", f"proximity:{(w + e) / 2:.4f},{(s + n) / 2:.4f}"
+    main, cafes = await asyncio.gather(_geoapify(rect, bias), _geoapify(rect, bias, dogs=True), return_exceptions=True)
+    if isinstance(main, Exception):
+        raise main
+    return main[0] + ([] if isinstance(cafes, Exception) else cafes[0]), main[1]
 
 
 def _cells(s, w, n, e):
@@ -301,21 +302,22 @@ async def parks_near(lat, lon, wait=2.5):
 async def nearby(lat: float = Query(..., ge=-90, le=90), lon: float = Query(..., ge=-180, le=180)):
     # one cached area fetch (Geoapify first) feeds the lists and the map; the small Overpass parks query only when that has no parks
     out, pending, failed = await load(*area_box(lat, lon))
-    named = [p for p in out if p["kind"] == "park" and p["name"] not in ("Park", "Dog park") and _dist(lat, lon, p["lat"], p["lon"]) <= 5.5]
+    # distances are always measured from where the person actually is: parks within 3 km, cafés within 5 km
+    named = [p for p in out if p["kind"] == "park" and p["name"] not in ("Park", "Dog park") and _dist(lat, lon, p["lat"], p["lon"]) <= 3]
     source, p_pending, p_failed = (named[0].get("src") or "overpass") if named else None, False, False
-    if not named and not pending:
+    if not named and failed:
         quick, source, p_pending, p_failed = await parks_near(lat, lon)
         seen = set()
         out = [p for p in quick + out if not (p["id"] in seen or seen.add(p["id"]))]
     for p in out:
         p["km"] = _dist(lat, lon, p["lat"], p["lon"])
-    out = sorted([p for p in out if p["km"] <= 5.5], key=lambda p: p["km"])
+    out = sorted([p for p in out if p["km"] <= (3 if p["kind"] == "park" else 5)], key=lambda p: p["km"])
     row = lambda p: {"id": p["id"], "name": p["name"], "lat": p["lat"], "lon": p["lon"], "dog_park": p["dog_park"], "away": _away(p["km"])}  # noqa: E731
     parks = [p for p in out if p["kind"] == "park" and p["name"] not in ("Park", "Dog park")]
     parks = ([p for p in parks if p["dog_park"]][:1] + [p for p in parks if not p["dog_park"]])[:3]
     if not parks:
         # last resort: the older park cache (fresh or stale), no network
-        parks = [{"id": f"c{i}", "name": p["name"], "lat": p["lat"], "lon": p["lon"], "dog_park": bool(p.get("dog_park")), "km": _dist(lat, lon, p["lat"], p["lon"])} for i, p in enumerate(await cached_places(lat, lon, 3))]
+        parks = [{"id": f"c{i}", "name": p["name"], "lat": p["lat"], "lon": p["lon"], "dog_park": bool(p.get("dog_park")), "km": _dist(lat, lon, p["lat"], p["lon"])} for i, p in enumerate(await cached_places(lat, lon, 3)) if _dist(lat, lon, p["lat"], p["lon"]) <= 3]
         source = "park_cache" if parks else source
     cafes = [p for p in out if p["kind"] == "cafe" and not p.get("likely")][:3]
     return {"parks": [row(p) for p in sorted(parks, key=lambda p: p["km"])], "cafes": [row(p) for p in cafes], "source": source,
