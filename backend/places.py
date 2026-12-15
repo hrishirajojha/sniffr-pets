@@ -52,20 +52,20 @@ async def _post(q: str):
     raise RuntimeError(f"overpass unavailable: {err}")
 
 
-GEO_TAGS = [("pet.dog_park", {"leisure": "dog_park"}), ("leisure.park", {"leisure": "park"}), ("pet.veterinary", {"amenity": "veterinary"}), ("pet.shop", {"shop": "pet"}), ("pet.service", {"shop": "pet_grooming"})]
+GEO_TAGS = [("pet.dog_park", {"leisure": "dog_park"}), ("leisure.park", {"leisure": "park"}), ("pet.veterinary", {"amenity": "veterinary"}), ("pet.shop", {"shop": "pet"}), ("pet.service", {"shop": "pet_grooming"}),
+            ("catering.cafe", {"amenity": "cafe"})]
 
 
-async def _geoapify(flt, categories, limit, dogs=False):
-    # second source when every Overpass mirror is down; skipped until GEOAPIFY_API_KEY is set
+async def _geoapify(flt, bias):
+    # first source: parks, vets, pet shops, groomers and cafés for the whole area in one request; skipped until GEOAPIFY_API_KEY is set
     key = os.environ.get("GEOAPIFY_API_KEY")
     if not key:
         raise RuntimeError("geoapify key not set")
-    params = {"categories": categories, "filter": flt, "limit": limit, "lang": "en", "apiKey": key}
-    if dogs:
-        params["conditions"] = "dogs"
+    categories = ",".join(c for c, _ in GEO_TAGS)
+    params = {"categories": categories, "conditions": "named", "filter": flt, "bias": bias, "limit": 500, "lang": "en", "apiKey": key}
     t0, status = time.time(), None
     try:
-        async with httpx.AsyncClient(timeout=httpx.Timeout(8, connect=4), headers={"User-Agent": UA}) as c:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(15, connect=4), headers={"User-Agent": UA}) as c:
             r = await c.get("https://api.geoapify.com/v2/places", params=params)
             status = r.status_code
             r.raise_for_status()
@@ -78,9 +78,11 @@ async def _geoapify(flt, categories, limit, dogs=False):
     for f in feats:
         x = f.get("properties") or {}
         cats = x.get("categories") or []
-        tags = {"amenity": "cafe", "dog": "yes"} if dogs else next((dict(t) for c_, t in GEO_TAGS if c_ in cats), None)
+        tags = next((dict(t) for c_, t in GEO_TAGS if c_ in cats), None)
         if not tags or x.get("lat") is None:
             continue
+        if tags.get("amenity") == "cafe" and any(c_.startswith("dogs") for c_ in cats):
+            tags["dog"] = "no" if "dogs.no" in cats else "yes"
         tags.update({k: v for k, v in {"name": x.get("name"), "opening_hours": x.get("opening_hours"), "addr:housenumber": x.get("housenumber"), "addr:street": x.get("street"),
                                        "addr:suburb": x.get("suburb"), "addr:city": x.get("city")}.items() if v})
         p = _place({"type": "g", "id": str(x.get("place_id"))[-20:], "lat": x["lat"], "lon": x["lon"], "tags": tags})
@@ -90,11 +92,7 @@ async def _geoapify(flt, categories, limit, dogs=False):
 
 
 async def _geo_box(s, w, n, e):
-    rect = f"rect:{w:.4f},{s:.4f},{e:.4f},{n:.4f}"
-    main, cafes = await asyncio.gather(_geoapify(rect, ",".join(c for c, _ in GEO_TAGS), 200), _geoapify(rect, "catering.cafe", 40, dogs=True), return_exceptions=True)
-    if isinstance(main, Exception):
-        raise main
-    return main + ([] if isinstance(cafes, Exception) else cafes)
+    return await _geoapify(f"rect:{w:.4f},{s:.4f},{e:.4f},{n:.4f}", f"proximity:{(w + e) / 2:.4f},{(s + n) / 2:.4f}")
 
 
 def _cells(s, w, n, e):
@@ -185,14 +183,13 @@ async def _fetch(cells):
     w, e = min(c[1] for c in cells) * CELL, (max(c[1] for c in cells) + 1) * CELL
     now = datetime.now(timezone.utc)
     try:
-        return await _save(s, w, n, e, await _overpass(s, w, n, e), now)
+        return await _save(s, w, n, e, await _geo_box(s, w, n, e), now, "geoapify")
+    except Exception as err:
+        logger.info("geoapify skipped, trying overpass: %s", err)
+    try:
+        return await _save(s, w, n, e, await _overpass(s, w, n, e), datetime.now(timezone.utc))
     except Exception:
         pass
-    try:
-        # Geoapify only once every Overpass mirror has failed; kept the full 7 days to spare credits
-        return await _save(s, w, n, e, await _geo_box(s, w, n, e), datetime.now(timezone.utc), "geoapify")
-    except Exception as err:
-        logger.info("geoapify fallback skipped: %s", err)
     # Nominatim's thinner results are kept 2h, so the better sources get another go soon
     await _save(s, w, n, e, await _nominatim(s, w, n, e), datetime.now(timezone.utc) - TTL + timedelta(hours=2), "nominatim")
 
@@ -203,7 +200,7 @@ def area_box(lat, lon, km=5.0):
 
 
 async def load(s, w, n, e, wait=2.5):
-    """Places in the box from the 24h cell cache. Missing cells are fetched in the background; old cells are served and refreshed."""
+    """Places in the box from the 7-day cell cache. Missing cells are fetched in the background; old cells are served and refreshed."""
     cells = _cells(s, w, n, e)
     keys = [f"v3:{i}:{k}" for i, k in cells]
     find = lambda: db.place_cells.find({"key": {"$in": keys}}, {"_id": 0})  # noqa: E731
@@ -241,7 +238,7 @@ async def load(s, w, n, e, wait=2.5):
         for p in h["places"]:
             if p["id"] not in seen and s <= p["lat"] <= n and w <= p["lon"] <= e:
                 seen.add(p["id"])
-                out.append(p)
+                out.append({**p, "src": h.get("source")})
     return out, pending, failed
 
 
@@ -258,11 +255,8 @@ async def _parks_fetch(key, lat, lon):
     try:
         rows = [p for p in map(_place, (await _post(q)).get("elements", [])) if p]
     except Exception:
-        try:
-            source, rows = "geoapify", await _geoapify(f"circle:{lon:.4f},{lat:.4f},3000", "leisure.park,pet.dog_park", 20)
-        except Exception:
-            dy, dx = 3 / 111.0, 3 / (111.0 * max(0.2, math.cos(math.radians(lat))))
-            source, rows = "nominatim", [p for p in await _nominatim(lat - dy, lon - dx, lat + dy, lon + dx) if p["kind"] == "park"]
+        dy, dx = 3 / 111.0, 3 / (111.0 * max(0.2, math.cos(math.radians(lat))))
+        source, rows = "nominatim", [p for p in await _nominatim(lat - dy, lon - dx, lat + dy, lon + dx) if p["kind"] == "park"]
     await db.place_cells.update_one({"key": key}, {"$set": {"key": key, "places": rows, "at": datetime.now(timezone.utc).isoformat(), "source": source}}, upsert=True)
 
 
@@ -300,10 +294,14 @@ async def parks_near(lat, lon, wait=2.5):
 
 @router.get("/nearby")
 async def nearby(lat: float = Query(..., ge=-90, le=90), lon: float = Query(..., ge=-180, le=180)):
-    # parks come from a small fast query; pet cafés from the same cached cells as the map, so opening the map later is instant
-    (quick, source, p_pending, p_failed), (out, pending, failed) = await asyncio.gather(parks_near(lat, lon), load(*area_box(lat, lon)))
-    seen = set()
-    out = [p for p in quick + out if not (p["id"] in seen or seen.add(p["id"]))]
+    # one cached area fetch (Geoapify first) feeds the lists and the map; the small Overpass parks query only when that has no parks
+    out, pending, failed = await load(*area_box(lat, lon))
+    named = [p for p in out if p["kind"] == "park" and p["name"] not in ("Park", "Dog park") and _dist(lat, lon, p["lat"], p["lon"]) <= 5.5]
+    source, p_pending, p_failed = (named[0].get("src") or "overpass") if named else None, False, False
+    if not named and not pending:
+        quick, source, p_pending, p_failed = await parks_near(lat, lon)
+        seen = set()
+        out = [p for p in quick + out if not (p["id"] in seen or seen.add(p["id"]))]
     for p in out:
         p["km"] = _dist(lat, lon, p["lat"], p["lon"])
     out = sorted([p for p in out if p["km"] <= 5.5], key=lambda p: p["km"])
@@ -335,4 +333,4 @@ async def map_places(s: float = Query(..., ge=-90, le=90), w: float = Query(...,
     parks = [p for p in out if p["kind"] == "park" and not p["dog_park"]]
     maybe = [p for p in out if p.get("likely")]
     rest = [p for p in out if not (p["kind"] == "park" and not p["dog_park"]) and not p.get("likely")]
-    return {"places": rest[:220] + maybe[:70] + parks[:90], "pending": pending, "failed": failed}
+    return {"places": [{k: v for k, v in p.items() if k != "src"} for p in rest[:220] + maybe[:70] + parks[:90]], "pending": pending, "failed": failed}
