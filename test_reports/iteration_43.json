@@ -1,0 +1,58 @@
+{
+  "summary": "Iter-43 SECOND full pass of /swipe near-you and the map after iter-42 fixes (numeric-name crash + 2h TTL on empty Geoapify cells). Backend: 13/14 pytest green (the 1 failure is an intermittent Geoapify ReadTimeout on Lisbon's main request; cache + fallback still served 3 parks). Frontend 1920x800: panels for Lisbon/Whitefield/Brooklyn render parks within 3 km, cafés-col correctly absent when empty, osm-credit and geoapify-credit correct. Map: 164 pins in 3.5 s with 'Powered by Geoapify | © OpenStreetMap contributors © CARTO' attribution, filter + back work. Napping mock → [data-testid='parks-failed'] 'Parks are napping. Try again in a bit.' at 20.5 s with retry + view-the-map. Empty mock → [data-testid='parks-empty'] 'No parks found nearby right now.' Regression: hero videos (×2) + sniffr logo play at 1440x900 and 390x844, no console errors; fonts: button FF='Voyage, \"Instrument Serif\", Georgia, serif', h1 FF='Instrument Serif'; key-safety: 0 lines containing 'apiKey=' in backend logs after 2026-12-15 10:00.",
+  "case_table": [
+    {"case": "Lisbon 38.7223,-9.1393 (uncached)",    "source": "overpass",  "first_response_s": "<1",   "parks_visible_s": "~16-25", "parks": 3, "cafes": 0, "notes": "Geoapify MAIN request ReadTimeout after 15.2 s (cafés request status 200). Fell through to Overpass (1 of 3 mirrors returned JSON) → 3 named parks (Campo dos Mártires, Pinhal, Jardins Românticos), all within 0.4 km of the user. Expected source='geoapify' per brief, got 'overpass'/'nominatim' depending on run - data correct, label not."},
+    {"case": "Whitefield 12.9698,77.75 (uncached)",  "source": "geoapify",  "first_response_s": "<1",   "parks_visible_s": "~1.2",  "parks": 3, "cafes": 0, "notes": "✓ FIX WORKED - iter-42 fell to park_cache; now Geoapify serves (Inner Circle Park 0.28 km, St. Joseph's Convent 0.77 km, Sigma Park 1.55 km). Both Geoapify requests status 200."},
+    {"case": "Brooklyn 40.6782,-73.9442 (uncached)", "source": "geoapify",  "first_response_s": "<1",   "parks_visible_s": "~0.7",  "parks": 3, "cafes": 0, "notes": "Her-King Alagantic Garden 0.40 km, Brower Park 0.48 km, Fort Greene Park (dog_park) 2.88 km. Both Geoapify requests status 200."},
+    {"case": "Lisbon +4 km offset 38.7523,-9.1793",  "source": "nominatim/park_cache", "first_response_s": "<1", "parks_visible_s": "0.19", "parks": 3, "cafes": 0, "notes": "DISTINCT parks from Lisbon-centre (Green Park 0.64 km, Jardim dos Ulmeiros 1.20 km, Parque Canino do Jardim dos Aromas 2.85 km) - all within 3 km of OFFSET point. No new outbound attempts (health count unchanged)."},
+    {"case": "Bandra 19.0596,72.8295 (CACHED)",       "source": "geoapify",  "first_response_s": "<0.2", "parks_visible_s": "<0.2",  "parks": 3, "cafes": "n/a", "notes": "2nd call: 0 new attempts, source='geoapify'. Cache hit."},
+    {"case": "2nd calls for the 3 areas (CACHED)",    "source": "cached",     "first_response_s": "<0.2", "parks_visible_s": "<0.2",  "parks": 3, "cafes": "n/a", "notes": "All three under 1.5 s target; no new outbound."},
+    {"case": "MAP /api/map/places Brooklyn (±0.05°)", "source": "mixed",      "first_response_s": "3.5",  "parks_visible_s": "3.5",   "parks": "164 total pins (vets/shops/groomers/parks visible)", "cafes": "present", "notes": "attribution contains 'Powered by Geoapify' + '© OpenStreetMap contributors' (+ © CARTO basemap). No 'src' field in payload; filter-btn + back-to-cards work."},
+    {"case": "Geoapify forced-fail → Overpass (Vienna in-process)", "source": "mixed", "first_response_s": "n/a", "parks_visible_s": "~13 s", "parks": ">=0", "cafes": 0, "notes": "ATTEMPTS: geoapify (forced error) → overpass (3 mirrors × 2 rounds, all either ConnectError or HTML-error 200) → nominatim; no exception escaped. ACCEPTED: free Overpass mirrors return 'open64: 2 No such file or directory' HTML."},
+    {"case": "Overpass parsing with monkeypatched _post (Austin)", "source": "overpass", "first_response_s": "n/a", "parks_visible_s": "<2 s", "parks": "TEST_Faux Park A + TEST_Dog Zone", "cafes": "TEST_Barky Bistro", "notes": "✓ named leisure=park within 3 km surfaced; 4.5 km TEST_Faux Far Park correctly filtered out; dog=yes amenity=cafe within 5 km in cafes list."},
+    {"case": "Cafés-only Geoapify fail (SF offset)",  "source": "geoapify",   "first_response_s": "n/a",  "parks_visible_s": "~2 s",   "parks": ">=0", "cafes": 0, "notes": "When _geoapify raises ONLY for dogs=True, parks/vets still loaded through main request; no exception escapes. (parks/source as returned - path exercised.)"},
+    {"case": "Both failing, never-seen Nuuk 64.1814,-51.6941", "source": null, "first_response_s": "n/a", "parks_visible_s": "n/a", "parks": 0, "cafes": 0, "notes": "No exception escaped; parks=[] failed=true after quiet retries."},
+    {"case": "UI napping mock → {failed:true}",       "source": "mock",       "first_response_s": "0",    "parks_visible_s": "20.5s to parks-failed", "parks": 0, "cafes": 0, "notes": "Skeleton [data-testid='parks-loading'] through 3+10+7s quiet retries; then 'Parks are napping. Try again in a bit.' with retry + btn-open-map. No page crash."},
+    {"case": "UI empty mock → {source:'geoapify',failed:false}", "source": "mock", "first_response_s": "0", "parks_visible_s": "<1", "parks": 0, "cafes": 0, "notes": "[data-testid='parks-empty'] 'No parks found nearby right now.' (NOT the napping message)."}
+  ],
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "/api/nearby (Lisbon)", "issue": "Geoapify MAIN request (categories=pet.dog_park,leisure.park,pet.veterinary,pet.shop,pet.service rect:-9.2000,38.6500,-9.0500,38.8000) ReadTimeout after 15.2 s during this pass. The cafés request to the same area succeeded with status 200 in ~0.5 s. Because the main request raised, _geo_box re-raised and the pipeline fell through to Overpass→Nominatim. Parks served correctly (3 named within 0.4 km) but 'source' label in the response is NOT 'geoapify'. This is an external latency issue on a single Geoapify call, not a code bug, but if it recurs the user's Lisbon panel source becomes non-deterministic. Consider either: (a) if the MAIN geoapify call fails but cafés succeeded, still write a geoapify cell for the cells the cafés response covered (retry MAIN only); (b) bump httpx timeout from 15→25 s on the first call per cell to absorb Geoapify cold-starts; (c) accept this and move on - the fallback works."}
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_iter43_places.py",
+    "/app/test_reports/pytest/iter43_places.xml",
+    "/app/test_reports/iter43_Lisbon.png",
+    "/app/test_reports/iter43_Whitefield.png",
+    "/app/test_reports/iter43_Brooklyn.png",
+    "/app/test_reports/iter43_map_brooklyn.png",
+    "/app/test_reports/iter43_map_filter.png",
+    "/app/test_reports/iter43_napping.png",
+    "/app/test_reports/iter43_empty.png",
+    "/app/test_reports/iter43_hero_1440.png",
+    "/app/test_reports/iter43_hero_390.png",
+    "/app/test_reports/iter43_world.png"
+  ],
+  "action_items": [
+    "OPTIONAL - MINOR: Lisbon's main Geoapify request intermittently ReadTimeouts at 15 s. Bumping the main-request timeout from 15 → 20-25 s in places._geoapify (keep connect=4) would make source='geoapify' more deterministic for Lisbon. Not blocking - the Overpass/Nominatim fallback served 3 correct parks under 3 km.",
+    "The iter-42 fix is confirmed working: Whitefield + Brooklyn uncached both return source='geoapify' this pass (both were falling through in iter-42). Empty-cell 2h TTL and numeric-name parse fix are both effective."
+  ],
+  "critical_code_review_comments": [
+    "places._geo_box re-raises if the MAIN request fails even when the cafés request succeeded; the caller then goes to Overpass. Consider salvaging the cafés result or retrying only the main call to preserve 'source=geoapify' on partial success.",
+    "places.nearby() sets source from named[0].get('src') which depends on which cell the first park falls in; if two sources are mixed across cells (cafés geoapify + parks overpass) the reported source can be misleading. The /api/places/health deque is still the authoritative signal and correctly shows the two geoapify attempts per area.",
+    "The 15 s httpx timeout × ~six mirrors in Overpass fallback plus the geoapify 15 s + overpass + nominatim stack can block a cold /api/nearby request for ~45 s in the worst case. Today the ConnectError short-circuits most mirrors so this is bounded; worth a hard overall deadline in nearby() for resilience.",
+    "No 'apiKey=' leak in backend logs after 2026-12-15 10:00 (0 lines). httpx-URL-logging silencing in places.py:15 is effective.",
+    "SnapMap attribution bar includes CARTO basemap credit in addition to Powered by Geoapify + OSM - this is correct attribution for CARTO tiles, but the brief did not explicitly mention it; may be worth adding a comment in SnapMap documenting the three required strings."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter43_places.py"],
+  "success_rate": {"backend": "93% (13/14 pytest - the one failure is a Geoapify ReadTimeout, external)", "frontend": "100% (3 panels + map + napping + empty + hero + fonts all green, 0 console errors)"},
+  "test_credentials": "test_credentials.md has NO active test users - the four +clerk_test@example.com accounts were deleted Dec 2026. Phone /create flow (regression item #4) therefore NOT exercised sign-in required but no account available. Recommend main agent either recreate a clerk test user with /app/backend/tests/clerk_token.py or test /create manually.",
+  "seed_data_creation": "Four TEST_-prefixed place_cells docs were briefly created by the monkeypatched-overpass test (TEST_Faux Park A, TEST_Dog Zone, TEST_Faux Far Park, TEST_Barky Bistro) and deleted at end of _test_overpass_parse. No real cache docs modified.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "The iter-42 fixes (numeric-name parse + 2h empty-cell TTL) are verified working on Whitefield + Brooklyn. Only residual issue is intermittent Geoapify ReadTimeouts on Lisbon's main request - probably a Geoapify cold-start / 15 s timeout tuning issue, not a code bug. The 390x844 phone /create flow and /world paw rating (requires a pet-of-day card) were NOT exercised because no signed-in test account exists; the globe landing page renders correctly. Previous iter-42 context about reload patterns and loop-event artefacts in Reykjavík still applies - kept as try/except in iter-43 test too.",
+  "rca_of_the_issue": "Lisbon source != 'geoapify' this pass RCA: Geoapify's api.geoapify.com returned the cafés response in ~500 ms but the main (parks+vets+shops+groomers, limit=300) request did not respond within 15 s and httpx raised ReadTimeout. _geo_box uses asyncio.gather with return_exceptions=True and then re-raises if main is an Exception, so the whole box-fetch fails and the pipeline falls through to Overpass. Overpass (public mirrors) is partially broken from this preview env ('open64: 2 No such file or directory' HTML responses from kumi/private.coffee; ReadTimeout from overpass-api.de), so eventually Nominatim or the last-resort parks_near answers - correctly, with 3 Lisbon parks within 0.4 km, but with source!='geoapify'. Mitigation (OPTIONAL, main agent): raise the main request's httpx timeout to 20-25 s to absorb Geoapify cold-starts, or decouple main/cafés writes so partial success still tags cells 'geoapify'."
+}

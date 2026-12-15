@@ -412,3 +412,10 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 - Known: cafes share the 500 limit, so dense cities get fewer parks/vets/groomers than a pets-only request (Lisbon 81 kept of 500). Dog-friendly cafes from Geoapify are rare; section hidden when empty.
 - Open from iteration_42: Overpass retry loop can take up to ~60s when mirrors hang; cached_places not distance-filtered; `retired:` test cache docs in `place_cells` are inert.
 - GEOAPIFY_API_KEY saved in both test and live slots (live reaches production on next publish). Key appeared in preview backend log before logging was silenced: rotation recommended.
+
+### Update (iteration_43) - two Geoapify requests + distance filter
+- Geoapify per area: (a) parks/dog parks/vets/pet shops/groomers, named, limit 300; (b) dog-friendly cafes, limit 20; both in the same 7-day cells. Cafe request failing does not block (a).
+- /api/nearby re-filters from the user's actual point: parks <= 3 km, cafes <= 5 km, nearest first. Small Overpass parks query only when the area load failed.
+- httpx request logging silenced (no URLs with the key in logs); key rotated by user, set in test + live.
+- iteration_43: backend 13/14 (one external Geoapify ReadTimeout on Lisbon main request -> Overpass fallback served parks), frontend all green. NOT exercised: phone /create flow and World paw rating (no active Clerk test user in test_credentials.md).
+- Open: Geoapify main request 15s timeout occasionally hit; no overall deadline across the fallback chain; `retired:`/`retired2:` inert cache docs in place_cells.
