@@ -62,14 +62,18 @@ export const ParksCol = ({ onMap }) => {
             <p className="t-body !text-[16px]">Share your rough area to see parks near you.</p>
             <button type="button" data-testid="parks-use-location" onClick={ask} disabled={asking} className="btn mt-3">{asking ? "fetching…" : "use my location"}</button>
           </div>
-        ) : parks === null ? <Loading className="mt-4" />
+        ) : parks === null ? (
+          <ul data-testid="parks-loading" aria-label="finding parks near you" className="spot-list">{[0, 1, 2].map((k) => (
+            <li key={k} className="spot-row" aria-hidden="true"><span className="min-w-0 flex-1"><span className="skel block h-[20px] w-[62%]" /><span className="skel block h-[13px] w-[38%] mt-2" /></span><span className="skel block h-[30px] w-[104px] rounded-full shrink-0" /></li>
+          ))}</ul>
+        )
           : failed ? (
             <div data-testid="parks-failed" className="mt-4"><p className="t-body !text-[16px]">Parks are napping. Try again in a bit.</p>
               <button type="button" data-testid="parks-retry" onClick={() => setTries((t) => t + 1)} className="btn mt-3">retry</button></div>
           ) : !parks.length ? <p data-testid="parks-empty" className="t-body !text-[16px] mt-4">No parks found nearby right now.</p> : (
             <ul data-testid="parks-list" className="spot-list">{parks.map((p) => <Spot key={p.id} p={p} testId="park-item" />)}</ul>
           )}
-        {cafes.length > 0 && (
+        {cafes.length > 0 && !failed && (
           <div data-testid="pet-cafes-col" className="spot-list" style={{ flexGrow: cafes.length }}>
             <p className="kicker spot-head">Pet cafés nearby</p>
             <ul className="spot-list">{cafes.map((p) => <Spot key={p.id} p={p} testId="cafe-item" />)}</ul>
@@ -78,8 +82,8 @@ export const ParksCol = ({ onMap }) => {
       </div>
       <div className="side-foot">
         <button type="button" data-testid="btn-open-map" className="btn" onPointerEnter={loadMap} onFocus={loadMap} onClick={onMap}><MapPin size={16} />view the map</button>
-        <p data-testid="open-map-note" className="caption">check clinics, pet-friendly cafés and more nearby</p>
-        <p data-testid="osm-credit">park data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="underline">OpenStreetMap contributors</a></p>
+        {!failed && <p data-testid="open-map-note" className="caption">check clinics, pet-friendly cafés and more nearby</p>}
+        {!failed && <p data-testid="osm-credit">park data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="underline">OpenStreetMap contributors</a> · <a data-testid="geoapify-credit" href="https://www.geoapify.com/" target="_blank" rel="noopener noreferrer" className="underline">Powered by Geoapify</a></p>}
       </div>
     </section>
   );

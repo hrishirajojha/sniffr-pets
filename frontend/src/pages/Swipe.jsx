@@ -14,6 +14,7 @@ import { useArea, getFilters, setFilters as saveFilters, deckGeoParams } from ".
 import { Sheet } from "../components/Sheet";
 import { useSignedIn } from "../lib/session";
 import { MostSniffed, ParksCol } from "../components/NearYou";
+import { useNearby } from "../lib/places";
 import { SignInModal } from "../components/SignInGate";
 import { SlidersHorizontal } from "lucide-react";
 import { EmptyState, Loading, Tag, Peek } from "../components/Kit";
@@ -120,6 +121,7 @@ export default function Swipe() {
   const [gate, setGate] = useState(false);
   const params = () => ({ device_id: deviceId(), ...packParam(), ...deckGeoParams() });
   const area = useArea();
+  useNearby(area); // starts the parks + places lookup as soon as the page opens, on phones too
   const [askLoc, setAskLoc] = useState(!area && !sessionStorage.getItem("sniffr_loc_asked"));
   const [filt, setFilt] = useState(getFilters());
   const [q, setQ] = useSearchParams();

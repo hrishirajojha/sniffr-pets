@@ -42,7 +42,7 @@ async def overpass_post(q: str, first: int = 6):
 
 def _fresh(hit):
     return hit and datetime.fromisoformat(hit["at"]) > datetime.now(timezone.utc) - TTL
-UA = "sniffr/1.0 (pet playdate finder; contact via app.emergent.sh)"
+UA = "sniffr/1.0 (contact: tharini@emergent.sh)"
 VIBES = ["high squirrel activity", "zoomies approved", "good sniffing grass", "stick density: excellent",
          "certified nap spot", "ball-chasing friendly", "excellent puddles", "pigeons to judge"]
 

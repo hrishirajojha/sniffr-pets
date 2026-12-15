@@ -475,3 +475,8 @@ ul.spot-list { flex-grow: 1; }
 .paw-pop { animation: paw-pop .35s cubic-bezier(.3, 1.6, .5, 1) both; }
 @keyframes paw-pop { 0% { transform: scale(1) rotate(0); } 45% { transform: scale(1.35) rotate(-12deg); } 100% { transform: scale(1) rotate(0); } }
 @media (prefers-reduced-motion: reduce) { .paw-pop { animation: none; } .paw-btn { transition: none; } }
+
+/* soft placeholder rows while parks load */
+.skel { border-radius: 8px; background: color-mix(in srgb, var(--ink) 9%, transparent); animation: skel 1.4s ease-in-out infinite; }
+@keyframes skel { 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .skel { animation: none; } }

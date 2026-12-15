@@ -397,3 +397,11 @@ User choices: Claude Sonnet 5.5; AI cutout (rounded sticker shows instantly, cut
 - Cause: globe drew idle frames forever (and any pointerup on the page woke it for 1.2s), blocking the main thread; "paw sent" waited for the server.
 - Fix: optimistic rate in `CountryPanel.rate` (fill + note on tap, save in background, revert + "couldn't save, try again" on failure, limit → toast and stay); plain CSS paw buttons (`.paw-row/.paw-btn/.paw-pop`); `WorldGlobe` memo'd, no idle frames unless auto-rotating, `off()` ignores taps elsewhere; next 2 thumbnails preloaded; auto-advance 0.7s. Owner email is a background task.
 - Measured (headless): tap→filled+note 18–36ms (was note at 1.3–3.1s), frames 17ms (was 300–750ms), next card ~1.27s with photo ready. Tested iteration_41 (all pass; tester saw 99ms desktop / 55ms phone under its own polling).
+
+## Dec 2026 - Places reliability (preview, NOT deployed)
+- Prod RCA: all Overpass mirrors failing (502/504/403, kumi/private.coffee return 200 + HTML error page), Nominatim 629, `place_cells` empty.
+- backend/places.py: small 3 km parks query (`pk1:` 7-day ~2 km grid cache, stale served on failure), mirrors overpass-api.de > kumi > private.coffee (10s, one retry), non-JSON 200 = failure.
+- Fallback order: Overpass (all mirrors) -> Geoapify (`GEOAPIFY_API_KEY`, user's own key, cached 7 days) -> Nominatim (2h) -> old `park_cache` for the parks list. Geoapify 429 -> cached results or "napping" state.
+- `/api/places/health` lists the last outbound attempts (no keys).
+- Attribution "Powered by Geoapify" in the parks panel footer and the map attribution control.
+- Self-tested only (Lisbon with Overpass forced off; simulated 429). Testing agent not run for this change.

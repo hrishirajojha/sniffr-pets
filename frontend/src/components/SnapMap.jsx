@@ -149,7 +149,7 @@ export const SnapMap = ({ area, send, onCards, onAskCity, allowed, onGate }) => 
     let dead = false, map;
     const start = (style) => {
       if (dead) return;
-      map = new maplibregl.Map({ container: box.current, style, center: area ? [area.lon, area.lat] : [20, 25], zoom: area ? 13 : 1.6, minZoom: 1.5, maxZoom: 18, attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false });
+      map = new maplibregl.Map({ container: box.current, style, center: area ? [area.lon, area.lat] : [20, 25], zoom: area ? 13 : 1.6, minZoom: 1.5, maxZoom: 18, attributionControl: { compact: false, customAttribution: '<a href="https://www.geoapify.com/" target="_blank" rel="noopener noreferrer">Powered by Geoapify</a>' }, dragRotate: false, pitchWithRotate: false });
       map.touchZoomRotate.disableRotation();
       map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
       map.once("style.load", () => {
